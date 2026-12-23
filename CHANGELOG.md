@@ -6,6 +6,12 @@ The project follows Semantic Versioning.
 
 ## [Unreleased]
 
+### Breaking-change check and compatibility policy (#75)
+
+- `scripts/check-contract-breaking-changes.sh` runs the pinned `oasdiff` between the contract
+  copy at the latest `vMAJOR.MINOR.PATCH` tag and the generated document in CI; without a tag it
+  says there is nothing to compare with. `docs/api/compatibility.md` states the 1.x policy.
+
 ### Image vulnerability gate and weekly scan (#77)
 
 - Platform CI scans the image with the pinned Trivy and fails on a fixable HIGH or CRITICAL

@@ -117,6 +117,8 @@ retrying the same key/body within bounded backoff, not by minting another key.
 503 indicates identity-store unavailability; honor Retry-After with bounded backoff, preserving write idempotency. 401 permits a bounded refresh/reauthentication decision. 403 is an owner policy
 failure; refreshing indefinitely will not create permission. Other conflict,
 validation, pagination and Problem Details contracts are in the [API guide](../api/README.md).
+What may change between versions, and what is announced first, is in the
+[contract compatibility policy](../api/compatibility.md).
 Administrative paths often use path selectors instead of X-Tenant-Id; follow
 generated OpenAPI rather than sending an invented universal selector. Obtain
 selectable Tenant IDs from `GET /tenants`, following `nextAfterId` until it is

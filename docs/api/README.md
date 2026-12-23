@@ -28,7 +28,9 @@ intended contract change, regenerate both files and commit them:
 ./mvnw -Dtest=OpenApiSnapshotTest -Dcontract.regenerate=true test
 ```
 
-Regeneration is refused when the `CI` environment variable is set.
+Regeneration is refused when the `CI` environment variable is set. What may
+change between releases, and what is announced first, is in the
+[compatibility policy](compatibility.md).
 
 ## Swagger and authentication
 
