@@ -31,7 +31,7 @@ the last observed revision. Stale writes return 409. On a lost response, read th
 current revision and reconcile before issuing a new change. Identity and Variant
 parent are immutable. Product activation requires an active Variant. Category writes
 retain the existing Tenant hierarchy guard. Base prices use canonical recognized
-uppercase ISO currency codes and exact nonnegative signed-64-bit minor units.
+uppercase ISO currency codes and exact nonnegative minor units up to 9007199254740991 (2^53 - 1).
 
 Names are bounded to 160 code points and descriptions to 4,000. Variants accept at
 most 50 bounded `{key,value}` attributes. Existing domain rules additionally validate
@@ -51,8 +51,9 @@ slugs, merchant identifiers, commercial lifecycle and attribute semantics.
 | GET `/inventory/positions/{variantId}/movements` | INVENTORY_VIEW | Bounded array, optional `afterOperationId`, `limit` |
 
 Receipt quantity is strictly positive. Adjustment delta is signed, nonzero and cannot
-reduce physical stock below existing commitments. Quantities use signed-64-bit integers;
-the minimum signed value is excluded for adjustments. JSON fractional or overflowing
+reduce physical stock below existing commitments. Quantities are integers up to
+9007199254740991 (2^53 - 1), and an adjustment delta stays within plus or minus that
+value; a larger input is rejected with 400. JSON fractional or overflowing
 numbers are rejected without truncation. `reason` is a bounded operational code matching
 `[A-Z][A-Z0-9_]{0,63}`, not free-form personal information.
 

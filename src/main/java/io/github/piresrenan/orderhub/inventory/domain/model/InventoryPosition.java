@@ -27,6 +27,11 @@ import java.util.UUID;
  */
 public final class InventoryPosition {
 
+    /**
+     * Largest integer (2^53 - 1) that every JSON client reads back exactly.
+     */
+    public static final long MAX_EXACT_JSON_INTEGER = 9_007_199_254_740_991L;
+
     private final UUID tenantId;
     private final UUID variantId;
     private final long onHand;
@@ -215,6 +220,11 @@ public final class InventoryPosition {
                     exception);
         }
 
+        if (newBackordered > MAX_EXACT_JSON_INTEGER) {
+            throw new IllegalArgumentException(
+                    "Inventory backordered quantity exceeds supported range");
+        }
+
         var newPosition =
                 new InventoryPosition(
                         tenantId,
@@ -267,6 +277,26 @@ public final class InventoryPosition {
         if (safetyStock < 0) {
             throw new IllegalArgumentException(
                     "Inventory safety stock must not be negative");
+        }
+
+        if (onHand > MAX_EXACT_JSON_INTEGER) {
+            throw new IllegalArgumentException(
+                    "Inventory on-hand quantity must not exceed the largest exact JSON integer");
+        }
+
+        if (committed > MAX_EXACT_JSON_INTEGER) {
+            throw new IllegalArgumentException(
+                    "Inventory committed quantity must not exceed the largest exact JSON integer");
+        }
+
+        if (backordered > MAX_EXACT_JSON_INTEGER) {
+            throw new IllegalArgumentException(
+                    "Inventory backordered quantity must not exceed the largest exact JSON integer");
+        }
+
+        if (safetyStock > MAX_EXACT_JSON_INTEGER) {
+            throw new IllegalArgumentException(
+                    "Inventory safety stock must not exceed the largest exact JSON integer");
         }
 
         if (committed > onHand) {

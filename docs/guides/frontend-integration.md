@@ -111,9 +111,8 @@ export async function orderHubRequest<T>(apiBase: string, path: string, options:
 }
 ```
 
-Several fields, including `minorUnits` and stock quantities, are signed 64-bit integers. JavaScript's `Number` cannot
-represent that whole range exactly, so use an exact numeric representation where the full range matters and never round
-money silently. Money is always `currencyCode` plus integer `minorUnits`: 1290 BRL is BRL 12.90.
+Prices (`minorUnits`) and stock quantities are integers no larger than 9007199254740991 (2^53 - 1), which JavaScript's
+`Number` represents exactly; the API rejects anything larger with 400. Never round money silently. Money is always `currencyCode` plus integer `minorUnits`: 1290 BRL is BRL 12.90.
 
 ## Response matrix
 

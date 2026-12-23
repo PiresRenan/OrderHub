@@ -275,6 +275,28 @@ class OpenApiContractTest {
         mvc.perform(get("/orders")).andExpect(status().isUnauthorized());
     }
 
+    @Test
+    void moneyAndStockQuantitiesAreBoundedToExactJsonIntegers() throws Exception {
+        // Why: JSON clients read integers exactly only up to 2^53 - 1; Covers: every price and stock quantity
+        // field, input and output; Prevents: a documented range the service refuses or a client misreads.
+        var schemas = document().at("/components/schemas");
+        var fields = List.of(
+                "CatalogPriceRequest/minorUnits", "CatalogPriceView/minorUnits",
+                "InventoryReceiptRequest/quantity", "InventoryAdjustmentRequest/delta",
+                "InventorySafetyRequest/expectedSafetyStock", "InventorySafetyRequest/safetyStock",
+                "InventoryPositionView/onHand", "InventoryPositionView/committed",
+                "InventoryPositionView/backordered", "InventoryPositionView/safetyStock",
+                "InventoryMovement/delta");
+        for (var field : fields) {
+            var parts = field.split("/");
+            var property = schemas.path(parts[0]).path("properties").path(parts[1]);
+            assertThat(property.isMissingNode()).as(field).isFalse();
+            assertThat(property.path("maximum").asLong()).as(field + " maximum").isEqualTo(9_007_199_254_740_991L);
+        }
+        assertThat(schemas.at("/InventoryAdjustmentRequest/properties/delta/minimum").asLong()).isEqualTo(-9_007_199_254_740_991L);
+        assertThat(schemas.at("/InventoryMovement/properties/delta/minimum").asLong()).isEqualTo(-9_007_199_254_740_991L);
+    }
+
     private JsonNode document() throws Exception {
         return json.readTree(mvc.perform(get("/v3/api-docs")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
     }

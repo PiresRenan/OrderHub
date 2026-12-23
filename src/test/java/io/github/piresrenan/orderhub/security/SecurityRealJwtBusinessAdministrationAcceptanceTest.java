@@ -207,8 +207,8 @@ class SecurityRealJwtBusinessAdministrationAcceptanceTest {
         var actor=member(); grantStaff(actor,"CATALOG_MANAGE","CATALOG_PRICE_MANAGE","CATALOG_VIEW","INVENTORY_RECEIVE");
         var variant=createVariant(actor);
         mvc.perform(as(actor,put("/catalog/variants/{id}/prices/BRL",variant))
-                .content("{\"expectedRevision\":0,\"minorUnits\":9007199254740993}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.minorUnits").value(9007199254740993L));
+                .content("{\"expectedRevision\":0,\"minorUnits\":9007199254740991}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.minorUnits").value(9007199254740991L));
         mvc.perform(as(actor,put("/catalog/variants/{id}/prices/BRL",variant))
                 .content("{\"expectedRevision\":0,\"minorUnits\":1}" )).andExpect(status().isConflict());
         for(var quantity:List.of("1.1","9223372036854775808","-1","0","null")) {
@@ -218,6 +218,37 @@ class SecurityRealJwtBusinessAdministrationAcceptanceTest {
         mvc.perform(as(actor,put("/catalog/variants/{id}/prices/BRL",variant))
                 .content("{\"expectedRevision\":1,\"minorUnits\":1.2}" )).andExpect(status().isBadRequest());
         assertThat(jdbc.queryForObject("SELECT count(*) FROM inventory.movements WHERE tenant_id=?",Integer.class,actor.tenantId())).isZero();
+    }
+
+    /** Why: JSON clients must read every accepted price and quantity back exactly.
+     * Covers: the largest exact JSON integer accepted and the next integer refused with 400 and no write.
+     * Prevents: stored values that a JSON number cannot represent. */
+    @Test void quantitiesAboveTheLargestExactJsonIntegerAreRefusedWithoutWriting() throws Exception {
+        var actor=member(); grantStaff(actor,"CATALOG_MANAGE","CATALOG_PRICE_MANAGE","CATALOG_VIEW","INVENTORY_RECEIVE","INVENTORY_ADJUST","INVENTORY_POLICY_MANAGE","INVENTORY_VIEW");
+        var variant=createVariant(actor);
+        mvc.perform(as(actor,put("/catalog/variants/{id}/prices/BRL",variant))
+                .content("{\"expectedRevision\":0,\"minorUnits\":9007199254740992}")).andExpect(status().isBadRequest());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM catalog.variant_base_prices WHERE tenant_id=?",Integer.class,actor.tenantId())).isZero();
+        mvc.perform(as(actor,post("/inventory/receipts")).content(receiptBody(UUID.randomUUID(),variant,9007199254740992L))).andExpect(status().isBadRequest());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM inventory.movements WHERE tenant_id=?",Integer.class,actor.tenantId())).isZero();
+        mvc.perform(as(actor,post("/inventory/receipts")).content(receiptBody(UUID.randomUUID(),variant,9007199254740991L)))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.delta").value(9007199254740991L));
+        mvc.perform(as(actor,get("/inventory/positions/{id}",variant))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.onHand").value(9007199254740991L));
+        mvc.perform(as(actor,post("/inventory/receipts")).content(receiptBody(UUID.randomUUID(),variant,1))).andExpect(status().isConflict());
+        mvc.perform(as(actor,post("/inventory/adjustments")).content("{\"operationId\":\"%s\",\"variantId\":\"%s\",\"delta\":-9007199254740992,\"reason\":\"COUNT_CORRECTION\"}"
+                .formatted(UUID.randomUUID(),variant))).andExpect(status().isBadRequest());
+        mvc.perform(as(actor,put("/inventory/positions/{id}/safety-stock",variant))
+                .content("{\"expectedSafetyStock\":0,\"safetyStock\":9007199254740992,\"reason\":\"THRESHOLD_CHANGE\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(as(actor,put("/inventory/positions/{id}/safety-stock",variant))
+                .content("{\"expectedSafetyStock\":9007199254740992,\"safetyStock\":0,\"reason\":\"THRESHOLD_CHANGE\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(as(actor,put("/inventory/positions/{id}/safety-stock",variant))
+                .content("{\"expectedSafetyStock\":0,\"safetyStock\":9007199254740991,\"reason\":\"THRESHOLD_CHANGE\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.safetyStock").value(9007199254740991L));
+        assertThat(jdbc.queryForObject("SELECT on_hand FROM inventory.inventory_positions WHERE tenant_id=? AND variant_id=?",Long.class,actor.tenantId(),variant)).isEqualTo(9007199254740991L);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM inventory.movements WHERE tenant_id=?",Integer.class,actor.tenantId())).isEqualTo(1);
     }
 
     /** Creates actual Catalog identities through the same trusted HTTP boundary as a client. */

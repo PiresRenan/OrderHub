@@ -65,14 +65,16 @@ controller emits it; Order and Inventory creation do not invent one. UUIDs are
 opaque selectors. No ETag or If-Match protocol is implemented; Catalog revisions
 and Inventory expected-state fields carry their actual concurrency contracts.
 
-Catalog prices use `currencyCode` plus exact nonnegative signed-64-bit integer
-`minorUnits`. For example, `1250` BRL means BRL 12.50. JSON numbers must be
-processed with an exact integer/decimal library; JavaScript numbers cannot
-represent every signed-64-bit integer. Do not round them through binary floating
-point or silently stringify response values. Inventory quantities are integral
-signed-64-bit values subject to stock invariants; Orders line quantities are
-positive int32. Fractional/overflowing mutations are rejected rather than
-truncated. There is no price total or payment amount in an Order response.
+Catalog prices use `currencyCode` plus exact nonnegative integer `minorUnits`.
+For example, `1250` BRL means BRL 12.50. Prices and Inventory quantities are
+integers from 0 up to 9007199254740991 (2^53 - 1), the largest integer every
+JSON client, JavaScript included, reads back exactly; an Inventory adjustment
+delta is signed within the same magnitude. A larger value is rejected with 400
+and nothing is stored, and a receipt or adjustment that would take stock beyond
+the limit conflicts with 409. Do not round these numbers through binary floating
+point or silently stringify response values. Inventory quantities are also
+subject to stock invariants; Orders line quantities are positive int32.
+Fractional/overflowing mutations are rejected rather than truncated. There is no price total or payment amount in an Order response.
 
 Enums and lifecycle states are enumerated in OpenAPI. Timestamps carry an offset
 or UTC `Z`; Inventory movement occurrence is persisted at microsecond precision

@@ -129,7 +129,7 @@ another Tenant and a parent that never existed both return 409 and change nothin
 detect existence.
 
 **Prices.** `PUT /catalog/variants/{id}/prices/{currency}` creates with `expectedRevision: 0` and updates with the
-observed revision. `minorUnits` is an exact signed 64-bit integer: 1290 BRL means BRL 12.90. Reading an absent currency
+observed revision. `minorUnits` is an exact integer from 0 to 9007199254740991 (2^53 - 1): 1290 BRL means BRL 12.90. Reading an absent currency
 returns 404 and an unrecognized currency code is rejected with 400.
 
 ## Inventory

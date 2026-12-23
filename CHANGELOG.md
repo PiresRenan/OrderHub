@@ -6,6 +6,12 @@ The project follows Semantic Versioning.
 
 ## [Unreleased]
 
+### Exact JSON integer bound for prices and stock (#75)
+
+- A price (`minorUnits`) or a stock quantity above 9007199254740991 (2^53 - 1) is now
+  refused with `400` and nothing is stored; the OpenAPI schemas declare the `maximum`.
+  A receipt or adjustment that would take stock beyond the limit conflicts with `409`.
+
 ### Base image security update (OH-029, security)
 
 - Both `eclipse-temurin` base images (build and runtime) move from `21.0.12_8` to the

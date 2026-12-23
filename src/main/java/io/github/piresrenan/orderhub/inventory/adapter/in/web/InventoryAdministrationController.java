@@ -12,6 +12,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.math.BigDecimal;
 import java.util.UUID;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import org.springframework.http.HttpStatus;
@@ -83,7 +85,7 @@ public final class InventoryAdministrationController {
     }
     /** Receive physical stock; policy and state changes remain in the owner application boundary. */
     @Operation(operationId = "inventoryRecordReceipt", summary = "Receive physical stock",
-            description = "Requires current Tenant Staff authority and INVENTORY_RECEIVE; bearer roles and upper administrative grants confer no Tenant permission. operationId is a durable Tenant-scoped retry identity. Matching actor, Variant, type, delta and reason replay the original movement with 201 and no new stock effect after current authorization. Different intent or actor conflicts. Correlation and occurrence time are server-owned. Quantity must be a strictly positive signed-64-bit integer. First receipt may create the position; it does not allocate existing backorders.",
+            description = "Requires current Tenant Staff authority and INVENTORY_RECEIVE; bearer roles and upper administrative grants confer no Tenant permission. operationId is a durable Tenant-scoped retry identity. Matching actor, Variant, type, delta and reason replay the original movement with 201 and no new stock effect after current authorization. Different intent or actor conflicts. Correlation and occurrence time are server-owned. Quantity must be a strictly positive integer up to 9007199254740991 (2^53 - 1), the largest integer every JSON client reads exactly. First receipt may create the position; it does not allocate existing backorders.",
             parameters = @Parameter(name = "X-Tenant-Id", in = ParameterIn.HEADER, required = true,
                     description = "Requested Tenant selector; active membership and active Tenant are verified against the bearer identity.",
                     schema = @Schema(type = "string", format = "uuid")))
@@ -126,7 +128,7 @@ public final class InventoryAdministrationController {
     }
     /** Set desired safety stock; policy and state changes remain in the owner application boundary. */
     @Operation(operationId = "inventorySetSafetyStock", summary = "Set desired safety stock",
-            description = "Requires current Tenant Staff authority and INVENTORY_POLICY_MANAGE; bearer roles and upper administrative grants confer no Tenant permission. Nonnegative signed-64-bit values. Already-desired state returns 200 even with an old expected value; a different desired state needs the actual expectedSafetyStock. May exceed physical availability; existing commitments remain unchanged.",
+            description = "Requires current Tenant Staff authority and INVENTORY_POLICY_MANAGE; bearer roles and upper administrative grants confer no Tenant permission. Nonnegative integers up to 9007199254740991 (2^53 - 1), the largest integer every JSON client reads exactly. Already-desired state returns 200 even with an old expected value; a different desired state needs the actual expectedSafetyStock. May exceed physical availability; existing commitments remain unchanged.",
             parameters = @Parameter(name = "X-Tenant-Id", in = ParameterIn.HEADER, required = true,
                     description = "Requested Tenant selector; active membership and active Tenant are verified against the bearer identity.",
                     schema = @Schema(type = "string", format = "uuid")))
@@ -148,13 +150,13 @@ public final class InventoryAdministrationController {
     record ReceiptRequest(
             @Schema(description = "Durable retry UUID, unique within the Tenant; preserve for matching retries", requiredMode = Schema.RequiredMode.REQUIRED, type = "string", format = "uuid") @NotNull UUID operationId,
             @Schema(description = "Tenant-owned Variant UUID selector", requiredMode = Schema.RequiredMode.REQUIRED, type = "string", format = "uuid") @NotNull UUID variantId,
-            @Schema(description = "Exact strictly positive received quantity", requiredMode = Schema.RequiredMode.REQUIRED, type = "integer", types = {"integer"}, format = "int64", minimum = "1", maximum = "9223372036854775807") @NotNull BigDecimal quantity,
+            @Schema(description = "Exact strictly positive received quantity", requiredMode = Schema.RequiredMode.REQUIRED, type = "integer", types = {"integer"}, format = "int64", minimum = "1", maximum = "9007199254740991") @NotNull @Max(9007199254740991L) BigDecimal quantity,
             @Schema(description = "Bounded operational reason code; never free-form personal information", requiredMode = Schema.RequiredMode.REQUIRED, minLength = 1, maxLength = 64, pattern = "^(?:[A-Z][A-Z0-9_]{0,63})$") @NotNull @Pattern(regexp="[A-Z][A-Z0-9_]{0,63}") String reason) {}
     @Schema(name = "InventoryAdjustmentRequest")
     record AdjustmentRequest(
             @Schema(description = "Durable retry UUID, unique within the Tenant; preserve for matching retries", requiredMode = Schema.RequiredMode.REQUIRED, type = "string", format = "uuid") @NotNull UUID operationId,
             @Schema(description = "Tenant-owned Variant UUID selector", requiredMode = Schema.RequiredMode.REQUIRED, type = "string", format = "uuid") @NotNull UUID variantId,
-            @Schema(description = "Exact signed correction; nonzero and excludes the minimum signed value", requiredMode = Schema.RequiredMode.REQUIRED, type = "integer", types = {"integer"}, format = "int64", minimum = "-9223372036854775807", maximum = "9223372036854775807") @NotNull BigDecimal delta,
+            @Schema(description = "Exact signed correction; nonzero and within plus or minus 9007199254740991", requiredMode = Schema.RequiredMode.REQUIRED, type = "integer", types = {"integer"}, format = "int64", minimum = "-9007199254740991", maximum = "9007199254740991") @NotNull @Min(-9007199254740991L) @Max(9007199254740991L) BigDecimal delta,
             @Schema(description = "Bounded operational reason code; never free-form personal information", requiredMode = Schema.RequiredMode.REQUIRED, minLength = 1, maxLength = 64, pattern = "^(?:[A-Z][A-Z0-9_]{0,63})$") @NotNull @Pattern(regexp="[A-Z][A-Z0-9_]{0,63}") String reason) {}
     @Schema(name = "InventoryPolicyRequest")
     record PolicyRequest(
@@ -163,8 +165,8 @@ public final class InventoryAdministrationController {
             @Schema(description = "Bounded operational reason code; never free-form personal information", requiredMode = Schema.RequiredMode.REQUIRED, minLength = 1, maxLength = 64, pattern = "^(?:[A-Z][A-Z0-9_]{0,63})$") @NotNull @Pattern(regexp="[A-Z][A-Z0-9_]{0,63}") String reason) {}
     @Schema(name = "InventorySafetyRequest")
     record SafetyRequest(
-            @Schema(description = "Previously observed nonnegative safety stock", requiredMode = Schema.RequiredMode.REQUIRED, type = "integer", types = {"integer"}, format = "int64", minimum = "0", maximum = "9223372036854775807") @NotNull BigDecimal expectedSafetyStock,
-            @Schema(description = "Desired nonnegative safety stock; may exceed physical availability", requiredMode = Schema.RequiredMode.REQUIRED, type = "integer", types = {"integer"}, format = "int64", minimum = "0", maximum = "9223372036854775807") @NotNull BigDecimal safetyStock,
+            @Schema(description = "Previously observed nonnegative safety stock", requiredMode = Schema.RequiredMode.REQUIRED, type = "integer", types = {"integer"}, format = "int64", minimum = "0", maximum = "9007199254740991") @NotNull @Max(9007199254740991L) BigDecimal expectedSafetyStock,
+            @Schema(description = "Desired nonnegative safety stock; may exceed physical availability", requiredMode = Schema.RequiredMode.REQUIRED, type = "integer", types = {"integer"}, format = "int64", minimum = "0", maximum = "9007199254740991") @NotNull @Max(9007199254740991L) BigDecimal safetyStock,
             @Schema(description = "Bounded operational reason code; never free-form personal information", requiredMode = Schema.RequiredMode.REQUIRED, minLength = 1, maxLength = 64, pattern = "^(?:[A-Z][A-Z0-9_]{0,63})$") @NotNull @Pattern(regexp="[A-Z][A-Z0-9_]{0,63}") String reason) {}
     @Schema(name = "InventoryPolicyView")
     record PolicyView(
@@ -172,10 +174,10 @@ public final class InventoryAdministrationController {
     @Schema(name = "InventoryPositionView")
     record PositionView(
             @Schema(description = "Tenant-owned Variant UUID selector", requiredMode = Schema.RequiredMode.REQUIRED, type = "string", format = "uuid") UUID variantId,
-            @Schema(description = "Physical stock on hand", requiredMode = Schema.RequiredMode.REQUIRED, type = "integer", types = {"integer"}, format = "int64", minimum = "0", maximum = "9223372036854775807") long onHand,
-            @Schema(description = "Existing committed physical quantity", requiredMode = Schema.RequiredMode.REQUIRED, type = "integer", types = {"integer"}, format = "int64", minimum = "0", maximum = "9223372036854775807") long committed,
-            @Schema(description = "Existing accepted backordered demand", requiredMode = Schema.RequiredMode.REQUIRED, type = "integer", types = {"integer"}, format = "int64", minimum = "0", maximum = "9223372036854775807") long backordered,
-            @Schema(description = "Desired nonnegative safety stock; may exceed physical availability", requiredMode = Schema.RequiredMode.REQUIRED, type = "integer", types = {"integer"}, format = "int64", minimum = "0", maximum = "9223372036854775807") long safetyStock) {
+            @Schema(description = "Physical stock on hand", requiredMode = Schema.RequiredMode.REQUIRED, type = "integer", types = {"integer"}, format = "int64", minimum = "0", maximum = "9007199254740991") long onHand,
+            @Schema(description = "Existing committed physical quantity", requiredMode = Schema.RequiredMode.REQUIRED, type = "integer", types = {"integer"}, format = "int64", minimum = "0", maximum = "9007199254740991") long committed,
+            @Schema(description = "Existing accepted backordered demand", requiredMode = Schema.RequiredMode.REQUIRED, type = "integer", types = {"integer"}, format = "int64", minimum = "0", maximum = "9007199254740991") long backordered,
+            @Schema(description = "Desired nonnegative safety stock; may exceed physical availability", requiredMode = Schema.RequiredMode.REQUIRED, type = "integer", types = {"integer"}, format = "int64", minimum = "0", maximum = "9007199254740991") long safetyStock) {
         /** Projects current stock quantities without exposing persistence coordination state. */
         static PositionView of(InventoryPosition position) {
             return new PositionView(position.variantId(),position.onHand(),position.committed(),position.backordered(),position.safetyStock());

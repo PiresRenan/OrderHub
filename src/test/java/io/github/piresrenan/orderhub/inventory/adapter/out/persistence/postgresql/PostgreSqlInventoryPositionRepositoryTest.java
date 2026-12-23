@@ -534,16 +534,35 @@ class PostgreSqlInventoryPositionRepositoryTest {
                 .hasCauseInstanceOf(
                         org.springframework.dao.DataAccessException.class);
 
-        var persisted =
-                repository.findById(
-                                TENANT_A,
-                                VARIANT_ID)
-                        .orElseThrow();
+        // The stored accumulator is deliberately beyond what the domain can
+        // represent, so the row is read back directly instead of through the
+        // domain mapper.
+        var committed =
+                jdbcTemplate.queryForObject("""
+                        SELECT committed
+                        FROM inventory.inventory_positions
+                        WHERE tenant_id = ?
+                          AND variant_id = ?
+                        """,
+                        Long.class,
+                        TENANT_A,
+                        VARIANT_ID);
 
-        assertThat(persisted.committed())
+        var backordered =
+                jdbcTemplate.queryForObject("""
+                        SELECT backordered
+                        FROM inventory.inventory_positions
+                        WHERE tenant_id = ?
+                          AND variant_id = ?
+                        """,
+                        Long.class,
+                        TENANT_A,
+                        VARIANT_ID);
+
+        assertThat(committed)
                 .isEqualTo(10);
 
-        assertThat(persisted.backordered())
+        assertThat(backordered)
                 .isEqualTo(Long.MAX_VALUE);
     }
 

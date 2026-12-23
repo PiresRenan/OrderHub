@@ -16,7 +16,8 @@ public record InventoryMovement(UUID tenantId, UUID operationId, UUID actorUserI
         java.util.Objects.requireNonNull(type, "type");
         java.util.Objects.requireNonNull(correlationId, "correlationId");
         java.util.Objects.requireNonNull(occurredAt, "occurredAt");
-        if (delta == 0 || delta == Long.MIN_VALUE || (type == InventoryMovementType.RECEIPT && delta < 0)) {
+        if (delta == 0 || delta > InventoryPosition.MAX_EXACT_JSON_INTEGER || delta < -InventoryPosition.MAX_EXACT_JSON_INTEGER
+                || (type == InventoryMovementType.RECEIPT && delta < 0)) {
             throw new IllegalArgumentException("Inventory movement delta is invalid");
         }
         if (reason == null || !reason.matches("[A-Z][A-Z0-9_]{0,63}")) {

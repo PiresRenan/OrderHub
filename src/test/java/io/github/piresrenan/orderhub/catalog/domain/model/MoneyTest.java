@@ -60,4 +60,22 @@ class MoneyTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Money minor units must not be negative");
     }
+
+    @Test
+    void acceptsTheLargestExactJsonInteger() {
+
+        assertThat(Money.of("BRL", 9_007_199_254_740_991L).minorUnits())
+                .isEqualTo(9_007_199_254_740_991L);
+    }
+
+    @Test
+    void rejectsMinorUnitsAboveTheLargestExactJsonInteger() {
+
+        assertThatThrownBy(() -> Money.of("BRL", 9_007_199_254_740_992L))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Money minor units must not exceed the largest exact JSON integer");
+
+        assertThatThrownBy(() -> Money.of("BRL", Long.MAX_VALUE))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }

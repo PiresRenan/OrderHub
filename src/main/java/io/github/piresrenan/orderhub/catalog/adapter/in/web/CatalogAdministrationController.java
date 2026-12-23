@@ -15,6 +15,7 @@ import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.MediaType;
@@ -277,7 +278,7 @@ public final class CatalogAdministrationController {
     }
     /** Set a Variant base price; policy and state changes remain in the owner application boundary. */
     @Operation(operationId = "catalogSetPrice", summary = "Set a Variant base price",
-            description = "Requires current Tenant Staff authority and CATALOG_PRICE_MANAGE; bearer roles and upper administrative grants confer no Tenant permission. Exact nonnegative signed-64-bit minor units plus canonical recognized currency. expectedRevision 0 creates an absent price; subsequent writes require the observed positive revision. Stale writes conflict; read and reconcile after an ambiguous response.",
+            description = "Requires current Tenant Staff authority and CATALOG_PRICE_MANAGE; bearer roles and upper administrative grants confer no Tenant permission. Exact nonnegative minor units up to 9007199254740991 (2^53 - 1), the largest integer every JSON client reads exactly, plus canonical recognized currency. expectedRevision 0 creates an absent price; subsequent writes require the observed positive revision. Stale writes conflict; read and reconcile after an ambiguous response.",
             parameters = @Parameter(name = "X-Tenant-Id", in = ParameterIn.HEADER, required = true,
                     description = "Requested Tenant selector; active membership and active Tenant are verified against the bearer identity.",
                     schema = @Schema(type = "string", format = "uuid")))
@@ -379,7 +380,7 @@ public final class CatalogAdministrationController {
     @Schema(name = "CatalogPriceRequest")
     record PriceRequest(
             @Schema(description = "Previously observed revision; only price creation accepts zero", requiredMode = Schema.RequiredMode.REQUIRED, type = "integer", types = {"integer"}, format = "int64", minimum = "0", maximum = "9223372036854775806") @NotNull BigDecimal expectedRevision,
-            @Schema(description = "Exact nonnegative amount in currency minor units, never floating-point major units", type = "integer", types = {"integer"}, format = "int64", minimum = "0", maximum = "9223372036854775807", requiredMode = Schema.RequiredMode.REQUIRED) @NotNull BigDecimal minorUnits) {}
+            @Schema(description = "Exact nonnegative amount in currency minor units, never floating-point major units", type = "integer", types = {"integer"}, format = "int64", minimum = "0", maximum = "9007199254740991", requiredMode = Schema.RequiredMode.REQUIRED) @NotNull @Max(9007199254740991L) BigDecimal minorUnits) {}
     @Schema(name = "CatalogProductView")
     record ProductView(
             @Schema(description = "Immutable client-selected resource UUID", requiredMode = Schema.RequiredMode.REQUIRED, type = "string", format = "uuid") UUID id,
@@ -428,7 +429,7 @@ public final class CatalogAdministrationController {
     record PriceView(
             @Schema(description = "Owning Variant UUID", requiredMode = Schema.RequiredMode.REQUIRED, type = "string", format = "uuid") UUID variantId,
             @Schema(description = "Recognized canonical uppercase ISO 4217 currency", requiredMode = Schema.RequiredMode.REQUIRED, minLength = 3, maxLength = 3, pattern = "^(?:[A-Z]{3})$") String currencyCode,
-            @Schema(description = "Exact nonnegative amount in currency minor units; JSON integer, never floating-point major units", requiredMode = Schema.RequiredMode.REQUIRED, type = "integer", types = {"integer"}, format = "int64", minimum = "0", maximum = "9223372036854775807") long minorUnits,
+            @Schema(description = "Exact nonnegative amount in currency minor units; JSON integer, never floating-point major units", requiredMode = Schema.RequiredMode.REQUIRED, type = "integer", types = {"integer"}, format = "int64", minimum = "0", maximum = "9007199254740991") long minorUnits,
             @Schema(description = "Current resource revision, starting at one", requiredMode = Schema.RequiredMode.REQUIRED, type = "integer", types = {"integer"}, format = "int64", minimum = "1", maximum = "9223372036854775807") long revision) {
         /** Projects the owner snapshot into its explicit HTTP representation and revision. */
         static PriceView of(CatalogRevision<VariantBasePrice> result) {
