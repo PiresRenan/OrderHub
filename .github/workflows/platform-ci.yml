@@ -46,9 +46,9 @@ jobs:
     name: platform-validation
 
     # Use an explicit runner generation instead of following ubuntu-latest.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
 
-    timeout-minutes: 20
+    timeout-minutes: 25
 
     steps:
       # Full history keeps repository validation behavior consistent with the
@@ -256,6 +256,18 @@ jobs:
               ! command -v javac >/dev/null 2>&1 &&
               ! command -v unzip >/dev/null 2>&1
             '
+
+      # The image fails the job on a fixable HIGH or CRITICAL vulnerability; findings without a fix are listed in the
+      # job summary. Exceptions are in security/scan-exceptions.txt and expire within 30 days.
+      - name: Scan the image for fixable vulnerabilities
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          TRIVY="$(scripts/install-trivy.sh)"
+          export TRIVY
+          bash scripts/test-scan-image.sh
+          bash scripts/scan-image.sh "${ORDERHUB_IMAGE}"
 
       # Compose verifies the hardened runtime contract outside Kubernetes:
       # loopback exposure, non-root execution, immutable root filesystem,

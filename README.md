@@ -26,6 +26,7 @@ alone is not release approval.
 | Integrate or use Swagger | [API guide](docs/api/README.md) |
 | Connect a Cognito SPA/mobile client or evaluate backend integration | [Client integration](docs/integration/README.md) |
 | Understand identities, Tenants and permissions | [Security](docs/security/README.md) |
+| Understand what is scanned for vulnerabilities and how exceptions work | [Supply chain](docs/security/supply-chain.md) |
 | Supply runtime configuration | [Configuration reference](docs/operations/configuration.md) |
 | Operate, diagnose and recover | [Operations runbook](docs/operations/README.md) |
 | Install/upgrade a database | [Migrations](docs/operations/migrations.md) |

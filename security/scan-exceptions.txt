@@ -1,0 +1,6 @@
+# Image scan exceptions: one line per exception, "<ID> exp:YYYY-MM-DD", with the reason in a comment above it.
+#
+# An exception hides one advisory from the image scan (scripts/scan-image.sh) until its date. It is reviewed in the
+# pull request that adds it, and the date is at most 30 days after the run (scripts/check-scan-exceptions.sh); from
+# the date on, the scan reports the advisory again. Advisories without a fix do not need one: the scan lists them
+# without failing.

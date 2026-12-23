@@ -6,6 +6,13 @@ The project follows Semantic Versioning.
 
 ## [Unreleased]
 
+### Image vulnerability gate and weekly scan (#77)
+
+- Platform CI scans the image with the pinned Trivy and fails on a fixable HIGH or CRITICAL
+  vulnerability; findings without a fix are listed in the job summary. Exceptions
+  (`security/scan-exceptions.txt`) expire within 30 days. A weekly workflow scans the image and its
+  base images, and all workflows run on `ubuntu-26.04`.
+
 ### Dependency updates and review (#77)
 
 - Dependabot proposes Maven, Docker and GitHub Actions updates monthly, grouped, with a 7-day
