@@ -94,9 +94,12 @@ LABEL org.opencontainers.image.title="OrderHub" \
 
 # Security fixes for the operating system packages, from the same archive
 # snapshot as the builder stage. The package lists are removed afterwards.
+# The Ubuntu base also ships pebble, a service manager OrderHub does not use:
+# it belongs to no package, so no upgrade ever fixes it, and it is removed.
 RUN apt-get --snapshot "${UBUNTU_SNAPSHOT}" update \
     && apt-get --snapshot "${UBUNTU_SNAPSHOT}" upgrade --yes \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -f /usr/bin/pebble
 
 # Fixed UID/GID avoids depending on dynamically allocated identities and gives
 # Kubernetes securityContext a stable identity to enforce later.

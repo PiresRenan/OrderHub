@@ -17,8 +17,9 @@ The project follows Semantic Versioning.
   Java 25, with Tomcat 11.0.30, Jackson 3.1.9 and 2.21.9, Flyway 12.11.0, PostgreSQL driver 42.7.15,
   HikariCP 7.1.0 and JUnit 6.1.3. This closes 5 CRITICAL and 10 HIGH vulnerabilities of the previous
   dependency set. The image uses Eclipse Temurin 25 on Ubuntu 26.04 with the operating system packages
-  taken from a fixed archive date, and CI uses the JDK extracted from the image build stage. The HTTP
-  contract is unchanged. Mockito is attached as an agent at test startup.
+  taken from a fixed archive date and without the unused `pebble` program of that base, and CI uses the
+  JDK extracted from the image build stage. The HTTP contract is unchanged. Mockito is attached as an
+  agent at test startup.
 
 ### Breaking-change check and compatibility policy (#75)
 
@@ -30,8 +31,8 @@ The project follows Semantic Versioning.
 
 - Platform CI scans the image with the pinned Trivy and fails on a fixable HIGH or CRITICAL
   vulnerability; findings without a fix are listed in the job summary. Exceptions
-  (`security/scan-exceptions.txt`) expire within 30 days. A weekly workflow scans the image and its
-  base images, and all workflows run on `ubuntu-26.04`.
+  (`security/scan-exceptions.txt`) expire within 30 days. A weekly workflow scans the image and lists
+  the findings of its base images, and all workflows run on `ubuntu-26.04`.
 
 ### Dependency updates and review (#77)
 

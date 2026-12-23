@@ -51,21 +51,19 @@ jobs:
       - name: Scan the image
         run: bash scripts/scan-image.sh orderhub:scan
 
-      - name: Scan the runtime base
+      # What ships is the image scanned above. The build base never reaches it, and what the runtime base brings is
+      # upgraded or removed in the Dockerfile, so the bases are reported without failing the run.
+      - name: List the findings of the two bases (reported, not failing)
         run: |
-          docker pull --quiet "${RUNTIME_BASE}"
-          bash scripts/scan-image.sh "${RUNTIME_BASE}"
-
-      # The build base never reaches the final image, so it is reported without failing the run.
-      - name: List the build base findings (reported, not failing)
-        run: |
-          docker pull --quiet "${BUILD_BASE}"
-          "${TRIVY}" image --scanners vuln --severity HIGH,CRITICAL --format table --no-progress \
-            --output "${RUNNER_TEMP}/build-base.txt" "${BUILD_BASE}"
-          {
-            echo "### Build base: HIGH and CRITICAL findings, reported without failing"
-            echo
-            echo '```'
-            cat "${RUNNER_TEMP}/build-base.txt"
-            echo '```'
-          } >> "${GITHUB_STEP_SUMMARY}"
+          for base in "${RUNTIME_BASE}" "${BUILD_BASE}"; do
+            docker pull --quiet "${base}"
+            "${TRIVY}" image --scanners vuln --severity HIGH,CRITICAL --format table --no-progress \
+              --output "${RUNNER_TEMP}/base.txt" "${base}"
+            {
+              echo "### ${base%%@*}: HIGH and CRITICAL findings, reported without failing"
+              echo
+              echo '```'
+              cat "${RUNNER_TEMP}/base.txt"
+              echo '```'
+            } >> "${GITHUB_STEP_SUMMARY}"
+          done
