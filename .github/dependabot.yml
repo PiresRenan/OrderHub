@@ -1,0 +1,50 @@
+# Grouped version updates, monthly. Every pull request targets pre-release and is titled "build(deps): ...". Each one is
+# a notice: its content goes into a task pull request, and the Dependabot pull request itself is not merged. A new
+# version waits 7 days after its release before it is proposed (the Docker updater does not accept `cooldown`).
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /
+    target-branch: pre-release
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+    rebase-strategy: disabled
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      maven:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: pre-release
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+    rebase-strategy: disabled
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: /
+    target-branch: pre-release
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    rebase-strategy: disabled
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      docker:
+        patterns: ["*"]

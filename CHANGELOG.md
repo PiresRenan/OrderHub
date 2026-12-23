@@ -6,6 +6,13 @@ The project follows Semantic Versioning.
 
 ## [Unreleased]
 
+### Dependency updates and review (#77)
+
+- Dependabot proposes Maven, Docker and GitHub Actions updates monthly, grouped, with a 7-day
+  cooldown; each pull request is a notice. The branch policy accepts `dependabot/...` branches
+  only from `dependabot[bot]`, and a dependency review fails pull requests that add a HIGH or
+  CRITICAL advisory.
+
 ### Committed contract copy and digest (#75)
 
 - `docs/api/openapi.snapshot.json` is the canonical copy of the generated OpenAPI document and

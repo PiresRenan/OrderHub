@@ -1,0 +1,31 @@
+name: Dependency Review
+
+on:
+  pull_request:
+    branches:
+      - main
+      - pre-release
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    name: dependency-review
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      # Fails on a HIGH or CRITICAL advisory in an added or changed dependency. An advisory without a fix passes only
+      # with a line in `allow-ghsas`, reviewed in the pull request and removed within 30 days.
+      # actions/dependency-review-action v5.0.1.
+      - name: Review dependencies
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec
+        with:
+          fail-on-severity: high
+          fail-on-scopes: runtime, development, unknown
