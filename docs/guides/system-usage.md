@@ -12,7 +12,7 @@ itself: the server resolves the internal User, the selected Tenant, membership, 
 
 ## Prerequisites
 
-Java 21, a running Docker Linux engine and Git. The Maven Wrapper is in the repository. No local PostgreSQL, no `.env`
+Java 25, a running Docker Linux engine and Git. The Maven Wrapper is in the repository. No local PostgreSQL, no `.env`
 and no external identity provider are needed for development.
 
 ## Start the disposable environment

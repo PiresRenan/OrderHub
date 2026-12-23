@@ -41,12 +41,21 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
+      # The JDK is the one in the image's build stage, so CI compiles and tests
+      # with the JDK the image is built with.
+      - name: Test the image JDK extraction
+        run: bash scripts/test-extract-image-jdk.sh
+
+      - name: Extract the JDK of the image build stage
+        run: bash scripts/extract-image-jdk.sh "$RUNNER_TEMP/jdk.tar.gz"
+
       # Pinned to actions/setup-java v6.0.0.
       - name: Configure Java
         uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c
         with:
-          distribution: temurin
-          java-version: "21"
+          distribution: jdkfile
+          jdkFile: ${{ runner.temp }}/jdk.tar.gz
+          java-version: "25"
           cache: maven
 
       - name: Verify pull request whitespace

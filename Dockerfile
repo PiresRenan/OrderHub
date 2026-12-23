@@ -5,7 +5,16 @@
 # build command so the Dockerfile is not unnecessarily tied to one CPU
 # architecture.
 
-FROM eclipse-temurin:21.0.12.1_1-jdk-noble@sha256:b468c3fc688b14450571494f588bd939378e7fd542ed5a73f8efc13f17872a87 AS build
+# Date of the Ubuntu archive snapshot used for operating system packages. The
+# Temurin images are rebuilt only now and then, so they lack recent security
+# fixes; installing from a fixed archive date gives the same result on any day
+# without pinning exact package versions. Change the date when a scan asks for
+# newer fixes.
+ARG UBUNTU_SNAPSHOT=20261223T120000Z
+
+FROM eclipse-temurin:25.0.5.1_2-jdk-resolute@sha256:0b7981c0306dc94e3ecb33daa687a2c0f6f9b8f47b099c0b5f808e2cd84ebbd2 AS build
+
+ARG UBUNTU_SNAPSHOT
 
 WORKDIR /workspace
 
@@ -14,16 +23,15 @@ WORKDIR /workspace
 # to the TAR.GZ distribution, whose bytes intentionally do not match the
 # repository-pinned ZIP SHA-256.
 #
-# Pinning the package version makes changes to this build dependency explicit.
 # This package exists only in the disposable builder stage and is never copied
-# into the OrderHub runtime image.
-ARG UNZIP_VERSION=6.0-28ubuntu4.1
-
-RUN apt-get update \
-    && apt-get install \
+# into the OrderHub runtime image. Operating system packages come from the
+# archive snapshot declared at the top of this file.
+RUN apt-get --snapshot "${UBUNTU_SNAPSHOT}" update \
+    && apt-get --snapshot "${UBUNTU_SNAPSHOT}" upgrade --yes \
+    && apt-get --snapshot "${UBUNTU_SNAPSHOT}" install \
         --yes \
         --no-install-recommends \
-        "unzip=${UNZIP_VERSION}" \
+        unzip \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy dependency descriptors before application sources so source-only changes
@@ -72,8 +80,9 @@ RUN --mount=type=cache,id=orderhub-maven,target=/root/.m2,sharing=locked \
         --destination extracted
 
 
-FROM eclipse-temurin:21.0.12.1_1-jre-noble@sha256:000fd431958bc81a24abe1e8e5f0f0fd3ae365a594bd50aadb20696805f9408c AS runtime
+FROM eclipse-temurin:25.0.5.1_2-jre-resolute@sha256:1e7c7628a7039379d9c207e91f9532e13cfae43482c2f5c82b6efc901a0d853f AS runtime
 
+ARG UBUNTU_SNAPSHOT
 ARG APP_VERSION=1.0.0
 ARG VCS_REF=development
 
@@ -82,6 +91,12 @@ LABEL org.opencontainers.image.title="OrderHub" \
       org.opencontainers.image.version="${APP_VERSION}" \
       org.opencontainers.image.revision="${VCS_REF}" \
       org.opencontainers.image.source="https://github.com/PiresRenan/OrderHub"
+
+# Security fixes for the operating system packages, from the same archive
+# snapshot as the builder stage. The package lists are removed afterwards.
+RUN apt-get --snapshot "${UBUNTU_SNAPSHOT}" update \
+    && apt-get --snapshot "${UBUNTU_SNAPSHOT}" upgrade --yes \
+    && rm -rf /var/lib/apt/lists/*
 
 # Fixed UID/GID avoids depending on dynamically allocated identities and gives
 # Kubernetes securityContext a stable identity to enforce later.
