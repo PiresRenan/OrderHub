@@ -6,7 +6,8 @@
 #
 # The base image is read from the FROM line of the stage named "build" in the Dockerfile (the DOCKERFILE variable
 # overrides the path, for tests). It must carry an @sha256: digest. A container is created without being started,
-# /opt/java/openjdk is copied out of it and the container is removed.
+# /opt/java/openjdk is copied out of it and the container is removed. The JDK is the only top-level folder of the
+# archive: actions/setup-java takes the first entry of the archive as the JDK home.
 set -euo pipefail
 
 output="${1:-}"
@@ -50,5 +51,5 @@ trap cleanup EXIT
 
 container="$(docker create "$image")"
 docker cp "${container}:/opt/java/openjdk" "$work/openjdk"
-tar --create --gzip --file "$output" --directory "$work/openjdk" .
+tar --create --gzip --file "$output" --directory "$work" openjdk
 echo "JDK of $image written to $output"
