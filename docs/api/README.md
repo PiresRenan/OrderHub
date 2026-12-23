@@ -14,6 +14,22 @@ operation IDs, important schemas, responses and security with the generated
 artifact. `target/contracts/openapi.json` is build output, not an independent
 hand-maintained specification.
 
+The generated document is also committed, in canonical form, as
+[`openapi.snapshot.json`](openapi.snapshot.json): object keys in order, two-space
+indentation, LF line ends, UTF-8 and one final newline. `OpenApiSnapshotTest` fails
+when the generated document differs from the copy, listing the paths that changed.
+`info.x-contract-digest` carries `sha384:<hex>`, the SHA-384 of the canonical
+document without that field; the same value is kept in
+`src/main/resources/contract/openapi.digest`, and the application does not start
+with the API documentation enabled if that file is missing or malformed. After an
+intended contract change, regenerate both files and commit them:
+
+```
+./mvnw -Dtest=OpenApiSnapshotTest -Dcontract.regenerate=true test
+```
+
+Regeneration is refused when the `CI` environment variable is set.
+
 ## Swagger and authentication
 
 For task-oriented walkthroughs of these operations see the [system usage guide](../guides/system-usage.md); for

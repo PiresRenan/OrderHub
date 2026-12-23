@@ -6,6 +6,12 @@ The project follows Semantic Versioning.
 
 ## [Unreleased]
 
+### Committed contract copy and digest (#75)
+
+- `docs/api/openapi.snapshot.json` is the canonical copy of the generated OpenAPI document and
+  `OpenApiSnapshotTest` fails, naming the changed paths, when the document drifts from it.
+  `info.x-contract-digest` publishes its SHA-384, kept in `contract/openapi.digest`.
+
 ### Exact JSON integer bound for prices and stock (#75)
 
 - A price (`minorUnits`) or a stock quantity above 9007199254740991 (2^53 - 1) is now

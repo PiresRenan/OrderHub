@@ -1,11 +1,15 @@
 package io.github.piresrenan.orderhub.api;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import org.springdoc.core.customizers.OperationCustomizer;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.io.Resource;
 import org.springframework.web.bind.annotation.RequestBody;
 
 import io.swagger.v3.oas.models.Components;
@@ -35,6 +39,34 @@ public class OpenApiConfiguration {
             HttpSchemaContract.complete(api, maxOrderItems);
             api.getComponents().addSchemas("ProblemDetail", orderHubOpenApi().getComponents().getSchemas().get("ProblemDetail"));
         };
+    }
+
+    /**
+     * Publishes the digest of the committed contract copy as {@code info.x-contract-digest}.
+     * The application does not start without a well-formed digest resource.
+     */
+    @Bean
+    org.springdoc.core.customizers.OpenApiCustomizer contractDigest(
+            @org.springframework.beans.factory.annotation.Value("classpath:contract/openapi.digest") Resource resource) {
+        var digest = readContractDigest(resource);
+        return api -> api.getInfo().addExtension("x-contract-digest", digest);
+    }
+
+    private static final Pattern CONTRACT_DIGEST = Pattern.compile("sha384:[0-9a-f]{96}\\n");
+
+    /** Reads the single-line {@code sha384:<96 hex digits>} resource; any other content is refused. */
+    static String readContractDigest(Resource resource) {
+        final String text;
+        try (var input = resource.getInputStream()) {
+            text = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException exception) {
+            throw new IllegalStateException("The resource contract/openapi.digest is missing or unreadable", exception);
+        }
+        if (!CONTRACT_DIGEST.matcher(text).matches()) {
+            throw new IllegalStateException(
+                    "The resource contract/openapi.digest must be one line, sha384:<96 hex digits>, ending in LF");
+        }
+        return text.substring(0, text.length() - 1);
     }
 
     /** Gives nested issued/replay and item records distinct names while retaining their real reflected fields. */

@@ -21,3 +21,6 @@ mvnw.cmd text eol=crlf
 *.jar binary
 *.zip binary
 *.pdf binary
+# Contract artifacts: byte-exact canonical form
+docs/api/openapi.snapshot.json text eol=lf
+src/main/resources/contract/openapi.digest text eol=lf
