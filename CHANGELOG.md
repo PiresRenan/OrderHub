@@ -6,6 +6,11 @@ The project follows Semantic Versioning.
 
 ## [Unreleased]
 
+### Build rules and support policy (#77)
+
+- The Maven build enforces dependency convergence, Java `[25,26)`, Maven `[3.9.16,4)` and no repeated
+  dependency version in the POM. `docs/ROADMAP.md` states the Spring Boot version policy.
+
 ### Spring Boot 4.2.1 and Java 25 (#67)
 
 - The application moves to Spring Boot 4.2.1 (Spring Modulith 2.2.0, ArchUnit 1.5.1, springdoc 3.3.0) and

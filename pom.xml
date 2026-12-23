@@ -308,6 +308,39 @@
     <build>
         <plugins>
             <!--
+                Build rules checked in the validate phase, with the plugin
+                version managed by the Spring Boot parent. A convergence
+                conflict is resolved by managing the higher version in
+                dependencyManagement with the reason written next to it,
+                never by excluding the rule.
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>enforce-build-rules</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <dependencyConvergence/>
+                                <requireJavaVersion>
+                                    <version>[25,26)</version>
+                                </requireJavaVersion>
+                                <requireMavenVersion>
+                                    <version>[3.9.16,4)</version>
+                                </requireMavenVersion>
+                                <banDuplicatePomDependencyVersions/>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!--
                 Exposes each dependency's jar path as a property so Surefire
                 can declare the Mockito agent explicitly.
             -->
