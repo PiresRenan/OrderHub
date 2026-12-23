@@ -8,6 +8,8 @@
 # nothing to compare with and the script says so and succeeds. With a tag, a missing
 # docs/api/openapi.snapshot.json at that tag or a missing oasdiff is an error: the check never passes silently.
 #
+# A candidate with a higher major version than that tag shows its breaking changes and still succeeds.
+#
 # The oasdiff program comes from the OASDIFF variable (default: oasdiff on PATH).
 set -euo pipefail
 
@@ -17,13 +19,24 @@ if [ -z "$candidate" ] || [ ! -f "$candidate" ]; then
   exit 2
 fi
 
+if ! shallow="$(git rev-parse --is-shallow-repository)"; then
+  echo "git could not read the repository: the contract cannot be compared with the last release." >&2
+  exit 1
+fi
+if [ "$shallow" = "true" ]; then
+  echo "This is a shallow clone: the release tags are not all present, so the contract cannot be compared. Fetch the full history and the tags." >&2
+  exit 1
+fi
+
+# Read before the loop so that a git failure stops the script instead of reading as "no tag".
+tags="$(git tag --merged HEAD --sort=-version:refname)"
 latest=""
 while IFS= read -r tag; do
   if [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     latest="$tag"
     break
   fi
-done < <(git tag --merged HEAD --sort=-version:refname)
+done <<< "$tags"
 
 if [ -z "$latest" ]; then
   echo "No release tag vMAJOR.MINOR.PATCH is reachable from HEAD yet: there is no earlier version to compare the contract with."
@@ -52,11 +65,29 @@ if ! git show "$latest:docs/api/openapi.snapshot.json" > "$previous" 2> /dev/nul
   exit 1
 fi
 
+# A candidate whose major version is higher than the last release's may break the contract: the breaks are shown and
+# do not fail the check (docs/api/compatibility.md).
+latest_major="${latest#v}"
+latest_major="${latest_major%%.*}"
+if ! candidate_version="$(node -e 'const v = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).info.version; if (typeof v !== "string") process.exit(1); console.log(v)' "$(native "$candidate")")"; then
+  echo "The candidate has no info.version: the contract cannot be compared with $latest." >&2
+  exit 1
+fi
+candidate_major="${candidate_version%%.*}"
+if ! [[ "$candidate_major" =~ ^[0-9]+$ ]]; then
+  echo "The candidate info.version is not a version number: $candidate_version" >&2
+  exit 1
+fi
+
 echo "Comparing the contract with the copy committed at $latest."
 status=0
 "$oasdiff" breaking "$(native "$previous")" "$(native "$candidate")" --fail-on ERR --allow-external-refs=false || status=$?
 
 if [ "$status" -ne 0 ]; then
+  if [ "$candidate_major" -gt "$latest_major" ]; then
+    echo "Breaking changes against $latest are allowed: the candidate is version $candidate_version, a new major version." >&2
+    exit 0
+  fi
   echo "Breaking changes against $latest (oasdiff exit status $status). A 1.x release only adds to the contract; see docs/api/compatibility.md." >&2
   exit 1
 fi

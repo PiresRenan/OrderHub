@@ -40,9 +40,23 @@ expect() {
   fi
 }
 
+# The fixable HIGH and CRITICAL advisories of the fixture as the scanner reports them today. The list is read, not
+# fixed, so a newly published advisory for the fixture does not break this test; it must contain the log4j
+# remote-code-execution advisory.
+advisories="$("${TRIVY}" sbom --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --no-progress --quiet \
+  --format template --template '{{ range . }}{{ range .Vulnerabilities }}{{ .VulnerabilityID }}{{ "\n" }}{{ end }}{{ end }}' \
+  "${sbom}" | sort -u)"
+if grep -qx 'CVE-2021-44228' <<< "${advisories}"; then
+  passed=$((passed + 1))
+  echo "ok   the fixture lists CVE-2021-44228"
+else
+  failed=$((failed + 1))
+  echo "FAIL the fixture does not list CVE-2021-44228: ${advisories}" >&2
+fi
+
 # exceptions <expiry date>: writes an exception file covering every advisory of the fixture.
 exceptions() {
-  printf 'CVE-2021-44228 exp:%s\nCVE-2021-45046 exp:%s\nCVE-2021-45105 exp:%s\n' "$1" "$1" "$1" > "${work}/exceptions"
+  while read -r id; do printf '%s exp:%s\n' "${id}" "$1"; done <<< "${advisories}" > "${work}/exceptions"
   echo "${work}/exceptions"
 }
 
@@ -74,6 +88,8 @@ else
   passed=$((passed + 1))
   echo "ok   the exception was refused before the scan"
 fi
+expect FAIL "no exception file" env TRIVY="${work}/trivy-stub" bash -c \
+  "SCAN_EXCEPTIONS='${work}/absent' bash scripts/scan-image.sh --sbom '${sbom}'"
 expect FAIL "no scanner" env TRIVY="${work}/absent" bash -c \
   "SCAN_EXCEPTIONS='${work}/empty' bash scripts/scan-image.sh --sbom '${sbom}'"
 expect FAIL "no argument" bash scripts/scan-image.sh

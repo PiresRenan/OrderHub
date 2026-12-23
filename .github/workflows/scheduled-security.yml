@@ -1,6 +1,6 @@
 # Weekly scan of the image and of its base images against newly published vulnerability data, without waiting for a
 # code change. Scheduled workflows run only from the default branch, so this one starts to run once the default
-# branch carries it; until then it can be started by hand (workflow_dispatch) from any branch.
+# branch carries it. The manual start (workflow_dispatch) is offered only once the file is on the default branch too.
 name: Scheduled security
 
 on:

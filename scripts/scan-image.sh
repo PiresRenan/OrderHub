@@ -27,6 +27,11 @@ else
 fi
 
 exceptions="${SCAN_EXCEPTIONS:-security/scan-exceptions.txt}"
+if [[ ! -f "${exceptions}" ]]; then
+  # Without --ignorefile Trivy would read a .trivyignore from the current folder, outside the 30-day rule.
+  echo "The exception file was not found (${exceptions}): the scan did not run." >&2
+  exit 1
+fi
 bash scripts/check-scan-exceptions.sh "${exceptions}"
 
 trivy="${TRIVY:-}"
@@ -39,9 +44,7 @@ if [[ ! -x "${trivy}" ]]; then
 fi
 
 args=("${subcommand}" --scanners vuln --severity "HIGH,CRITICAL" --no-progress)
-if [[ -e "${exceptions}" ]]; then
-  args+=(--ignorefile "${exceptions}")
-fi
+args+=(--ignorefile "${exceptions}")
 
 echo "Scanning ${target}: fixable HIGH and CRITICAL vulnerabilities fail the scan."
 "${trivy}" "${args[@]}" --ignore-unfixed --exit-code 1 "${target}"

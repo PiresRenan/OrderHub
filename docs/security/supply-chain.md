@@ -21,7 +21,11 @@ Vulnerabilities that have no fix yet cannot be acted on, so they never fail a sc
 the job summary of the run, to be read.
 
 Scheduled workflows and Dependabot run only from the default branch of the repository. Until that branch carries them,
-the pull request checks above are the ones that run.
+the pull request checks above are the ones that run. The manual start of the weekly workflow is also offered only once the
+file is on the default branch.
+
+For Maven, GitHub's dependency review sees only the dependencies written in `pom.xml`. The transitive ones are covered by
+the image scan, on every pull request and every week.
 
 ## Updates
 

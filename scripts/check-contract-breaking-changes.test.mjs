@@ -1,17 +1,16 @@
 // Self-test for check-contract-breaking-changes.sh (run with: node --test scripts/). It builds throwaway Git
-// repositories. The oasdiff program comes from the OASDIFF variable, then from the pinned Windows location when
-// that exists, then from PATH.
+// repositories. The oasdiff program comes from the OASDIFF variable, then from PATH; with neither, the first test
+// fails with a message that says so.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SCRIPT = fileURLToPath(new URL('./check-contract-breaking-changes.sh', import.meta.url));
-const PINNED_WINDOWS_OASDIFF = 'C:/Dev/Tools/oasdiff/v1.46.0/oasdiff.exe';
-const OASDIFF = process.env.OASDIFF ?? (existsSync(PINNED_WINDOWS_OASDIFF) ? PINNED_WINDOWS_OASDIFF : 'oasdiff');
+const OASDIFF = process.env.OASDIFF ?? 'oasdiff';
 const BASH = process.env.BASH_FOR_TESTS ?? 'bash';
 const SNAPSHOT = 'docs/api/openapi.snapshot.json';
 
@@ -95,6 +94,11 @@ function run(directory, candidate, environment = {}) {
         env: { ...process.env, ...GIT_ENV, OASDIFF, ...environment },
     });
 }
+
+test('oasdiff is available through OASDIFF or PATH', () => {
+    const result = spawnSync(OASDIFF, ['--version'], { encoding: 'utf8' });
+    assert.equal(result.status, 0, `oasdiff was not found (${OASDIFF}): set OASDIFF to the program or put oasdiff on PATH`);
+});
 
 test('without a release tag it says there is nothing to compare with and succeeds', () => {
     const directory = repository();
@@ -221,4 +225,55 @@ test('a missing candidate is a usage error', () => {
 
     assert.equal(result.status, 2);
     assert.match(result.stderr, /usage/);
+});
+
+test('a git failure is an error, not "no release tag"', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'contract-check-nogit-'));
+
+    const result = run(directory, contract(), { GIT_CEILING_DIRECTORIES: dirname(directory) });
+
+    assert.notEqual(result.status, 0, result.stdout);
+    assert.doesNotMatch(result.stdout, /No release tag/);
+});
+
+test('a shallow clone is refused', () => {
+    const origin = repository();
+    write(origin, SNAPSHOT, contract());
+    commit(origin, 'one');
+    commit(origin, 'two');
+    git(origin, 'tag', 'v1.0.0');
+    const clone = mkdtempSync(join(tmpdir(), 'contract-check-shallow-'));
+    git(clone, 'clone', '-q', '--depth', '1', `file://${origin.replaceAll('\\', '/')}`, 'work');
+
+    const result = run(join(clone, 'work'), contract());
+
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, /shallow clone/);
+});
+
+test('a higher major version shows the breaking changes and still passes', () => {
+    const directory = repository();
+    write(directory, SNAPSHOT, contract());
+    commit(directory, 'release');
+    git(directory, 'tag', 'v1.4.0');
+    const next = withoutItemsPath();
+    next.info.version = '2.0.0';
+
+    const result = run(directory, next);
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stderr, /new major version/);
+});
+
+test('a breaking change in a 1.x candidate still fails', () => {
+    const directory = repository();
+    write(directory, SNAPSHOT, contract());
+    commit(directory, 'release');
+    git(directory, 'tag', 'v1.4.0');
+    const next = withoutItemsPath();
+    next.info.version = '1.5.0';
+
+    const result = run(directory, next);
+
+    assert.equal(result.status, 1, result.stdout);
 });
