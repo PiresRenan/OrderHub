@@ -43,26 +43,26 @@ class SqlGuardsTest {
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(POSTGRES_IMAGE)
             .withDatabaseName("orderhub_test").withUsername("orderhub_test").withPassword("synthetic-test-password");
 
-    /** A statement that is allowed to leave a tenant table unlimited, with the reason. */
-    private record Exemption(String className, String fragment, String reason) {
+    /** One table that a statement is allowed to leave without a Tenant, with the reason; its other tables stay guarded. */
+    private record Exemption(String className, String table, String fragment, String reason) {
     }
 
     private static final List<Exemption> EXEMPTIONS = List.of(
-            new Exemption("PostgreSqlWorkforceAuthorityChangeFactRetentionRepository", "with candidates as",
+            new Exemption("PostgreSqlWorkforceAuthorityChangeFactRetentionRepository", "analytics.workforce_authority_change_facts", "with candidates as",
                     "Retention removes expired facts of every Tenant by age and fact type; it is a platform routine."),
-            new Exemption("PostgreSqlColdStartStaffAuthorizationRepository", "lock table access_control.role_definitions",
+            new Exemption("PostgreSqlColdStartStaffAuthorizationRepository", "access_control.role_definitions", "lock table access_control.role_definitions",
                     "A table lock serializes the platform-level bootstrap; it reads or writes no row of a Tenant."),
-            new Exemption("PostgreSqlStaffProvisioningAuthorizationRepository", "lock table access_control.role_definitions",
+            new Exemption("PostgreSqlStaffProvisioningAuthorizationRepository", "access_control.role_definitions", "lock table access_control.role_definitions",
                     "A table lock serializes staff provisioning against role changes; it reads or writes no row of a Tenant."),
-            new Exemption("PostgreSqlRoleAssignmentRepository", "join access_control.role_definitions role on role.role_id",
+            new Exemption("PostgreSqlRoleAssignmentRepository", "access_control.role_definitions", "join access_control.role_definitions role on role.role_id",
                     "The role id is globally unique and system roles belong to no Tenant, so the join is by id only."),
-            new Exemption("PostgreSqlOrganizationTenantPlacementRepository", "where organization_id = ?",
+            new Exemption("PostgreSqlOrganizationTenantPlacementRepository", "organizations.tenant_placements", "where organization_id = ?",
                     "Lists the Tenants of one Organization after the Organization-level authorization."),
-            new Exemption("PostgreSqlTenantMembershipScanRepository", "where user_id = ? and status = ? order by",
+            new Exemption("PostgreSqlTenantMembershipScanRepository", "users.tenant_memberships", "where user_id = ? and status = ? order by",
                     "Discovery lists the Tenants of the authenticated user itself, before any Tenant is selected."),
-            new Exemption("PostgreSqlTenantMembershipScanRepository", "and tenant_id > ?",
+            new Exemption("PostgreSqlTenantMembershipScanRepository", "users.tenant_memberships", "and tenant_id > ?",
                     "Same discovery, paginated: tenant_id > ? is a cursor over the user's Tenants, not an isolation predicate."),
-            new Exemption("PostgreSqlStaffProvisioningIntentRepository", "where secret_digest = ?",
+            new Exemption("PostgreSqlStaffProvisioningIntentRepository", "workforce.staff_provisioning_intents", "where secret_digest = ?",
                     "A credential is redeemed by the digest of its secret; the Tenant is learned from the intent itself."));
 
     private static Set<String> tenantTables;
@@ -99,7 +99,7 @@ class SqlGuardsTest {
                 .collect(Collectors.toList());
         assertThat(unlisted).as("statements on tenant tables without a Tenant predicate").isEmpty();
         var stale = EXEMPTIONS.stream().filter(exemption -> unscoped.stream().noneMatch(use -> covers(exemption, use)))
-                .map(exemption -> exemption.className() + " " + exemption.fragment()).collect(Collectors.toList());
+                .map(exemption -> exemption.className() + " " + exemption.table() + " " + exemption.fragment()).collect(Collectors.toList());
         assertThat(stale).as("exemptions that are no longer needed").isEmpty();
     }
 
@@ -150,12 +150,12 @@ class SqlGuardsTest {
 
     @Test
     void anExemptionWithoutAMatchingStatementIsReportedAsStale() {
-        var exemption = new Exemption("Gone", "SELECT 1", "no longer used");
+        var exemption = new Exemption("Gone", "gone.table", "SELECT 1", "no longer used");
         assertThat(List.<Unscoped>of().stream().noneMatch(use -> covers(exemption, use))).isTrue();
     }
 
     private static boolean covers(Exemption exemption, Unscoped use) {
-        return exemption.className().equals(use.className())
+        return exemption.className().equals(use.className()) && exemption.table().equals(use.table())
                 && use.text().contains(exemption.fragment().toLowerCase(java.util.Locale.ROOT));
     }
 }

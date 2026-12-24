@@ -23,7 +23,7 @@ Row-level security stays off in 1.0.0. Tenant isolation rests on three things th
    the list of tables that have a `tenant_id` column, read from the schema after the migrations. A statement that
    cites such a table must limit it to a Tenant in its predicate, or list `tenant_id` in an `INSERT`. A table added
    by a later migration is covered without changing the test. The few statements that cannot name a Tenant are in a
-   list inside the test, each with its class and its reason, and an entry that is no longer needed fails the test.
+   list inside the test, each with its class, its table and its reason, and an entry that is no longer needed fails the test.
    The same test allows only `PostgreSqlTenantMembershipRepository` and
    `PostgreSqlTenantMembershipTransitionRepository` to write `users.tenant_memberships`.
 3. **The authorization matrix over HTTP.** `NegativeAuthorizationMatrixE2ETest` calls routes with principals that
@@ -52,5 +52,7 @@ The decision is reviewed by 2027-06-30. It is reviewed earlier when:
 
 - A new statement without a Tenant predicate fails the build instead of reaching review.
 - The list of statements without a Tenant is part of the code and is read in review like any other change.
-- Isolation is not enforced by the database: an account that bypasses the application, or a statement that the
-  test cannot read (for example one assembled from values at run time), is not covered.
+- Isolation is not enforced by the database: an account that bypasses the application is not covered. The test reads text, so it
+  does not see a statement or a table name assembled at run time, a second table in a comma-separated `FROM` list, a text that
+  starts with a comment or a constant of a library, and it takes `tenant_id =` in a `SET` clause for a predicate. The review of
+  the statements of 1.0.0 found none that escapes in one of these ways.

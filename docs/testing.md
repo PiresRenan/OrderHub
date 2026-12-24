@@ -93,7 +93,7 @@ failure; use focused tests while iterating.
   SQLSTATE of class 23 and the constraint name reported by the server, so a test cannot pass through another
   constraint than the one in its title. Use the real name from the schema.
 - Counts on a shared container: filter by the tenant or the identity of the test; never count a whole table. When a
-  count must be global (for example users without any binding), read it before and after inside the same test, which
+  count must be global (for example every user), read it before and after inside the same test, which
   is only valid because tests run in sequence.
 - Tests run in sequence (no parallel forks). Do not enable parallel execution without isolating every shared fixture.
 
