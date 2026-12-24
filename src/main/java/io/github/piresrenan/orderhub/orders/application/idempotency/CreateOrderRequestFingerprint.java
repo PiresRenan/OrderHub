@@ -32,6 +32,9 @@ public final class CreateOrderRequestFingerprint {
     private static final String OPERATION =
             "CREATE_ORDER_V1";
 
+    private static final String PRICED_OPERATION =
+            "CREATE_PRICED_ORDER_V1";
+
     private static final int UUID_BYTES =
             Long.BYTES * 2;
 
@@ -99,9 +102,17 @@ public final class CreateOrderRequestFingerprint {
     private static byte[] canonicalBytes(
             CreateOrderCommand command) {
 
+        var priced =
+                command.currencyCode() != null;
+
         var operationBytes =
-                OPERATION.getBytes(
+                (priced ? PRICED_OPERATION : OPERATION).getBytes(
                         StandardCharsets.UTF_8);
+
+        var currencyBytes =
+                priced
+                        ? command.currencyCode().getBytes(StandardCharsets.UTF_8)
+                        : new byte[0];
 
         var itemCount =
                 command.items()
@@ -127,7 +138,9 @@ public final class CreateOrderRequestFingerprint {
 
         var totalBytes =
                 Math.addExact(
-                        fixedBytes,
+                        Math.addExact(
+                                fixedBytes,
+                                priced ? Integer.BYTES + currencyBytes.length + Long.BYTES : 0),
                         itemsBytes);
 
         var canonical =
@@ -179,6 +192,15 @@ public final class CreateOrderRequestFingerprint {
 
             canonical.putInt(
                     item.quantity());
+        }
+
+        if (priced) {
+            canonical.putInt(
+                    currencyBytes.length);
+            canonical.put(
+                    currencyBytes);
+            canonical.putLong(
+                    command.expectedTotalMinorUnits());
         }
 
         return canonical.array();

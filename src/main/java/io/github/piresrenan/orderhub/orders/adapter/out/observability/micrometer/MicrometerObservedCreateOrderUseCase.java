@@ -13,6 +13,7 @@ import io.github.piresrenan.orderhub.database.TransientFailures;
 import io.github.piresrenan.orderhub.inventory.application.port.in.InventoryCommitmentRejectedException;
 import io.github.piresrenan.orderhub.orders.application.idempotency.CreateOrderIdempotencyKeyReusedException;
 import io.github.piresrenan.orderhub.orders.application.port.in.CreateOrderAllocationOutcome;
+import io.github.piresrenan.orderhub.orders.application.port.in.OrderPriceRejectedException;
 import io.github.piresrenan.orderhub.orders.application.port.out.CreateOrderIdempotencyInProgressException;
 import io.github.piresrenan.orderhub.orders.application.port.in.CreateOrderCommand;
 import io.github.piresrenan.orderhub.orders.application.port.in.CreateOrderExecutionKind;
@@ -163,6 +164,12 @@ public final class MicrometerObservedCreateOrderUseCase
                 InventoryCommitmentRejectedException.class::isInstance)) {
 
             return "insufficient_inventory";
+        }
+        if (containsCause(
+                failure,
+                OrderPriceRejectedException.class::isInstance)) {
+
+            return "price_rejected";
         }
 
         /*

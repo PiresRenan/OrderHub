@@ -1,6 +1,7 @@
 package io.github.piresrenan.orderhub.orders.adapter.in.web;
 
 import java.net.URI;
+import java.util.Locale;
 import java.util.Comparator;
 
 import org.springframework.beans.TypeMismatchException;
@@ -27,6 +28,7 @@ import io.github.piresrenan.orderhub.inventory.application.port.in.InventoryComm
 import io.github.piresrenan.orderhub.inventory.application.port.in.InventoryOperationException;
 import io.github.piresrenan.orderhub.orders.application.idempotency.CreateOrderIdempotencyKeyReusedException;
 import io.github.piresrenan.orderhub.orders.application.port.in.CustomerOrderAccessDeniedException;
+import io.github.piresrenan.orderhub.orders.application.port.in.OrderPriceRejectedException;
 import io.github.piresrenan.orderhub.orders.application.port.in.CustomerOrderUnavailableException;
 import io.github.piresrenan.orderhub.orders.application.port.out.CreateOrderIdempotencyInProgressException;
 import io.github.piresrenan.orderhub.orders.application.port.out.CreateOrderIdempotencyPersistenceException;
@@ -211,6 +213,31 @@ public final class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                                 .status(status)
                                 .body(problem);
         }
+        /**
+         * Reports a refused price without exposing any price or identifier.
+         */
+        @ExceptionHandler(OrderPriceRejectedException.class)
+        protected ResponseEntity<Object> handleOrderPriceRejected(
+                        OrderPriceRejectedException exception) {
+
+                var status = exception.reason() == OrderPriceRejectedException.Reason.ORDER_TOTAL_TOO_LARGE
+                                ? HttpStatus.UNPROCESSABLE_CONTENT
+                                : HttpStatus.CONFLICT;
+
+                var code = exception.reason().name();
+
+                var problem = problem(
+                                status,
+                                code.toLowerCase(Locale.ROOT).replace('_', '-'),
+                                "Order could not be accepted",
+                                "The order could not be accepted.",
+                                code);
+
+                return ResponseEntity
+                                .status(status)
+                                .body(problem);
+        }
+
         @ExceptionHandler(InventoryCommitmentRejectedException.class)
         protected ResponseEntity<Object> handleInventoryCommitmentRejected() {
 

@@ -1,7 +1,6 @@
 # ADR-0032 — Customer ordering from end to end
 
-Status: DESIGNED — nothing described here is implemented yet, except where
-"Delivery" below says so.
+Status: DESIGNED — only what "Delivery" below marks as done is implemented.
 
 Task: OH-046, [Issue #80](https://github.com/PiresRenan/OrderHub/issues/80).
 
@@ -137,7 +136,9 @@ evidence and never changes them.
 
 The decisions arrive in separate commits. Nothing below is done until it says so.
 
-- Price and date on the Order (decisions 8 and the date of 9): pending.
+- Price and date on the Order (decisions 8 and the date of 9): done, V58 and V59.
+  The price is read without a lock inside the Order transaction, before the Order
+  is written, because the application account may only insert Orders.
 - Order lists (decisions 9 and 10): pending.
 - Customer creation, reads, permissions and evidence (decisions 1 to 4): pending.
 - Customer accounts, catalog and availability (decisions 5 to 7): pending.

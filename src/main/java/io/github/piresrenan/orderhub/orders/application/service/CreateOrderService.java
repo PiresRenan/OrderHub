@@ -1,8 +1,12 @@
 package io.github.piresrenan.orderhub.orders.application.service;
 
+import java.math.BigInteger;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
+import io.github.piresrenan.orderhub.catalog.application.port.in.orderability.ReadBasePricesUseCase;
 import io.github.piresrenan.orderhub.catalog.application.port.in.orderability.ValidateOrderableVariantsCommand;
 import io.github.piresrenan.orderhub.catalog.application.port.in.orderability.ValidateOrderableVariantsUseCase;
 import io.github.piresrenan.orderhub.inventory.application.port.in.CommitOrderInventoryCommand;
@@ -15,6 +19,7 @@ import io.github.piresrenan.orderhub.orders.application.port.in.CreateOrderComma
 import io.github.piresrenan.orderhub.orders.application.port.in.CreateOrderExecutionKind;
 import io.github.piresrenan.orderhub.orders.application.port.in.CreateOrderResult;
 import io.github.piresrenan.orderhub.orders.application.port.in.CreateOrderUseCase;
+import io.github.piresrenan.orderhub.orders.application.port.in.OrderPriceRejectedException;
 import io.github.piresrenan.orderhub.orders.application.port.out.CreateOrderIdempotencyAcquisition;
 import io.github.piresrenan.orderhub.orders.application.port.out.CreateOrderIdempotencyCompletion;
 import io.github.piresrenan.orderhub.orders.application.port.out.CreateOrderIdempotencyRepository;
@@ -39,6 +44,8 @@ public final class CreateOrderService
 
     private final ValidateOrderableVariantsUseCase catalog;
 
+    private final ReadBasePricesUseCase prices;
+
     private final CommitOrderInventoryUseCase inventory;
 
     private final CreateOrderIdempotencyRepository idempotency;
@@ -48,6 +55,7 @@ public final class CreateOrderService
             OrderIdGenerator orderIdGenerator,
             TransactionExecutor transactionExecutor,
             ValidateOrderableVariantsUseCase catalog,
+            ReadBasePricesUseCase prices,
             CommitOrderInventoryUseCase inventory,
             CreateOrderIdempotencyRepository idempotency) {
 
@@ -70,6 +78,11 @@ public final class CreateOrderService
                 Objects.requireNonNull(
                         catalog,
                         "catalog");
+
+        this.prices =
+                Objects.requireNonNull(
+                        prices,
+                        "prices");
 
         this.inventory =
                 Objects.requireNonNull(
@@ -140,7 +153,6 @@ public final class CreateOrderService
             case CreateOrderIdempotencyAcquisition.Replay replay ->
                     replay(
                             command,
-                            items,
                             replay.completion());
 
             case CreateOrderIdempotencyAcquisition.FingerprintConflict ignored ->
@@ -156,8 +168,24 @@ public final class CreateOrderService
         /*
          * The durable idempotency identity is already owned at this point.
          *
-         * An Order ID is therefore generated only for the transaction that won
-         * first execution.
+         * Catalog locks remain before Inventory mutation, preserving the global
+         * OH-011 lock ordering. The price is read before the Order is written
+         * because the application account may only insert Orders, never update
+         * them.
+         */
+        var variantIds =
+                items.stream()
+                        .map(OrderItem::variantId)
+                        .toList();
+
+        catalog.validate(
+                new ValidateOrderableVariantsCommand(
+                        command.tenantId(),
+                        variantIds));
+
+        /*
+         * An Order ID is generated only for the transaction that won first
+         * execution and passed the Catalog.
          */
         var order =
                 Order.create(
@@ -166,22 +194,17 @@ public final class CreateOrderService
                         command.customerId(),
                         items);
 
+        if (command.currencyCode() != null) {
+            order =
+                    price(
+                            command,
+                            order,
+                            variantIds);
+        }
+
         var persistedOrder =
                 orderRepository.save(
                         order);
-
-        /*
-         * Catalog locks remain before Inventory mutation, preserving the
-         * global OH-011 lock ordering.
-         */
-        catalog.validate(
-                new ValidateOrderableVariantsCommand(
-                        persistedOrder.tenantId(),
-                        persistedOrder.items()
-                                .stream()
-                                .map(
-                                        value -> value.variantId())
-                                .toList()));
 
         var inventoryOutcome =
                 inventory.commit(
@@ -225,24 +248,72 @@ public final class CreateOrderService
                 CreateOrderExecutionKind.FIRST_EXECUTION);
     }
 
-    private static CreateOrderResult replay(
+    private Order price(
             CreateOrderCommand command,
-            List<OrderItem> items,
+            Order order,
+            List<UUID> variantIds) {
+
+        var unitPrices =
+                prices.basePrices(
+                        command.tenantId(),
+                        command.currencyCode(),
+                        variantIds);
+
+        if (!unitPrices.keySet().containsAll(variantIds)) {
+            throw new OrderPriceRejectedException(
+                    OrderPriceRejectedException.Reason.PRICE_UNAVAILABLE);
+        }
+
+        var total =
+                BigInteger.ZERO;
+
+        var priced =
+                new ArrayList<OrderItem>(order.items().size());
+
+        for (var item : order.items()) {
+            long unitPrice =
+                    unitPrices.get(item.variantId());
+
+            total =
+                    total.add(
+                            BigInteger.valueOf(unitPrice)
+                                    .multiply(BigInteger.valueOf(item.quantity())));
+
+            priced.add(
+                    new OrderItem(item.variantId(), item.quantity(), unitPrice));
+        }
+
+        if (total.compareTo(BigInteger.valueOf(Order.MAX_EXACT_JSON_INTEGER)) > 0) {
+            throw new OrderPriceRejectedException(
+                    OrderPriceRejectedException.Reason.ORDER_TOTAL_TOO_LARGE);
+        }
+
+        if (total.longValueExact() != command.expectedTotalMinorUnits()) {
+            throw new OrderPriceRejectedException(
+                    OrderPriceRejectedException.Reason.ORDER_TOTAL_CHANGED);
+        }
+
+        return order.priced(
+                command.currencyCode(),
+                total.longValueExact(),
+                priced);
+    }
+
+    private CreateOrderResult replay(
+            CreateOrderCommand command,
             CreateOrderIdempotencyCompletion completion) {
 
         /*
-         * Fingerprint equality has already proven that the business request is
-         * the same. Tenant, Customer and item projection can therefore be
-         * reconstructed from the current command while durable outcome fields
-         * come from the completed idempotency record.
+         * The date and the frozen price exist only in the stored Order, so a
+         * replay returns what was persisted, whatever prices are now.
          */
         var order =
-                Order.rehydrate(
-                        completion.orderId(),
-                        command.tenantId(),
-                        command.customerId(),
-                        items,
-                        completion.orderStatus());
+                orderRepository.findById(
+                                command.tenantId(),
+                                completion.orderId())
+                        .orElseThrow(() ->
+                                new IllegalStateException(
+                                        "Completed Order is missing"));
 
         return new CreateOrderResult(
                 order,

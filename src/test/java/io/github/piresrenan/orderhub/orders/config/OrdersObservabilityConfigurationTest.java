@@ -53,6 +53,8 @@ class OrdersObservabilityConfigurationTest {
                         mock(
                                 ValidateOrderableVariantsUseCase.class),
                         mock(
+                                io.github.piresrenan.orderhub.catalog.application.port.in.orderability.ReadBasePricesUseCase.class),
+                        mock(
                                 CommitOrderInventoryUseCase.class),
                         mock(
                                 CreateOrderIdempotencyRepository.class),

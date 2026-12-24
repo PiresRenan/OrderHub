@@ -369,7 +369,7 @@ Micrometer records these application meters:
 | Meter | Kind / bounded dimensions | Interpretation |
 | --- | --- | --- |
 | `orderhub.orders.create.allocation` | Counter; `outcome`: `fully_allocated`, `partially_backordered`, `fully_backordered` | New successful Orders only; exact replay does not count another allocation. |
-| `orderhub.orders.create.failure` | Counter; `reason`: `catalog_item_unavailable`, `insufficient_inventory`, `lock_timeout`, `deadlock`, `transient_database`, `technical_failure` | Create-use-case failures; expected idempotency protocol conflicts use their own meter. |
+| `orderhub.orders.create.failure` | Counter; `reason`: `catalog_item_unavailable`, `insufficient_inventory`, `price_rejected`, `lock_timeout`, `deadlock`, `transient_database`, `technical_failure` | Create-use-case failures; expected idempotency protocol conflicts use their own meter. |
 | `orderhub.orders.transaction.duration` | Timer; no application tags | Time inside the application-owned transaction wrapper, including failed execution. |
 | `orderhub.orders.idempotency` | Counter; `outcome`: `first_execution`, `replay`, `fingerprint_conflict`, `in_progress_conflict`, `technical_failure` | Idempotency-boundary events; acquisition is not proof the later Order transaction committed. |
 | `orderhub.authorization.decisions` | Counter; `decision`, `persona`, `permission`, `reason` from closed enums | Current authorization decisions. Reasons: `ELIGIBLE`, `POLICY_DENIED`, `UNSUPPORTED_PERSONA`, `PERSISTENCE_FAILURE`. |

@@ -13,6 +13,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import io.github.piresrenan.orderhub.authorization.application.port.in.AuthorizeCustomerOwnedResourceActionUseCase;
+import io.github.piresrenan.orderhub.catalog.application.port.in.orderability.ReadBasePricesUseCase;
 import io.github.piresrenan.orderhub.catalog.application.port.in.orderability.ValidateOrderableVariantsUseCase;
 import io.github.piresrenan.orderhub.customers.application.port.in.ResolveCustomerAccountBindingUseCase;
 import io.github.piresrenan.orderhub.inventory.application.port.in.CommitOrderInventoryUseCase;
@@ -115,6 +116,7 @@ public class OrdersConfiguration {
             OrderIdGenerator orderIdGenerator,
             TransactionExecutor transactionExecutor,
             ValidateOrderableVariantsUseCase catalog,
+            ReadBasePricesUseCase prices,
             CommitOrderInventoryUseCase inventory,
             CreateOrderIdempotencyRepository idempotency,
             MeterRegistry meterRegistry) {
@@ -125,6 +127,7 @@ public class OrdersConfiguration {
                         orderIdGenerator,
                         transactionExecutor,
                         catalog,
+                        prices,
                         inventory,
                         idempotency);
 

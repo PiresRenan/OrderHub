@@ -176,7 +176,10 @@ class OpenApiContractTest {
         }
         schemas.properties().forEach(component -> component.getValue().path("properties").properties().forEach(field -> {
             if (Set.of("int32", "int64").contains(field.getValue().path("format").asString())) {
-                assertThat(field.getValue().path("type").asString()).as("%s.%s", component.getKey(), field.getKey()).isEqualTo("integer");
+                var type = field.getValue().path("type");
+                // A value the server may leave null is exactly "integer or null", still never another number type.
+                assertThat(type.isArray() ? type.toString() : type.asString()).as("%s.%s", component.getKey(), field.getKey())
+                        .isIn("integer", "[\"integer\",\"null\"]");
             }
         }));
         assertThat(schemas.path("CatalogPriceRequest").path("additionalProperties").asBoolean(true)).isFalse();

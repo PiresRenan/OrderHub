@@ -89,7 +89,10 @@ public final class OrderController {
                     + "Idempotency-Key with different canonical request content returns 422. A concurrent "
                     + "request still acquiring the same Idempotency-Key returns 409. A request exceeding the "
                     + "technical item-count limit returns 413. A missing or syntactically invalid "
-                    + "Idempotency-Key returns 400.",
+                    + "Idempotency-Key returns 400. With currencyCode and expectedTotalMinorUnits the Order "
+                    + "freezes the current base prices: a Variant without a price returns 409, a total above "
+                    + "9007199254740991 returns 422 and a total other than the expected one returns 409; "
+                    + "nothing is stored and the Idempotency-Key stays unused.",
             parameters = {
                     @Parameter(
                             name = "X-Tenant-Id",
@@ -122,7 +125,7 @@ public final class OrderController {
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = org.springframework.http.ProblemDetail.class)))
     @ApiResponse(
             responseCode = "409",
-            description = "The idempotency identity is still acquired by another request, or Catalog eligibility or Inventory commitment rejects this Order.",
+            description = "The idempotency identity is still acquired by another request, or Catalog eligibility, the price or Inventory commitment rejects this Order.",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = org.springframework.http.ProblemDetail.class)))
     @ApiResponse(
             responseCode = "413",
@@ -130,7 +133,7 @@ public final class OrderController {
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = org.springframework.http.ProblemDetail.class)))
     @ApiResponse(
             responseCode = "422",
-            description = "The Idempotency-Key was already used for a request with different canonical content.",
+            description = "The Idempotency-Key was already used for a request with different canonical content, or the order total is too large.",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = org.springframework.http.ProblemDetail.class)))
     @PostMapping(
             consumes = MediaType.APPLICATION_JSON_VALUE,
@@ -162,7 +165,11 @@ public final class OrderController {
                         actorContext.tenantId(),
                         request.customerId(),
                         items,
-                        idempotencyKeyDigest);
+                        idempotencyKeyDigest,
+                        request.currencyCode(),
+                        request.expectedTotalMinorUnits() == null
+                                ? null
+                                : request.expectedTotalMinorUnits().longValueExact());
 
         var result =
                 createCustomerOrderUseCase.create(

@@ -8,6 +8,8 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import io.github.piresrenan.orderhub.catalog.adapter.out.persistence.postgresql.PostgreSqlCatalogOrderabilityRepository;
+import io.github.piresrenan.orderhub.catalog.adapter.out.persistence.postgresql.PostgreSqlReadBasePrices;
+import io.github.piresrenan.orderhub.catalog.application.port.in.orderability.ReadBasePricesUseCase;
 import io.github.piresrenan.orderhub.catalog.adapter.out.persistence.postgresql.PostgreSqlCategoryRepository;
 import io.github.piresrenan.orderhub.catalog.adapter.out.transaction.postgresql.PostgreSqlCategoryHierarchyMutationExecutor;
 import io.github.piresrenan.orderhub.catalog.application.port.in.SaveCategoryUseCase;
@@ -57,6 +59,14 @@ public class CatalogConfiguration {
         return new SaveCategoryService(
                 categoryRepository,
                 mutationExecutor);
+    }
+
+    @Bean
+    ReadBasePricesUseCase readBasePricesUseCase(
+            JdbcTemplate jdbcTemplate) {
+
+        return new PostgreSqlReadBasePrices(
+                jdbcTemplate);
     }
 
     @Bean

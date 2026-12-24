@@ -28,6 +28,7 @@ import io.github.piresrenan.orderhub.orders.application.port.out.OrderIdGenerato
 import io.github.piresrenan.orderhub.orders.application.port.out.OrderRepository;
 import io.github.piresrenan.orderhub.orders.application.port.out.TransactionExecutor;
 import io.github.piresrenan.orderhub.orders.domain.model.Order;
+import io.github.piresrenan.orderhub.orders.domain.model.OrderItem;
 import io.github.piresrenan.orderhub.orders.domain.model.OrderStatus;
 
 class CreateOrderIdempotencyOrchestrationTest {
@@ -143,9 +144,9 @@ class CreateOrderIdempotencyOrchestrationTest {
         assertThat(events)
                 .containsExactly(
                         "acquire",
+                        "catalog",
                         "id",
                         "order",
-                        "catalog",
                         "inventory",
                         "complete");
 
@@ -201,6 +202,14 @@ class CreateOrderIdempotencyOrchestrationTest {
                 new RecordingOrderRepository(
                         transaction::isActive,
                         events);
+
+        repository.stored =
+                Order.rehydrate(
+                        ORDER_ID,
+                        TENANT_ID,
+                        CUSTOMER_ID,
+                        List.of(new OrderItem(VARIANT_ID, 5)),
+                        OrderStatus.CREATED);
 
         var catalogCalls =
                 new AtomicInteger();
@@ -394,6 +403,7 @@ class CreateOrderIdempotencyOrchestrationTest {
                             OrderIdGenerator.class,
                             TransactionExecutor.class,
                             ValidateOrderableVariantsUseCase.class,
+                            io.github.piresrenan.orderhub.catalog.application.port.in.orderability.ReadBasePricesUseCase.class,
                             CommitOrderInventoryUseCase.class,
                             CreateOrderIdempotencyRepository.class);
 
@@ -402,6 +412,8 @@ class CreateOrderIdempotencyOrchestrationTest {
                     generator,
                     transaction,
                     catalog,
+                    (io.github.piresrenan.orderhub.catalog.application.port.in.orderability.ReadBasePricesUseCase)
+                            (tenantId, currencyCode, variantIds) -> java.util.Map.of(),
                     inventory,
                     idempotency);
 
@@ -554,6 +566,7 @@ class CreateOrderIdempotencyOrchestrationTest {
         private final List<String> events;
 
         private int saveCount;
+        private Order stored;
 
         private RecordingOrderRepository(
                 BooleanSupplier transactionActive,
@@ -586,7 +599,7 @@ class CreateOrderIdempotencyOrchestrationTest {
                 UUID tenantId,
                 UUID orderId) {
 
-            return Optional.empty();
+            return Optional.ofNullable(stored);
         }
     }
 }
