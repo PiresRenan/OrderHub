@@ -25,7 +25,7 @@ import io.github.piresrenan.orderhub.workforce.application.port.out.StaffProvisi
 public final class PostgreSqlStaffProvisioningIntentRepository
         implements StaffProvisioningIntentRepository {
 
-    private static final int SHA_256_BYTES = 32;
+    private static final int SHA_384_BYTES = 48;
 
     private final JdbcTemplate jdbcTemplate;
 
@@ -338,9 +338,9 @@ public final class PostgreSqlStaffProvisioningIntentRepository
                     "Provisioning secret digest is required");
         }
 
-        if (secretDigest.length != SHA_256_BYTES) {
+        if (secretDigest.length != SHA_384_BYTES) {
             throw new IllegalArgumentException(
-                    "Provisioning secret digest must contain 32 bytes");
+                    "Provisioning secret digest must contain 48 bytes");
         }
     }
 }

@@ -30,6 +30,7 @@ import io.github.piresrenan.orderhub.workforce.application.service.AuditedWorkfo
 import io.github.piresrenan.orderhub.workforce.application.service.WorkforceAuditRecorder;
 import io.github.piresrenan.orderhub.workforce.domain.model.StaffStatus;
 import io.github.piresrenan.orderhub.support.PostgreSqlTestConfiguration;
+import io.github.piresrenan.orderhub.support.TestTables;
 
 @SpringBootTest
 @ContextConfiguration(
@@ -55,18 +56,15 @@ class WorkforceAuditedMutationTransactionTest {
     @BeforeEach
     void cleanWorkforceState() {
 
-        jdbcTemplate.execute(
-                """
-                TRUNCATE TABLE
-                    workforce.audit_events,
-                    workforce.reporting_relationships,
-                    workforce.staff_placements,
-                    workforce.job_position_permissions,
-                    workforce.job_positions,
-                    workforce.departments,
-                    workforce.staff_profiles
-                CASCADE
-                """);
+        TestTables.truncate(
+                jdbcTemplate,
+                "workforce.audit_events",
+                "workforce.reporting_relationships",
+                "workforce.staff_placements",
+                "workforce.job_position_permissions",
+                "workforce.job_positions",
+                "workforce.departments",
+                "workforce.staff_profiles");
     }
 
     @Test

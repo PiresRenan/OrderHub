@@ -10,6 +10,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 import io.github.piresrenan.orderhub.OrderHubApplication;
+import io.github.piresrenan.orderhub.support.DatabaseAccounts;
 
 /** Explicit test-classpath launcher; no runtime profile can add this class to the production artifact. */
 public final class LocalDevelopmentApplication {
@@ -26,6 +27,14 @@ public final class LocalDevelopmentApplication {
         start(8080, 9090);
     }
 
+    /**
+     * Template connected as the schema owner, for fixture changes and assertions of the end-to-end suites. The
+     * application itself only ever uses the application account.
+     */
+    public static org.springframework.jdbc.core.JdbcTemplate ownerJdbc(ConfigurableApplicationContext context) {
+        return DevelopmentConfiguration.ownerJdbc(context.getBean(PostgreSQLContainer.class));
+    }
+
     /** Port zero is reserved for acceptance tests; all interfaces and database ownership remain fixed. */
     public static ConfigurableApplicationContext start(int applicationPort, int issuerPort) throws Exception {
         if (applicationPort < 0 || applicationPort > 65535 || issuerPort < 0 || issuerPort > 65535) {
@@ -38,6 +47,7 @@ public final class LocalDevelopmentApplication {
         DevelopmentIssuer issuer = null;
         try {
             database.start();
+            DatabaseAccounts.install(database, database.getDatabaseName());
             issuer = new DevelopmentIssuer(issuerPort);
             var ownedIssuer = issuer;
             var application = new SpringApplication(OrderHubApplication.class, DevelopmentConfiguration.class);
@@ -48,11 +58,11 @@ public final class LocalDevelopmentApplication {
                         Map.entry("server.address", "127.0.0.1"),
                         Map.entry("server.port", applicationPort),
                         Map.entry("spring.datasource.url", database.getJdbcUrl()),
-                        Map.entry("spring.datasource.username", database.getUsername()),
-                        Map.entry("spring.datasource.password", database.getPassword()),
+                        Map.entry("spring.datasource.username", DatabaseAccounts.APP),
+                        Map.entry("spring.datasource.password", DatabaseAccounts.APP_PASSWORD),
                         Map.entry("spring.flyway.url", database.getJdbcUrl()),
-                        Map.entry("spring.flyway.user", database.getUsername()),
-                        Map.entry("spring.flyway.password", database.getPassword()),
+                        Map.entry("spring.flyway.user", DatabaseAccounts.OWNER),
+                        Map.entry("spring.flyway.password", DatabaseAccounts.OWNER_PASSWORD),
                         Map.entry("spring.flyway.enabled", true),
                         Map.entry("springdoc.api-docs.enabled", true),
                         Map.entry("springdoc.swagger-ui.enabled", true),

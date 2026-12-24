@@ -8,7 +8,7 @@ import java.util.Objects;
 import io.github.piresrenan.orderhub.orders.application.port.in.CreateOrderIdempotencyKeyDigest;
 
 /**
- * Creates deterministic synthetic SHA-256 idempotency identities for tests.
+ * Creates deterministic synthetic SHA-384 idempotency identities for tests.
  *
  * <p>
  * Independent logical create-Order attempts must use independent markers.
@@ -33,7 +33,7 @@ public final class TestCreateOrderIdempotencyKeyDigests {
             var digest =
                     MessageDigest
                             .getInstance(
-                                    "SHA-256")
+                                    "SHA-384")
                             .digest(
                                     marker.getBytes(
                                             StandardCharsets.UTF_8));
@@ -44,7 +44,7 @@ public final class TestCreateOrderIdempotencyKeyDigests {
         } catch (NoSuchAlgorithmException exception) {
 
             throw new IllegalStateException(
-                    "SHA-256 digest algorithm is unavailable",
+                    "SHA-384 digest algorithm is unavailable",
                     exception);
         }
     }

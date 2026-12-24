@@ -650,7 +650,7 @@ class PostgreSqlCreateOrderIdempotencyRepositoryContractTest {
                     tenantId,
                     CreateOrderIdempotencyKeyDigest.of(
                             digest(
-                                    32,
+                                    48,
                                     keyMarker)),
                     fingerprint(
                             tenantId,
@@ -703,7 +703,7 @@ class PostgreSqlCreateOrderIdempotencyRepositoryContractTest {
                     tenantId,
                     CreateOrderIdempotencyKeyDigest.of(
                             digest(
-                                    32,
+                                    48,
                                     keyMarker)),
                     fingerprint(
                             tenantId,
@@ -730,7 +730,7 @@ class PostgreSqlCreateOrderIdempotencyRepositoryContractTest {
                                         quantity)),
                         CreateOrderIdempotencyKeyDigest.of(
                                 digest(
-                                        32,
+                                        48,
                                         (byte) 99))));
     }
 

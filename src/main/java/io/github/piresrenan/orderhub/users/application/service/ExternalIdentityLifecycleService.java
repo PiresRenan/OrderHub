@@ -116,7 +116,7 @@ public final class ExternalIdentityLifecycleService implements ExternalIdentityL
     }
     /** Produces the one-way credential digest without retaining raw proof material. */
     private static byte[] hash(byte[] value) {
-        try { return MessageDigest.getInstance("SHA-256").digest(value); }
-        catch (java.security.NoSuchAlgorithmException exception) { throw new IllegalStateException("SHA-256 is unavailable", exception); }
+        try { return MessageDigest.getInstance("SHA-384").digest(value); }
+        catch (java.security.NoSuchAlgorithmException exception) { throw new IllegalStateException("SHA-384 is unavailable", exception); }
     }
 }

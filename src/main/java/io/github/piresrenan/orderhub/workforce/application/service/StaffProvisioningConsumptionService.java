@@ -92,9 +92,9 @@ public final class StaffProvisioningConsumptionService implements ConsumeStaffPr
             if (decoded.length != 32 || !Base64.getUrlEncoder().withoutPadding().encodeToString(decoded).equals(secret)) {
                 throw new StaffProvisioningUnavailableException();
             }
-            return MessageDigest.getInstance("SHA-256").digest(decoded);
+            return MessageDigest.getInstance("SHA-384").digest(decoded);
         } catch (NoSuchAlgorithmException exception) {
-            throw new IllegalStateException("SHA-256 is unavailable", exception);
+            throw new IllegalStateException("SHA-384 is unavailable", exception);
         } finally {
             Arrays.fill(decoded, (byte) 0);
         }

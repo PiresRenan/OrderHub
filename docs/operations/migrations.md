@@ -2,8 +2,10 @@
 
 Flyway owns the PostgreSQL schema, including the Spring Modulith publication registry.
 Spring Boot 4.2.1 resolves Flyway **12.11.0**. PostgreSQL **18.6** is the pinned development
-and test engine. The accepted history contains **42 versioned scripts**, V1 through V44;
-V19 and V20 are deliberately absent and must not be reused.
+and test engine. The accepted history contains **44 versioned scripts** up to V46, plus V47 (audit
+tables), V48 and V49 (SHA-384 digests); V19 and V20 are deliberately absent and must not be reused. Where this page says
+"the application", it means the retained application: it never migrates, a Job does
+([ADR-0025](../adr/ADR-0025-production-database-access-and-migration-execution.md)).
 
 ## Two installation paths, one accepted schema
 
@@ -11,7 +13,7 @@ The application discovers both `classpath:db/migration` and `classpath:db/baseli
 
 | Database state | What `migrate` does |
 | --- | --- |
-| Empty, without Flyway history | Runs `B44__orderhub_schema.sql`, then versioned migrations newer than 44. |
+| Empty, without Flyway history | Runs `B44__orderhub_schema.sql`, then versioned migrations newer than 44, then `afterMigrate.sql`. |
 | Already managed by Flyway | Ignores B44 and applies only outstanding versioned migrations. |
 | Already current | Validates history and performs no schema changes. |
 | Nonempty, without Flyway history | Fails closed; it is not automatically adopted or overwritten. |
@@ -141,17 +143,157 @@ OH-021's migration behavior; release promotion and production approval remain OH
 
 1. Record the application artifact and current Flyway version/history. Confirm the database
    is a managed installation and that a restore-tested backup is available.
-2. Review outstanding V migrations and their locking/data effects before starting the new
-   application version. B44 never compacts or replaces a deployed history.
-3. Start the reviewed application artifact with the intended database configuration.
-   Startup validates migration history before applying pending migrations. Route traffic
-   only after readiness succeeds.
-4. If validation or migration fails, retain logs and the original history. Resolve the
-   cause before retrying; do not bypass validation or manually mark a migration successful.
+2. Review outstanding V migrations and their locking/data effects before the rollout, against
+   the rules below.
+3. Run the migration Job with the schema owner credential (see [Operating OrderHub](README.md)
+   for the order of the commands) and wait for it to complete. Then apply the new application
+   version; it refuses to start while a migration is pending or failed. Route traffic only after
+   readiness succeeds.
+4. If the Job fails, keep its output and the original history. Resolve the cause before applying
+   it again; do not bypass validation or manually mark a migration successful.
 
-The migration path provides forward schema evolution, not automatic downgrade SQL. A
-rollback to an older application requires schema compatibility. If restoration is
-necessary, restore the reviewed backup and matching artifact through the deployment
-environment's recovery procedure. Never run Flyway `clean` against a retained database.
+Never run Flyway `clean` against a retained database.
+
+### Upgrade note: SHA-384 digests
+
+V48 and V49 widen the eight digest and fingerprint checks to accept 32 or 48 bytes (64 or 96
+hexadecimal characters), without changing a row: V48 adds the checks `NOT VALID`, V49 validates
+them. From this version the application writes and looks up only SHA-384. What stops being
+recognized, and why:
+
+- a link or provisioning credential issued before the upgrade and not yet used is refused like an
+  unknown credential, because its stored digest was computed with the previous algorithm: issue it
+  again, and cancel the old one if it must not stay open;
+- an Idempotency-Key used for an Order before the upgrade no longer matches its stored row, so
+  repeating the request creates a new Order;
+- an inventory movement operation recorded with fingerprint version 1 conflicts if its operation id
+  is repeated;
+- repeating the first-operator command after a ceremony that completed before the upgrade is no longer
+  recognized as the same operation: it reports that the ceremony is already completed, which is
+  what any other request gets.
+
+This is acceptable because no version has been published yet. The previous application version keeps
+writing the old size during a rollout, and the checks accept it.
+
+## Online migrations
+
+During a rollout the previous version (N-1) keeps running against the new schema, so a migration
+must be safe for the database in use and for the version before it. Every migration above V46
+follows these rules, and `scripts/check-migrations.sh` enforces what a tool can see.
+
+1. **Expand, then contract.** Add first, in one release; stop using the old shape in code; remove
+   it in a later release, after no supported previous version reads it. Never drop or rename a
+   column, table or constraint that the previous version still uses.
+2. **New columns are nullable or have a constant default.** No volatile default
+   (`now()`, `gen_random_uuid()`), because it rewrites the table. Fill existing rows afterwards.
+3. **`lock_timeout` first.** Start the migration with `SET LOCAL lock_timeout = '5s';`, so a
+   migration waits only a moment for a lock instead of blocking every query behind it. The
+   Job fails and is applied again; it does not hang.
+4. **Constraints are added `NOT VALID` and validated in a later migration.** `ADD CONSTRAINT ...
+   NOT VALID` takes a short lock; `VALIDATE CONSTRAINT` scans the table while writes continue.
+   Put the two in different versions so each is its own transaction.
+5. **Indexes are built `CONCURRENTLY`**, in a migration of their own with a companion file
+   `V<n>__<name>.sql.conf` containing `executeInTransaction=false`, because `CREATE INDEX
+   CONCURRENTLY` cannot run in a transaction. Use `IF NOT EXISTS`, so the migration can be
+   repeated after an interruption.
+6. **Backfills run in batches**, each its own short transaction, outside the schema migration
+   when they are large.
+7. **No `TRUNCATE`, no `ALTER TABLE ... SET LOGGED/UNLOGGED`, no type change that rewrites a
+   large table.**
+8. **A new table needs a row in the privilege matrix** of `afterMigrate.sql` and of
+   `DatabaseAccountsTest`; the test fails without it.
+9. **An exception is a line in the migration**, never in the configuration:
+   `-- squawk-ignore <rule> -- <reason of at least ten characters>`. The check refuses an
+   ignore without its reason and never accepts `squawk-ignore-file`.
+
+### The check
+
+`scripts/check-migrations.sh` looks only at versions above V46 (V1 to V46 and B44 are fixed by
+byte-exact digests in `FrozenMigrationBytesTest`). It runs [squawk](https://squawkhq.com) with
+`.squawk.toml`, in a transaction as Flyway runs it, or outside one for a migration that has a
+`.conf` with `executeInTransaction=false`; it also fails on `CONCURRENTLY` without that
+file. CI installs squawk 2.75.0 from its release and checks the SHA-256 before using it;
+nothing else is downloaded. `scripts/test-check-migrations.sh` proves that an index without
+`CONCURRENTLY`, a dropped column, a renamed column and a constraint without `NOT VALID` are
+refused and that a correct migration passes. Locally:
+
+```bash
+SQUAWK=/path/to/squawk bash scripts/test-check-migrations.sh
+SQUAWK=/path/to/squawk bash scripts/check-migrations.sh
+```
+
+## Reading a failed migration
+
+The `migrate` command prints one line and exits with 0, or with 1 on failure:
+
+```text
+MIGRATE: MIGRATED
+MIGRATE: FAILED stage=migrate version=48 sqlstate=55P03
+```
+
+The line never carries a message, a URL, a user name or SQL; the rest is read from the
+database and from the Job. `version` and `sqlstate` appear only when known.
+
+| Stage | What failed | Usual next step |
+| --- | --- | --- |
+| `connect` | The data source or the connection, before Flyway read anything. | Check the Secret `orderhub-database-migrator`, the network and the server. |
+| `validate` | The applied history does not match the files: a changed checksum, a failed earlier migration or a missing file. `version` names the migration. | Never edit an applied migration. Find what changed; do not use `repair` to hide it. |
+| `migrate` | A migration raised an error. `version` names it; `sqlstate` is the database error. | Read the SQLSTATE below, fix the migration in a new version, apply the Job again. |
+
+| SQLSTATE | Meaning | What to do |
+| --- | --- | --- |
+| `08001`, `08006` | The server could not be reached or the connection broke. | Check address, network policy and server state. |
+| `28P01` | Wrong password. | Replace the secret; never print it. |
+| `28000` | The account may not connect here (`pg_hba`, TLS rules). | Check the server's access rules. |
+| `3D000` | The database does not exist. | Check the database name in the URL. |
+| `42501` | Permission denied: the owner account lacks a right, or the migration was run as `orderhub_app`. | Run the Job with the owner secret. |
+| `42P07`, `42710` | Something already exists. | A previous run was interrupted outside Flyway or the object was made by hand; compare the schema with the migration. |
+| `55P03` | A lock was not obtained within `lock_timeout`. | Another session holds a lock. Find it, wait for it, apply the Job again. |
+| `57014` | The statement was cancelled by a timeout. | Make the step smaller. |
+| `23514`, `23505`, `23503` | A constraint refused existing data, typically at `VALIDATE`. | Fix the rows with a separate, batched step, then validate again. |
+| `40P01` | Deadlock. | Apply the Job again once the other work ends. |
+
+On PostgreSQL a failed migration is rolled back, so it leaves no row in `flyway_schema_history`
+(except for a migration run outside a transaction).
+
+### The five-minute deadline and `CONCURRENTLY`
+
+The Job stops after five minutes (`activeDeadlineSeconds: 300`), because a migration that
+holds locks without limit is worse than one that fails. A large table can need longer: build
+the index in a migration of its own and raise the deadline of the Job for that rollout, in the
+Job file, as a reviewed change.
+
+If the deadline arrives in the middle of a `CREATE INDEX CONCURRENTLY`, the build is
+abandoned and PostgreSQL leaves an **invalid index** with the intended name. Flyway has no row
+for that migration, so the Job runs it again; with `IF NOT EXISTS` the second run skips the
+name and the invalid index stays unused. Before applying the Job again:
+
+```sql
+SELECT indexrelid::regclass FROM pg_index WHERE NOT indisvalid;
+DROP INDEX CONCURRENTLY <schema>.<invalid index>;
+```
+
+as the owner account, then apply the Job again so the index is recreated.
+
+## Previous version and rollback
+
+The rule N-1: the previous release must **start and report ready** against the schema the new
+migrations produced. Ready means that `/livez` and `/readyz` both report `UP` within 90 seconds
+of the container starting and the container is still running. CI proves it on every pull
+request (`scripts/previous-version.sh verify`, in Platform CI): it builds the newest `v*` tag
+reachable from the head, or, while there is none, the base commit of the pull request; migrates a
+disposable database with the current image; and starts the previous image with the credential
+that version uses. A git error, or no tag and no base commit, fails the step.
+
+Rolling back to the previous application version is therefore possible after any migration
+that follows these rules: apply the previous image; do not touch the schema. The new
+columns and tables stay and the previous version ignores them.
+
+The **point of no return** is the first migration that breaks N-1: it contracts something the
+previous version still uses. From it the previous version cannot be restarted, and a rollback
+is a restore of the reviewed backup together with the matching artifact. Such a migration is
+announced in the `CHANGELOG` and in the upgrade guide before the release that carries it.
+Migrations never contain downgrade SQL. Never use `repair`, `baselineOnMigrate`,
+out-of-order execution or manual history edits to conceal drift.
 
 Decision authority: [ADR-0019](../adr/ADR-0019-api-contract-and-production-readiness.md).

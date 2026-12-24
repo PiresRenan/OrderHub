@@ -27,7 +27,7 @@ import io.github.piresrenan.orderhub.workforce.application.port.out.StaffProvisi
  * material outside durable workforce state.
  *
  * <p>The service owns entropy generation, canonical request fingerprinting and
- * expiry. Persistence receives only the SHA-256 credential digest. A textual
+ * expiry. Persistence receives only the SHA-384 credential digest. A textual
  * credential is materialized only when this attempt actually establishes the
  * durable intent.</p>
  */
@@ -103,7 +103,7 @@ public final class StaffProvisioningIssuanceService
                     rawSecret);
 
             var secretDigest =
-                    sha256(
+                    sha384(
                             rawSecret);
 
             var intent =
@@ -168,7 +168,7 @@ public final class StaffProvisioningIssuanceService
             IssueStaffProvisioningIntentCommand command) {
 
         var digest =
-                sha256Digest();
+                sha384Digest();
 
         updateLengthPrefixed(
                 digest,
@@ -254,27 +254,27 @@ public final class StaffProvisioningIssuanceService
                 value);
     }
 
-    /** Hashes canonical bytes with the required SHA-256 algorithm. */
-    private byte[] sha256(
+    /** Hashes canonical bytes with the required SHA-384 algorithm. */
+    private byte[] sha384(
             byte[] value) {
 
-        return sha256Digest()
+        return sha384Digest()
                 .digest(
                         value);
     }
 
-    /** Requires SHA-256 availability; cryptographic setup failure is never treated as policy denial. */
-    private MessageDigest sha256Digest() {
+    /** Requires SHA-384 availability; cryptographic setup failure is never treated as policy denial. */
+    private MessageDigest sha384Digest() {
 
         try {
 
             return MessageDigest.getInstance(
-                    "SHA-256");
+                    "SHA-384");
 
         } catch (NoSuchAlgorithmException exception) {
 
             throw new IllegalStateException(
-                    "SHA-256 is unavailable",
+                    "SHA-384 is unavailable",
                     exception);
         }
     }

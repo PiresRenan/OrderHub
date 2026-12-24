@@ -20,6 +20,7 @@ import org.testcontainers.utility.DockerImageName;
  * Scenario: an accepted V45 database holding Users, bindings and a Platform grant, and a fresh B44 installation.
  * Covers: exactly one executed migration, untouched pre-existing tables and rows, the single OPEN ceremony row,
  * empty evidence, identical bootstrap schema on both paths, idempotent re-migration and Flyway validation.
+ * Pinned to target 46 so later forward migrations are qualified by their own tests.
  * Prevents: a V46 that reads existing Users as "already bootstrapped", seeds an operator or diverges by path.
  */
 @Testcontainers
@@ -47,22 +48,22 @@ class FirstOperatorBootstrapMigrationTest {
                 """, UUID.randomUUID(), user);
         var before = nonBootstrapState(jdbc);
 
-        var result = Flyway.configure().dataSource(source).locations(HISTORY).load().migrate();
+        var result = Flyway.configure().dataSource(source).locations(HISTORY).target("46").load().migrate();
 
         assertThat(result.migrationsExecuted).isEqualTo(1);
         assertThat(result.targetSchemaVersion).isEqualTo("46");
         assertThat(nonBootstrapState(jdbc)).isEqualTo(before);
         assertOpenAndEmpty(jdbc);
-        assertThat(Flyway.configure().dataSource(source).locations(HISTORY).load().migrate().migrationsExecuted).isZero();
-        Flyway.configure().dataSource(source).locations(HISTORY).load().validate();
+        assertThat(Flyway.configure().dataSource(source).locations(HISTORY).target("46").load().migrate().migrationsExecuted).isZero();
+        Flyway.configure().dataSource(source).locations(HISTORY).target("46").load().validate();
     }
 
     @Test
     void freshBaselineInstallationReachesTheSameBootstrapSchema() {
         var fresh = database("first_operator_fresh");
-        var result = Flyway.configure().dataSource(fresh).locations(HISTORY, BASELINE).load().migrate();
+        var result = Flyway.configure().dataSource(fresh).locations(HISTORY, BASELINE).target("46").load().migrate();
         var historical = database("first_operator_replay");
-        Flyway.configure().dataSource(historical).locations(HISTORY).load().migrate();
+        Flyway.configure().dataSource(historical).locations(HISTORY).target("46").load().migrate();
 
         assertThat(result.targetSchemaVersion).isEqualTo("46");
         var jdbc = new JdbcTemplate(fresh);
@@ -72,7 +73,7 @@ class FirstOperatorBootstrapMigrationTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM users.users", Long.class)).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM access_control.administrative_grants", Long.class)).isZero();
         assertThat(bootstrapSchema(jdbc)).isEqualTo(bootstrapSchema(new JdbcTemplate(historical)));
-        Flyway.configure().dataSource(fresh).locations(HISTORY, BASELINE).load().validate();
+        Flyway.configure().dataSource(fresh).locations(HISTORY, BASELINE).target("46").load().validate();
     }
 
     private static void assertOpenAndEmpty(JdbcTemplate jdbc) {

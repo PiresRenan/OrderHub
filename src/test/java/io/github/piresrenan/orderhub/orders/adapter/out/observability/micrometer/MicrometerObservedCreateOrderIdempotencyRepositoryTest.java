@@ -411,7 +411,7 @@ class MicrometerObservedCreateOrderIdempotencyRepositoryTest {
     private static CreateOrderIdempotencyKeyDigest keyDigest() {
 
         var bytes =
-                new byte[32];
+                new byte[48];
 
         bytes[0] =
                 9;

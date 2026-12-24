@@ -6,6 +6,31 @@ The project follows Semantic Versioning.
 
 ## [Unreleased]
 
+### Database accounts, migration step and SHA-384 digests (#68)
+
+- The application connects as `orderhub_app`, which holds only the privileges its code needs; the
+  schema owner `orderhub_owner` is used only to migrate. `infra/postgres/roles.sql` creates both,
+  and `afterMigrate.sql` applies the privileges after every migration. V47 refuses `TRUNCATE` on the
+  four audit tables that still accepted it.
+- Migrations run as a separate step: the `migrate` command, a Kubernetes Job with its own Secret
+  and a Compose service. The retained application no longer migrates; it refuses to start while a
+  migration is pending or failed, and accepts a newer schema. A failed migration prints
+  `MIGRATE: FAILED stage=... version=... sqlstate=...`. A Compose database created before this
+  change needs the two accounts added once (see `docs/operations/README.md`).
+- `docs/operations/migrations.md` states the online-migration rules, the rollback rule N-1 and the
+  point of no return. CI runs `squawk` on every migration above V46 and starts the previous
+  version on the migrated schema.
+- **Digests move from SHA-256 to SHA-384.** V48 and V49 let the eight digest and fingerprint
+  columns hold 48 bytes (96 hexadecimal characters) besides the old size, without changing a row.
+  The code now writes and looks up only SHA-384. As a result, a credential that was issued before
+  the change and is still pending (customer account link, external identity link or Staff
+  provisioning), an Idempotency-Key used for an Order before the change, an inventory movement
+  operation recorded with fingerprint version 1 and a repeated first-operator request after a
+  completed ceremony are no longer recognized: a pending credential is refused like an unknown one and must be issued again, and a
+  repeated old Idempotency-Key or movement operation id is treated as a new request or a conflict.
+  This is acceptable because no version has been published yet. Removing the 32-byte size from the
+  checks is left for after 1.0.0.
+
 ### Build rules and support policy (#77)
 
 - The Maven build enforces dependency convergence, a JDK in `[25,26)`, bytecode for Java 25, Maven

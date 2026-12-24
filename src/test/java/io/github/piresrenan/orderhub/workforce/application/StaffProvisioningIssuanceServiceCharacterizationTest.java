@@ -411,7 +411,7 @@ class StaffProvisioningIssuanceServiceCharacterizationTest {
                 repository.attempt()
                         .secretDigest())
                 .containsExactly(
-                        sha256(
+                        sha384(
                                 rawSecret));
 
         assertThat(random.allTargetsZeroized())
@@ -482,20 +482,20 @@ class StaffProvisioningIssuanceServiceCharacterizationTest {
         return bytes;
     }
 
-    private static byte[] sha256(
+    private static byte[] sha384(
             byte[] value) {
 
         try {
 
             return MessageDigest.getInstance(
-                    "SHA-256")
+                    "SHA-384")
                     .digest(
                             value);
 
         } catch (NoSuchAlgorithmException exception) {
 
             throw new AssertionError(
-                    "SHA-256 must exist",
+                    "SHA-384 must exist",
                     exception);
         }
     }

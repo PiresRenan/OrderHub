@@ -37,6 +37,35 @@ infrastructure. The reusable base consumes `orderhub-database` and
 `orderhub-security`; a missing required Secret/ConfigMap prevents a working
 deployment rather than selecting a fallback.
 
+## Database accounts and the migration step
+
+The database has two accounts ([ADR-0025](../adr/ADR-0025-production-database-access-and-migration-execution.md)):
+`orderhub_owner` owns the schema and only migrates; `orderhub_app` serves requests with the privileges
+`afterMigrate.sql` applies after every migration. `infra/postgres/roles.sql` creates both once, with the
+passwords given to `psql` as variables. Compose runs it on the first start of an empty data directory; a Compose
+database created earlier needs it run once by hand (`docker compose exec` with `psql`, same variables), then
+`docker compose up` again. Give the passwords through the environment (`ORDERHUB_OWNER_PASSWORD`, `ORDERHUB_APP_PASSWORD`), not on the
+`psql` command line, where they show in the process list and the shell history. With `log_statement` set to `ddl`
+or `all` the server logs the `ALTER ROLE ... PASSWORD` statements with the password: switch the logging off for the
+session or change both passwords afterwards. A managed production PostgreSQL needs its provider-specific step, written when the
+provider is chosen.
+
+The retained application and Compose never migrate. A Job with the same image runs the `migrate` command with the
+Secret `orderhub-database-migrator` (`url`, `username`, `password`: the owner account). The application reads the
+Flyway history at start and refuses to start while a migration is pending or failed; the message lists the missing
+versions. A schema newer than the application is accepted, because that is the previous version during a rollout.
+Order for Kubernetes, in the application namespace:
+
+1. `kubectl delete job orderhub-migrate --ignore-not-found` (a Job spec cannot be changed).
+2. `kubectl apply -k infra/kubernetes/migration`.
+3. `kubectl wait --for=condition=complete --timeout 300s job/orderhub-migrate`.
+4. Apply the application (`kubectl apply -k <overlay>`).
+
+The Job stops after five minutes, makes one attempt and removes itself after an hour. Its only output is
+`MIGRATE: MIGRATED` or, on failure, `MIGRATE: FAILED stage=<connect|validate|migrate> [version=<n>] [sqlstate=<code>]`,
+for example `MIGRATE: FAILED stage=migrate version=48 sqlstate=55P03`. The line never carries a message, a URL, a user name
+or SQL; [Migrations](migrations.md) explains each stage and code.
+
 ## Startup, readiness and shutdown
 
 Startup must establish the configured database and validate/apply Flyway

@@ -239,7 +239,7 @@ class CreateCustomerOrderServiceTest {
                                 UUID.randomUUID(),
                                 2)),
                 CreateOrderIdempotencyKeyDigest.of(
-                        new byte[32]));
+                        new byte[48]));
     }
 
     private static CreateOrderResult resultFor(

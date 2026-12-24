@@ -438,7 +438,7 @@ class CreateOrderIdempotencyOrchestrationTest {
             int quantity) {
 
         var digest =
-                new byte[32];
+                new byte[48];
 
         digest[0] =
                 1;

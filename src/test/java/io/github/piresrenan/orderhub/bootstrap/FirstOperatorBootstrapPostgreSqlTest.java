@@ -120,7 +120,7 @@ class FirstOperatorBootstrapPostgreSqlTest {
                 .containsExactly(row("outcome", "COMPLETED", "operator_user_id", userId, "granted_permission", "PLATFORM_TENANTS_MANAGE"));
         assertThat(bootstrapText()).doesNotContain(SUBJECT, TRUSTED);
         assertThat(jdbc.queryForObject("SELECT request_fingerprint FROM bootstrap.first_operator_ceremony", String.class))
-                .matches("[0-9a-f]{64}");
+                .matches("[0-9a-f]{96}");
     }
 
     @Test
@@ -174,7 +174,7 @@ class FirstOperatorBootstrapPostgreSqlTest {
 
     @Test
     void r5CompletedStateRequiresAWellFormedFingerprint() {
-        for (var malformed : new String[] {null, "", "A".repeat(64), "0".repeat(63), "0".repeat(65), "g".repeat(64), " " + "0".repeat(63)}) {
+        for (var malformed : new String[] {null, "", "A".repeat(64), "0".repeat(63), "0".repeat(65), "g".repeat(64), "A".repeat(96), "0".repeat(95), "0".repeat(97), "0".repeat(80), " " + "0".repeat(63)}) {
             assertThatThrownBy(() -> jdbc.update("""
                     UPDATE bootstrap.first_operator_ceremony
                     SET state = 'COMPLETED', operation_id = ?, operator_user_id = ?, request_fingerprint = ?, completed_at = now()

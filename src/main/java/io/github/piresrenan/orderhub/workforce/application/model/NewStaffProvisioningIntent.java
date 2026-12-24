@@ -7,7 +7,7 @@ import java.util.UUID;
  * Durable facts required to establish one Staff provisioning intent.
  *
  * <p>The raw one-time provisioning secret is deliberately absent. Persistence
- * receives only its SHA-256 digest.</p>
+ * receives only its SHA-384 digest.</p>
  */
 public record NewStaffProvisioningIntent(
         UUID intentId,
@@ -22,7 +22,7 @@ public record NewStaffProvisioningIntent(
         OffsetDateTime expiresAt,
         UUID correlationId) {
 
-    private static final int SHA_256_BYTES = 32;
+    private static final int SHA_384_BYTES = 48;
 
     public NewStaffProvisioningIntent {
 
@@ -114,9 +114,9 @@ public record NewStaffProvisioningIntent(
                     label + " is required");
         }
 
-        if (value.length != SHA_256_BYTES) {
+        if (value.length != SHA_384_BYTES) {
             throw new IllegalArgumentException(
-                    label + " must contain 32 bytes");
+                    label + " must contain 48 bytes");
         }
     }
 }

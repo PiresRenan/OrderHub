@@ -18,6 +18,7 @@ import org.springframework.test.context.TestPropertySource;
 import io.github.piresrenan.orderhub.OrderHubApplication;
 import io.github.piresrenan.orderhub.support.PostgreSqlTestConfiguration;
 import io.github.piresrenan.orderhub.workforce.application.port.out.WorkforceTransactionExecutor;
+import io.github.piresrenan.orderhub.support.TestTables;
 
 @SpringBootTest
 @ContextConfiguration(
@@ -37,18 +38,15 @@ class PostgreSqlWorkforcePositionPermissionLockTest {
     @BeforeEach
     void cleanWorkforceState() {
 
-        jdbcTemplate.execute(
-                """
-                TRUNCATE TABLE
-                    workforce.audit_events,
-                    workforce.reporting_relationships,
-                    workforce.staff_placements,
-                    workforce.job_position_permissions,
-                    workforce.job_positions,
-                    workforce.departments,
-                    workforce.staff_profiles
-                CASCADE
-                """);
+        TestTables.truncate(
+                jdbcTemplate,
+                "workforce.audit_events",
+                "workforce.reporting_relationships",
+                "workforce.staff_placements",
+                "workforce.job_position_permissions",
+                "workforce.job_positions",
+                "workforce.departments",
+                "workforce.staff_profiles");
     }
 
     @Test

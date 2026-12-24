@@ -72,21 +72,21 @@ spec:
             - name: POSTGRES_DB
               valueFrom:
                 secretKeyRef:
-                  name: orderhub-database
+                  name: orderhub-postgres-admin
                   key: database
                   optional: false
 
             - name: POSTGRES_USER
               valueFrom:
                 secretKeyRef:
-                  name: orderhub-database
+                  name: orderhub-postgres-admin
                   key: username
                   optional: false
 
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: orderhub-database
+                  name: orderhub-postgres-admin
                   key: password
                   optional: false
 
@@ -97,6 +97,8 @@ spec:
 
           # Deployment availability means PostgreSQL is actually accepting
           # connections rather than merely having a running container process.
+          # The temporary initialisation server of the official image listens only on
+          # the Unix socket, so the probe asks over TCP to wait for the real server.
           readinessProbe:
             exec:
               command:
@@ -104,6 +106,7 @@ spec:
                 - -ec
                 - >-
                   pg_isready
+                  --host=127.0.0.1
                   --username="$POSTGRES_USER"
                   --dbname="$POSTGRES_DB"
             periodSeconds: 1

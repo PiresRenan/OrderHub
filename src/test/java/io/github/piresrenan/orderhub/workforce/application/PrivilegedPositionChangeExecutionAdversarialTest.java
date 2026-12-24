@@ -30,6 +30,7 @@ import io.github.piresrenan.orderhub.workforce.application.service.PrivilegedPos
 import io.github.piresrenan.orderhub.workforce.application.service.PrivilegedWorkforceMutationAuthorizationService;
 import io.github.piresrenan.orderhub.workforce.application.service.WorkforceAuditRecorder;
 import io.github.piresrenan.orderhub.workforce.domain.model.WorkforceMutationDecision;
+import io.github.piresrenan.orderhub.support.TestTables;
 
 @SpringBootTest
 @ContextConfiguration(
@@ -61,18 +62,15 @@ class PrivilegedPositionChangeExecutionAdversarialTest {
     @BeforeEach
     void cleanWorkforceState() {
 
-        jdbcTemplate.execute(
-                """
-                TRUNCATE TABLE
-                    workforce.audit_events,
-                    workforce.reporting_relationships,
-                    workforce.staff_placements,
-                    workforce.job_position_permissions,
-                    workforce.job_positions,
-                    workforce.departments,
-                    workforce.staff_profiles
-                CASCADE
-                """);
+        TestTables.truncate(
+                jdbcTemplate,
+                "workforce.audit_events",
+                "workforce.reporting_relationships",
+                "workforce.staff_placements",
+                "workforce.job_position_permissions",
+                "workforce.job_positions",
+                "workforce.departments",
+                "workforce.staff_profiles");
     }
 
     @Test

@@ -1,0 +1,11 @@
+# squawk 2.75.0 configuration for the migrations above V46 (scripts/check-migrations.sh).
+# Every default rule stays on except the one below. An exception for one statement is a
+# "-- squawk-ignore <rule> -- <reason>" line in the migration itself; the script refuses one without a reason.
+
+pg_version = "18.0"
+
+excluded_rules = [
+  # A migration is bounded by the 5-minute deadline of the migration Job, and a per-statement timeout would abort a
+  # legitimate long VALIDATE CONSTRAINT or CONCURRENTLY build half way. lock_timeout is still required.
+  "require-statement-timeout",
+]

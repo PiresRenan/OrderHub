@@ -81,6 +81,29 @@ class ExternalIdentityLifecycleProductionTest {
         return ((ExternalIdentityLinkIssuance.Issued) api.issue(user, UUID.randomUUID(), UUID.randomUUID())).credential();
     }
 
+    /** Why: the stored digest of an issued proof is the SHA-384 of its 32 random bytes and nothing else. */
+    @Test void anIssuedProofIsStoredAsItsSha384Digest() throws Exception {
+        var user = provisioning.resolveOrCreate(identity("sha384-stored")).userId();
+        var proof = issue(user);
+        assertThat(jdbc.queryForObject("SELECT credential_digest FROM users.external_identity_link_proofs WHERE user_id = ?", byte[].class, user))
+                .isEqualTo(java.security.MessageDigest.getInstance("SHA-384").digest(java.util.Base64.getUrlDecoder().decode(proof)));
+    }
+
+    /** Why: a proof stored with the retired SHA-256 digest must not be recognized; it fails exactly like an unknown credential. */
+    @Test void aProofStoredWithASha256DigestIsRefusedLikeAnUnknownCredential() throws Exception {
+        var first = identity("sha256-first"); var second = identity("sha256-second");
+        var user = provisioning.resolveOrCreate(first).userId();
+        var proof = issue(user);
+        jdbc.update("UPDATE users.external_identity_link_proofs SET credential_digest = ? WHERE user_id = ?",
+                java.security.MessageDigest.getInstance("SHA-256").digest(java.util.Base64.getUrlDecoder().decode(proof)), user);
+        var unknown = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(new byte[32]);
+        var asUnknown = org.assertj.core.api.Assertions.catchThrowable(() -> api.consume(unknown, second.issuer(), second.subject()));
+        var asStored = org.assertj.core.api.Assertions.catchThrowable(() -> api.consume(proof, second.issuer(), second.subject()));
+        assertThat(asUnknown).isInstanceOf(ExternalIdentityLifecycleUnavailableException.class);
+        assertThat(asStored).isInstanceOf(asUnknown.getClass()).hasMessage(asUnknown.getMessage());
+        assertThat(resolution.resolve(second)).isEmpty();
+    }
+
     @Test void relinkRequiresNewProofAndRetainsTheOriginalBindingIdentity() {
         var old = identity("relink-old"); var next = identity("relink-next");
         var user = provisioning.resolveOrCreate(old).userId();

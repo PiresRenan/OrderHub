@@ -6,6 +6,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import io.github.piresrenan.orderhub.authorization.application.port.in.administration.MutateAdministrativeGrantUseCase;
@@ -17,6 +18,7 @@ import io.github.piresrenan.orderhub.inventory.application.port.in.RecordInvento
 import io.github.piresrenan.orderhub.inventory.application.service.InventoryAdministrationReadService;
 import io.github.piresrenan.orderhub.inventory.application.service.InventoryPolicyAdministrationService;
 import io.github.piresrenan.orderhub.orders.application.port.in.CreateCustomerOrderUseCase;
+import io.github.piresrenan.orderhub.support.DatabaseAccounts;
 import io.github.piresrenan.orderhub.organizations.application.port.in.administration.OrganizationAdministrationUseCase;
 import io.github.piresrenan.orderhub.organizations.application.port.in.administration.PlatformOrganizationUseCase;
 import io.github.piresrenan.orderhub.tenants.application.port.in.administration.PlatformTenantUseCase;
@@ -30,13 +32,17 @@ import io.github.piresrenan.orderhub.workforce.application.port.in.ManageTenantM
 @TestConfiguration(proxyBeanMethods = false)
 public class DevelopmentConfiguration {
 
-    /** Owns the actual pool so alternate Hikari/JNDI configuration cannot redirect fixture connections. */
+    /**
+     * Owns the actual pool so alternate Hikari/JNDI configuration cannot redirect fixture connections. The
+     * application connects as the production application account, never as the schema owner or an administrator,
+     * so every operation the end-to-end suites perform proves the privilege matrix of that account.
+     */
     @Bean
     com.zaxxer.hikari.HikariDataSource developmentDataSource(PostgreSQLContainer database) {
         var source = new com.zaxxer.hikari.HikariDataSource();
         source.setJdbcUrl(database.getJdbcUrl());
-        source.setUsername(database.getUsername());
-        source.setPassword(database.getPassword());
+        source.setUsername(DatabaseAccounts.APP);
+        source.setPassword(DatabaseAccounts.APP_PASSWORD);
         return source;
     }
 
@@ -63,7 +69,14 @@ public class DevelopmentConfiguration {
             var boundaries = new DevelopmentSeedScenario.Boundaries(users, grants, organizations, placements, tenants,
                     coldStart, staffConsumption, staffProvisioning, memberships, catalog, categories, pricing,
                     inventoryPolicy, movements, inventoryRead, linking, orders);
-            issuer.ready(new DevelopmentSeedScenario(boundaries, issuer, new JdbcTemplate(dataSource)).apply());
+            // Fixture rows no application operation creates (customer profiles) are written as the schema owner, openly.
+            issuer.ready(new DevelopmentSeedScenario(boundaries, issuer, ownerJdbc(database)).apply());
         };
+    }
+
+    /** Template connected as the schema owner: only for fixture rows and assertions, never for the application. */
+    static JdbcTemplate ownerJdbc(PostgreSQLContainer database) {
+        return new JdbcTemplate(new DriverManagerDataSource(database.getJdbcUrl(), DatabaseAccounts.OWNER,
+                DatabaseAccounts.OWNER_PASSWORD));
     }
 }

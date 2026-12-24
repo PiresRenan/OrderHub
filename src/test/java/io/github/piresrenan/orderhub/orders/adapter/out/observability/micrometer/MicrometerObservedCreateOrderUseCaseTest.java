@@ -419,7 +419,7 @@ class MicrometerObservedCreateOrderUseCaseTest {
                         new CreateOrderCommand.Item(
                                 VARIANT_ID,
                                 1)),
-                CreateOrderIdempotencyKeyDigest.of(new byte[32]));
+                CreateOrderIdempotencyKeyDigest.of(new byte[48]));
     }
 
     private static CreateOrderResult result(

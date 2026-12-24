@@ -38,7 +38,7 @@ class CreateOrderRequestFingerprintValueObjectTest {
 
         assertThat(original)
                 .hasSize(
-                        32);
+                        48);
 
         var originalFirstByte =
                 original[0];
@@ -51,7 +51,7 @@ class CreateOrderRequestFingerprintValueObjectTest {
 
         assertThat(reread)
                 .hasSize(
-                        32);
+                        48);
 
         assertThat(reread[0])
                 .isEqualTo(
@@ -115,7 +115,7 @@ class CreateOrderRequestFingerprintValueObjectTest {
             byte keyMarker) {
 
         var keyBytes =
-                new byte[32];
+                new byte[48];
 
         keyBytes[0] =
                 keyMarker;
