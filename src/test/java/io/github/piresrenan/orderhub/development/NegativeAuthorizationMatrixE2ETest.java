@@ -92,6 +92,11 @@ class NegativeAuthorizationMatrixE2ETest {
         map.put("inventorySetSafetyStock", new Row(Kind.TENANT_STAFF, "INVENTORY_POLICY_MANAGE", "staff"));
         map.put("ordersCreate", new Row(Kind.TENANT_CUSTOMER, "CUSTOMER_ORDERS_CREATE", "customer"));
         map.put("ordersView", new Row(Kind.TENANT_CUSTOMER, "CUSTOMER_ORDERS_VIEW", "customer", 404));
+        map.put("identityListTenantStaff", new Row(Kind.TENANT_ADMIN, "TENANT_MEMBERS_VIEW", "staff"));
+        for (var id : List.of("identityListOpenStaffProvisioning", "identityListWorkforceDepartments",
+                "identityListWorkforcePositions", "identityListWorkforceRoles")) {
+            map.put(id, new Row(Kind.TENANT_ADMIN, "TENANT_MEMBERS_MANAGE", "staff"));
+        }
         for (var id : List.of("identityIssueStaffProvisioning", "identityCancelStaffProvisioning", "identitySuspendMembership",
                 "identityRecoverMembership", "identityTerminateMembership", "identityIssueCustomerAccountProof",
                 "identityCancelCustomerAccountProof")) {
@@ -236,7 +241,7 @@ class NegativeAuthorizationMatrixE2ETest {
         var rows = new TreeSet<>(TABLE.keySet());
         var exceptions = new TreeSet<>(EXCEPTIONS.keySet());
 
-        assertThat(served).as("operations of the contract").hasSize(69);
+        assertThat(served).as("operations of the contract").hasSize(74);
         var missing = new TreeSet<>(served);
         missing.removeAll(rows);
         missing.removeAll(exceptions);

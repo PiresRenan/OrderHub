@@ -207,6 +207,15 @@ public class UsersConfiguration {
          * @return bounded membership scan use case
          */
         @Bean
+        io.github.piresrenan.orderhub.users.application.port.in.ReadTenantMembershipStatusesUseCase readTenantMembershipStatusesUseCase(
+                        JdbcTemplate jdbcTemplate) {
+
+                return new io.github.piresrenan.orderhub.users.application.service.ReadTenantMembershipStatusesService(
+                                new io.github.piresrenan.orderhub.users.adapter.out.persistence.postgresql.PostgreSqlTenantMembershipStatusRepository(
+                                                jdbcTemplate));
+        }
+
+        @Bean
         ScanOperationallyActiveMembershipTenantsUseCase scanOperationallyActiveMembershipTenantsUseCase(
                         JdbcTemplate jdbcTemplate) {
 

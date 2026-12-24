@@ -1621,6 +1621,212 @@
         ],
         "type": "object"
       },
+      "ReadTenantWorkforceUseCaseDepartment": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ReadTenantWorkforceUseCaseDepartmentPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReadTenantWorkforceUseCaseDepartment"
+            },
+            "type": "array"
+          },
+          "nextAfterId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ReadTenantWorkforceUseCaseOpenProvisioning": {
+        "properties": {
+          "departmentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "initialRoleCode": {
+            "type": "string"
+          },
+          "intentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "issuedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "issuedByUserId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "operationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "positionId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ReadTenantWorkforceUseCaseOpenProvisioningPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReadTenantWorkforceUseCaseOpenProvisioning"
+            },
+            "type": "array"
+          },
+          "nextAfterId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ReadTenantWorkforceUseCasePosition": {
+        "properties": {
+          "authorityBand": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ReadTenantWorkforceUseCasePositionPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReadTenantWorkforceUseCasePosition"
+            },
+            "type": "array"
+          },
+          "nextAfterId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ReadTenantWorkforceUseCaseRole": {
+        "properties": {
+          "authorityBand": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "privileged": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "ReadTenantWorkforceUseCaseRolePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReadTenantWorkforceUseCaseRole"
+            },
+            "type": "array"
+          },
+          "nextAfterCode": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ReadTenantWorkforceUseCaseStaffPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReadTenantWorkforceUseCaseTenantStaffMember"
+            },
+            "type": "array"
+          },
+          "nextAfterId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ReadTenantWorkforceUseCaseTenantStaffMember": {
+        "properties": {
+          "authorityBand": {
+            "type": "string"
+          },
+          "departmentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "departmentName": {
+            "type": "string"
+          },
+          "membershipStatus": {
+            "type": "string"
+          },
+          "positionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "positionTitle": {
+            "type": "string"
+          },
+          "roleCodes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "staffId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "staffSince": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "staffStatus": {
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "SelectableTenant": {
         "description": "Minimal Tenant selection projection; carries no authority",
         "properties": {
@@ -1764,7 +1970,7 @@
     "description": "Admitted v1 business surface; existing paths have no /v1 prefix. Stateless bearer authentication, owner-controlled authorization and PostgreSQL transactions. See the repository API and security guides for integration and retry contracts.",
     "title": "OrderHub API",
     "version": "1.0.0",
-    "x-contract-digest": "sha384:ba20f3ada254da3e61a82e3f8b8551153cc6b652ca0680388370fb825b3f86291618eaac66e382fffd9e275dc26b9eb9"
+    "x-contract-digest": "sha384:b1cba0e504e77eba356677ee68fa58e1f1f4df14269c91f79f2492938ea5abedee55a1425496c301836b430aa04a4870"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -2881,7 +3087,331 @@
         ]
       }
     },
+    "/administration/tenants/{tenantId}/staff": {
+      "get": {
+        "description": "Returns every Staff member of the Tenant whatever its status, by Staff identifier, with the internal User identifier the membership commands address, membership status, placement, role codes and staffSince (null when no one knows the date). Requires an ACTIVE Tenant, an ACTIVE membership of the actor and current TENANT_MEMBERS_VIEW; any failure is the uniform identity-lifecycle-unavailable 403. Platform authority never reads a Tenant's Staff directory.",
+        "operationId": "identityListTenantStaff",
+        "parameters": [
+          {
+            "description": "Tenant UUID selector; owner application policy establishes authority independently of this path",
+            "in": "path",
+            "name": "tenantId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Exclusive cursor: the nextAfterId of the previous page.",
+            "in": "query",
+            "name": "afterId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadTenantWorkforceUseCaseStaffPage"
+                }
+              }
+            },
+            "description": "One page of Staff.",
+            "headers": {
+              "Cache-Control": {
+                "description": "no-store",
+                "schema": {
+                  "type": "string"
+                },
+                "style": "simple"
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Malformed or invalid request metadata/body; private values are not reflected."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "const": "Bearer",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Current actor, Tenant membership or owner permission does not admit this operation."
+          },
+          "405": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "HTTP method is not supported. The Allow header identifies supported methods.",
+            "headers": {
+              "Allow": {
+                "description": "HTTP methods supported by the requested path.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "406": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Requested response media type is not supported."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Technical uncertainty; sanitized failure without implementation details."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
+                "schema": {
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List the Staff of a Tenant",
+        "tags": [
+          "Identity and Tenant lifecycle"
+        ]
+      }
+    },
     "/administration/tenants/{tenantId}/staff-provisioning": {
+      "get": {
+        "description": "Returns intents that are not consumed, not cancelled and not expired by the database time of the read, by intent identifier, with kind INITIAL or STANDARD. Expired intents are filtered after the scan and still advance the cursor, so a page can be short or empty while nextAfterId is not null; the end is signalled only by a null cursor. No credential, digest, fingerprint or correlation is returned. Requires an ACTIVE Tenant, an ACTIVE membership of the actor and current TENANT_MEMBERS_MANAGE; any failure is the uniform identity-lifecycle-unavailable 403.",
+        "operationId": "identityListOpenStaffProvisioning",
+        "parameters": [
+          {
+            "description": "Tenant UUID selector; owner application policy establishes authority independently of this path",
+            "in": "path",
+            "name": "tenantId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Exclusive cursor: the nextAfterId of the previous page.",
+            "in": "query",
+            "name": "afterId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadTenantWorkforceUseCaseOpenProvisioningPage"
+                }
+              }
+            },
+            "description": "One page of open intents.",
+            "headers": {
+              "Cache-Control": {
+                "description": "no-store",
+                "schema": {
+                  "type": "string"
+                },
+                "style": "simple"
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Malformed or invalid request metadata/body; private values are not reflected."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "const": "Bearer",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Current actor, Tenant membership or owner permission does not admit this operation."
+          },
+          "405": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "HTTP method is not supported. The Allow header identifies supported methods.",
+            "headers": {
+              "Allow": {
+                "description": "HTTP methods supported by the requested path.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "406": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Requested response media type is not supported."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Technical uncertainty; sanitized failure without implementation details."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
+                "schema": {
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List the open Staff provisioning intents of a Tenant",
+        "tags": [
+          "Identity and Tenant lifecycle"
+        ]
+      },
       "post": {
         "description": "Requires a bearer-bound internal User, active Tenant/membership and current TENANT_MEMBERS_MANAGE Staff authority within the workforce ceiling. Client operationId durably identifies issuance and correlationId attributes it. The first response returns the credential once; a matching replay returns only the identifier, never a recoverable credential. After a lost initial response, cancel the old proof and issue with a new operationId. Optional initialRoleCode additionally requires role-assignment/delegation authority, with independent privileged-role permission where applicable. Proof lifetime uses the configured Staff TTL (default 15 minutes). Successful responses carry Cache-Control: no-store.",
         "operationId": "identityIssueStaffProvisioning",
@@ -3206,6 +3736,495 @@
           }
         },
         "summary": "Cancel a Staff provisioning intent",
+        "tags": [
+          "Identity and Tenant lifecycle"
+        ]
+      }
+    },
+    "/administration/tenants/{tenantId}/workforce/departments": {
+      "get": {
+        "description": "Returns the departments a Staff provisioning request may name, by identifier. Requires an ACTIVE Tenant, an ACTIVE membership of the actor and current TENANT_MEMBERS_MANAGE; any failure is the uniform identity-lifecycle-unavailable 403.",
+        "operationId": "identityListWorkforceDepartments",
+        "parameters": [
+          {
+            "description": "Tenant UUID selector; owner application policy establishes authority independently of this path",
+            "in": "path",
+            "name": "tenantId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Exclusive cursor: the nextAfterId of the previous page.",
+            "in": "query",
+            "name": "afterId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadTenantWorkforceUseCaseDepartmentPage"
+                }
+              }
+            },
+            "description": "One page of departments.",
+            "headers": {
+              "Cache-Control": {
+                "description": "no-store",
+                "schema": {
+                  "type": "string"
+                },
+                "style": "simple"
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Malformed or invalid request metadata/body; private values are not reflected."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "const": "Bearer",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Current actor, Tenant membership or owner permission does not admit this operation."
+          },
+          "405": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "HTTP method is not supported. The Allow header identifies supported methods.",
+            "headers": {
+              "Allow": {
+                "description": "HTTP methods supported by the requested path.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "406": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Requested response media type is not supported."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Technical uncertainty; sanitized failure without implementation details."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
+                "schema": {
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List the departments of a Tenant",
+        "tags": [
+          "Identity and Tenant lifecycle"
+        ]
+      }
+    },
+    "/administration/tenants/{tenantId}/workforce/positions": {
+      "get": {
+        "description": "Returns the job positions a Staff provisioning request may name, by identifier. Requires an ACTIVE Tenant, an ACTIVE membership of the actor and current TENANT_MEMBERS_MANAGE; any failure is the uniform identity-lifecycle-unavailable 403.",
+        "operationId": "identityListWorkforcePositions",
+        "parameters": [
+          {
+            "description": "Tenant UUID selector; owner application policy establishes authority independently of this path",
+            "in": "path",
+            "name": "tenantId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Exclusive cursor: the nextAfterId of the previous page.",
+            "in": "query",
+            "name": "afterId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadTenantWorkforceUseCasePositionPage"
+                }
+              }
+            },
+            "description": "One page of positions.",
+            "headers": {
+              "Cache-Control": {
+                "description": "no-store",
+                "schema": {
+                  "type": "string"
+                },
+                "style": "simple"
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Malformed or invalid request metadata/body; private values are not reflected."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "const": "Bearer",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Current actor, Tenant membership or owner permission does not admit this operation."
+          },
+          "405": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "HTTP method is not supported. The Allow header identifies supported methods.",
+            "headers": {
+              "Allow": {
+                "description": "HTTP methods supported by the requested path.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "406": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Requested response media type is not supported."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Technical uncertainty; sanitized failure without implementation details."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
+                "schema": {
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List the job positions of a Tenant",
+        "tags": [
+          "Identity and Tenant lifecycle"
+        ]
+      }
+    },
+    "/administration/tenants/{tenantId}/workforce/roles": {
+      "get": {
+        "description": "Returns the Tenant's own roles and the system roles that are not SYSTEM_LOCKED, merged and ordered by code. privileged follows the delegation policy: TENANT_PROTECTED or the TENANT_GOVERNANCE band. A listed role is not a promise that the actor may assign it; the provisioning command keeps enforcing delegation. Requires an ACTIVE Tenant, an ACTIVE membership of the actor and current TENANT_MEMBERS_MANAGE; any failure is the uniform identity-lifecycle-unavailable 403.",
+        "operationId": "identityListWorkforceRoles",
+        "parameters": [
+          {
+            "description": "Tenant UUID selector; owner application policy establishes authority independently of this path",
+            "in": "path",
+            "name": "tenantId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Exclusive cursor: the nextAfterCode of the previous page.",
+            "in": "query",
+            "name": "afterCode",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Z][A-Z0-9_]{2,63}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadTenantWorkforceUseCaseRolePage"
+                }
+              }
+            },
+            "description": "One page of roles.",
+            "headers": {
+              "Cache-Control": {
+                "description": "no-store",
+                "schema": {
+                  "type": "string"
+                },
+                "style": "simple"
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Malformed or invalid request metadata/body; private values are not reflected."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "const": "Bearer",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Current actor, Tenant membership or owner permission does not admit this operation."
+          },
+          "405": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "HTTP method is not supported. The Allow header identifies supported methods.",
+            "headers": {
+              "Allow": {
+                "description": "HTTP methods supported by the requested path.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "406": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Requested response media type is not supported."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Technical uncertainty; sanitized failure without implementation details."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
+                "schema": {
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List the roles a provisioning request may name",
         "tags": [
           "Identity and Tenant lifecycle"
         ]

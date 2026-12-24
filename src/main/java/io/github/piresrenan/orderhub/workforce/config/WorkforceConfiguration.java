@@ -71,6 +71,19 @@ public class WorkforceConfiguration {
                 authorization, memberships, tenants, transitions, new SpringWorkforceTransactionExecutor(transaction));
     }
 
+    /** Composes the Tenant workforce reads with Users (memberships) and Authorization (roles). */
+    @Bean
+    io.github.piresrenan.orderhub.workforce.application.port.in.ReadTenantWorkforceUseCase readTenantWorkforceUseCase(
+            JdbcTemplate jdbc, WorkforcePermissionEnvelopeRepository envelopes,
+            AuthorizeCurrentTenantActionUseCase authorization, IsTenantMembershipOperationallyActiveUseCase memberships,
+            FindTenantOperationalStateUseCase tenants,
+            io.github.piresrenan.orderhub.users.application.port.in.ReadTenantMembershipStatusesUseCase statuses,
+            io.github.piresrenan.orderhub.authorization.application.port.in.provisioning.ReadTenantRolesUseCase roles) {
+        return new io.github.piresrenan.orderhub.workforce.application.service.TenantWorkforceReadService(
+                new io.github.piresrenan.orderhub.workforce.adapter.out.persistence.postgresql.PostgreSqlTenantWorkforceReadRepository(jdbc),
+                envelopes, authorization, memberships, tenants, statuses, roles);
+    }
+
     /** Composes the explicit Platform ceremony separately from normal Tenant Staff provisioning. */
     @Bean
     io.github.piresrenan.orderhub.workforce.application.service.ColdStartStaffProvisioningService coldStartStaffProvisioningService(
