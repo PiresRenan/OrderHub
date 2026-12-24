@@ -96,8 +96,9 @@ class OutcomeLogFilterTest {
         new OutcomeLogFilter().doFilter(new MockHttpServletRequest(), response, failing);
 
         assertThat(response.getStatus()).isEqualTo(500);
-        assertThat(output.getAll().lines().filter(line -> line.contains("\"message\":\"unexpected_failure\"")
-                || line.endsWith("- unexpected_failure"))).hasSize(1);
+        // One line in any console format: the tests of this JVM may have left text or ECS behind.
+        assertThat(output.getAll().lines().filter(line -> line.contains("ERROR") && line.contains("unexpected_failure")))
+                .hasSize(1);
     }
 
     @Test

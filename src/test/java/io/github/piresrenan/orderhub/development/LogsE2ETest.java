@@ -11,6 +11,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.logging.LoggingSystem;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
@@ -42,6 +43,8 @@ class LogsE2ETest {
     @BeforeAll
     static void start() throws Exception {
         PROPERTIES.forEach(System::setProperty);
+        // Cached contexts of earlier tests leave logging initialised, and then the format is not applied again.
+        reinitialiseLogging();
         e2e = SeededE2E.start();
     }
 
@@ -49,6 +52,12 @@ class LogsE2ETest {
     static void stop() {
         if (e2e != null) e2e.close();
         PROPERTIES.keySet().forEach(System::clearProperty);
+        reinitialiseLogging();
+    }
+
+    /** The next application that starts configures the logging again. */
+    private static void reinitialiseLogging() {
+        LoggingSystem.get(LogsE2ETest.class.getClassLoader()).cleanUp();
     }
 
     @Test
