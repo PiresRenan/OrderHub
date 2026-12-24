@@ -232,6 +232,17 @@ Connection budget against the 100 connections of the reference database, with th
 rollout there are the replicas plus `maxSurge`, each with a pool and one readiness connection, plus the migration:
 (2 + 1) x (10 + 1) + 2 = 35. A test reads the manifest and the default pool size and fails above 80.
 
+## JVM memory
+
+The image starts the JVM with `-XX:MaxRAMPercentage=60` and `-XX:+ExitOnOutOfMemoryError`. The JVM reads the memory
+limit of the container, so with the `512Mi` limit of the base manifest the maximum heap is about 307 MiB (60% of
+512 MiB); the remaining 205 MiB are for thread stacks, metaspace, code cache, direct buffers and the TLS and
+database libraries. The `64 MiB` memory `emptyDir` for `/tmp` counts against the same container limit. If the heap
+is ever exhausted the process exits at once instead of staying alive in a degraded state, and the orchestrator
+restarts it; the other replicas keep serving. Change the percentage together with `limits.memory`, and record the
+measurement that justifies it in [release-qualification.md](release-qualification.md). The same options apply to the
+`migrate` and first-operator commands, which use the same entry point.
+
 ## Logging and inherited infrastructure defaults
 
 The five committed logger overrides are **policy**:

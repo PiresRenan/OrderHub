@@ -68,6 +68,28 @@ The final database had 9,046 unique Orders, committed quantity 9,046 and on-hand
 quantity 1,009,146, exactly matching observed successful effects. Replay
 representations had zero mismatches. Final readiness was 200.
 
+## Container limits (500m CPU, 512 Mi): not yet measured
+
+The image sets `-XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError` (see
+[configuration](configuration.md#jvm-memory)). The numbers above come from a probe that shares one JVM with its
+client and imposes no container limit, so they do not show how the service behaves at the limits of the base
+manifest. The experiment that remains to be run, with the existing probe and no code change:
+
+1. Build the image and run the application container with `--cpus 0.5 --memory 512m`, with the application
+   connection settings of the base manifest, against a disposable PostgreSQL.
+2. Drive the same mixed workload at concurrency 1, 4, 16 and 64 from a separate client, and keep the client out of
+   the limited container.
+3. Record the peak container memory and the peak JVM heap, whether the container was killed for lack of memory, the
+   time from start to readiness against the startup probe budget (30 s), the peak and the pending count of the
+   database pool, and the status counts, in particular `503` with `Retry-After: 1` once the pool of 10 is exhausted
+   at concurrency 64.
+4. If the container is killed or the heap runs out, lower the percentage or raise the limit and repeat; record the
+   corrected number here.
+
+No result is recorded yet: the probe starts its own application and database in one process, and running it with the
+limits requires an image run with access to a container runtime from inside the limited container, or a variant of
+the probe that targets an application already running with the limits.
+
 ## Controlled faults
 
 Holding all ten pool connections produced a sanitized authenticated 503 after
