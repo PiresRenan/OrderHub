@@ -72,13 +72,11 @@ class ModuleLayerRulesTest {
     }
 
     private static boolean domainSeesAdapter(String root, JavaClass[] fromTo) {
-        return layer(root, fromTo[0], "domain") && layer(root, fromTo[1], "adapter")
-                && module(root, fromTo[0]).equals(module(root, fromTo[1]));
+        return layer(root, fromTo[0], "domain") && layer(root, fromTo[1], "adapter");
     }
 
     private static boolean applicationSeesAdapter(String root, JavaClass[] fromTo) {
-        return layer(root, fromTo[0], "application") && layer(root, fromTo[1], "adapter")
-                && module(root, fromTo[0]).equals(module(root, fromTo[1]));
+        return layer(root, fromTo[0], "application") && layer(root, fromTo[1], "adapter");
     }
 
     private static boolean adapterSeesOtherAdapter(String root, JavaClass[] fromTo) {
