@@ -1,6 +1,6 @@
 # Using the HTTP API
 
-The admitted v1.0.0 contract has 61 explicit operations in seven controllers,
+The admitted v1.0.0 contract has 64 explicit operations in eight controllers,
 including OH-023 self-scoped Tenant discovery
 ([ADR-0021](../adr/ADR-0021-self-scoped-tenant-discovery.md)), admitted to v1 by an
 explicit scope amendment (see [ADR-0020](../adr/ADR-0020-v1-release-qualification.md)). Paths are
@@ -72,7 +72,7 @@ Swagger and Actuator exposure are separately configured.
 | Orders | 2 | Customer binding plus CUSTOMER_ORDERS_CREATE/VIEW and ownership |
 | Catalog | 21 | Current Staff CATALOG_VIEW/MANAGE/PRICE_MANAGE; [detailed contract](../catalog-inventory-administration-http.md) |
 | Inventory | 8 | Current Staff INVENTORY_VIEW/RECEIVE/ADJUST/POLICY_MANAGE; same focused guide |
-| Platform/Organization | 13 | Explicit administrative grants; no implicit Tenant business access |
+| Platform/Organization | 16 | Explicit administrative grants; no implicit Tenant business access |
 | Identity/Tenant lifecycle | 14 | Internal account ownership or current authorized management; [focused contract](../oh019-http-contract.md) |
 | Tenant discovery | 1 | Bearer-bound internal User only; bounded scan pages; never authority ([ADR-0021](../adr/ADR-0021-self-scoped-tenant-discovery.md)) |
 | Unbound identity bootstrap | 2 | Verified external identity and a valid owner-issued one-time proof |

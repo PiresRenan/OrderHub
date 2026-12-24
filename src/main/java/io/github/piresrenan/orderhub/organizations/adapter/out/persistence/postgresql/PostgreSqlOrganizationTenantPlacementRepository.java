@@ -56,6 +56,12 @@ public final class PostgreSqlOrganizationTenantPlacementRepository
             WHERE tenant_id = ?
             """;
 
+    private static final String FIND_ORGANIZATIONS_BY_TENANTS_SQL = """
+            SELECT tenant_id, organization_id
+            FROM organizations.tenant_placements
+            WHERE tenant_id IN (SELECT unnest(?))
+            """;
+
     private static final String FIND_TENANTS_BY_ORGANIZATION_SQL = """
             SELECT tenant_id
             FROM organizations.tenant_placements
@@ -202,6 +208,23 @@ public final class PostgreSqlOrganizationTenantPlacementRepository
                     FIND_TENANTS_BY_ORGANIZATION_SQL,
                     (resultSet, rowNumber) -> resultSet.getObject("tenant_id", UUID.class),
                     organizationId);
+        } catch (DataAccessException exception) {
+            throw new OrganizationPersistenceException(exception);
+        }
+    }
+
+    @Override
+    public java.util.Map<UUID, UUID> findOrganizationIds(java.util.Collection<UUID> tenantIds) {
+        try {
+            var placed = new java.util.HashMap<UUID, UUID>();
+            jdbcTemplate.query(
+                    FIND_ORGANIZATIONS_BY_TENANTS_SQL,
+                    statement -> statement.setArray(1,
+                            statement.getConnection().createArrayOf("uuid", tenantIds.toArray())),
+                    (org.springframework.jdbc.core.RowCallbackHandler) resultSet -> placed.put(
+                            resultSet.getObject("tenant_id", UUID.class),
+                            resultSet.getObject("organization_id", UUID.class)));
+            return placed;
         } catch (DataAccessException exception) {
             throw new OrganizationPersistenceException(exception);
         }

@@ -19,9 +19,10 @@ import io.github.piresrenan.orderhub.organizations.application.port.in.administr
 import io.github.piresrenan.orderhub.organizations.application.port.in.administration.OrganizationUnavailableException;
 import io.github.piresrenan.orderhub.organizations.application.port.in.administration.PlatformAdministrationAccessDeniedException;
 import io.github.piresrenan.orderhub.tenants.application.port.in.administration.TenantAdministrationAccessDeniedException;
+import io.github.piresrenan.orderhub.tenants.application.port.in.administration.TenantAdministrationConflictException;
 import io.github.piresrenan.orderhub.tenants.application.port.in.administration.TenantAdministrationNotFoundException;
 
-@RestControllerAdvice(assignableTypes = AdministrationController.class)
+@RestControllerAdvice(assignableTypes = {AdministrationController.class, PlatformAdministrationReadController.class})
 public final class AdministrationExceptionHandler {
 
     @ExceptionHandler({
@@ -50,7 +51,7 @@ public final class AdministrationExceptionHandler {
                 "Organization unavailable");
     }
 
-    @ExceptionHandler(AdministrativeConflictException.class)
+    @ExceptionHandler({AdministrativeConflictException.class, TenantAdministrationConflictException.class})
     ProblemDetail conflict() {
         return problem(HttpStatus.CONFLICT, "administrative-state-conflict",
                 "Administrative operation conflicts with current state");
