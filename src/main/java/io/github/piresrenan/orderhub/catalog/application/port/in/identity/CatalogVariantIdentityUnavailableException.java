@@ -5,4 +5,6 @@ public final class CatalogVariantIdentityUnavailableException extends RuntimeExc
 
     /** Exposes only a constant public diagnostic. */
     public CatalogVariantIdentityUnavailableException() { super("Catalog identity could not be established"); }
+    /** Keeps the diagnostic cause, which the public message never shows. */
+    public CatalogVariantIdentityUnavailableException(Throwable cause) { super("Catalog identity could not be established", cause); }
 }

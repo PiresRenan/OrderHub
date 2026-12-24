@@ -16,6 +16,6 @@ public final class PostgreSqlValidateVariantIdentity implements ValidateVariantI
             if(jdbc.query("SELECT id FROM catalog.product_variants WHERE tenant_id=? AND id=? FOR KEY SHARE",
                     (row,n)->row.getObject(1,UUID.class),tenantId,variantId).isEmpty())
                 throw new CatalogVariantIdentityRejectedException();
-        } catch(DataAccessException exception) { throw new CatalogVariantIdentityUnavailableException(); }
+        } catch(DataAccessException exception) { throw new CatalogVariantIdentityUnavailableException(exception); }
     }
 }

@@ -22,10 +22,10 @@ public final class PostgreSqlCatalogAdminTransactionExecutor implements CatalogA
         try { return transactions.execute(status -> action.get()); }
         catch (CatalogPersistenceException exception) {
             if(exception.getCause() instanceof org.springframework.dao.DuplicateKeyException) throw new CatalogAdminConflictException();
-            throw new CatalogAdminUnavailableException();
+            throw new CatalogAdminUnavailableException(exception);
         }
         catch (DataAccessException | TransactionException exception) {
-            throw new CatalogAdminUnavailableException();
+            throw new CatalogAdminUnavailableException(exception);
         }
     }
 }

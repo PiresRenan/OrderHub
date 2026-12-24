@@ -1,6 +1,7 @@
 package io.github.piresrenan.orderhub.authorization.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import io.github.piresrenan.orderhub.authorization.application.observability.AuthorizationDecisionObservation;
 import io.github.piresrenan.orderhub.authorization.application.observability.AuthorizationDecisionReason;
 import io.github.piresrenan.orderhub.authorization.application.port.out.AuthorizationDecisionObserver;
+import io.github.piresrenan.orderhub.authorization.application.port.in.current.TenantAuthorizationUnavailableException;
 import io.github.piresrenan.orderhub.authorization.application.port.out.AuthorizationPersistenceException;
 import io.github.piresrenan.orderhub.authorization.application.port.out.RoleAssignmentRepository;
 import io.github.piresrenan.orderhub.authorization.application.port.out.RoleDefinitionRepository;
@@ -87,15 +89,13 @@ class DurableTenantAuthorizationObservabilityTest {
                         failingAssignments,
                         observations::add);
 
-        var decision =
+        assertThatThrownBy(() ->
                 service.authorize(
                         request(
                                 AuthorizationPersona.STAFF),
-                        PermissionEnvelope.none());
-
-        assertThat(decision)
-                .isEqualTo(
-                        AuthorizationDecision.DENY);
+                        PermissionEnvelope.none()))
+                .isInstanceOf(TenantAuthorizationUnavailableException.class)
+                .hasCauseInstanceOf(AuthorizationPersistenceException.class);
 
         assertThat(observations)
                 .containsExactly(

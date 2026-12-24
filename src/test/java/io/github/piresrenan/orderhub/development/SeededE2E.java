@@ -51,6 +51,10 @@ final class SeededE2E implements AutoCloseable {
         return new SeededE2E(LocalDevelopmentApplication.start(0, 0));
     }
 
+    static SeededE2E start(Class<?>... testSources) throws Exception {
+        return new SeededE2E(LocalDevelopmentApplication.start(0, 0, testSources));
+    }
+
     /** Short-lived bearer for a catalogued persona, requested on demand from the loopback issuer. */
     String token(String persona) throws Exception {
         var response = send("POST", issuer + "/tokens/" + persona, null, null, "", null);

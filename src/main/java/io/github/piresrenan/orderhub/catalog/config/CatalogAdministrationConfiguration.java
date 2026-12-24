@@ -32,7 +32,7 @@ public class CatalogAdministrationConfiguration {
             try {
                 if(authority.authorize(actor.userId(),actor.tenantId(),code)!=AuthorizationDecision.ALLOW)
                     throw new CatalogAdminDeniedException();
-            } catch(StaffAuthorizationUnavailableException exception) { throw new CatalogAdminUnavailableException(); }
+            } catch(StaffAuthorizationUnavailableException exception) { throw new CatalogAdminUnavailableException(exception); }
         };
     }
     @Bean CatalogAdministrationRepository catalogAdministrationRepository(JdbcTemplate jdbc,PlatformTransactionManager manager) {

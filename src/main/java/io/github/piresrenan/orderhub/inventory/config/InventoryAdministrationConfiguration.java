@@ -32,7 +32,7 @@ public class InventoryAdministrationConfiguration {
             try {
                 if(authority.authorize(actor,tenant,code)!=AuthorizationDecision.ALLOW)
                     throw new InventoryAdministrationException(Reason.ACCESS_DENIED);
-            } catch(StaffAuthorizationUnavailableException exception) { throw new InventoryAdministrationException(Reason.TECHNICAL); }
+            } catch(StaffAuthorizationUnavailableException exception) { throw new InventoryAdministrationException(Reason.TECHNICAL,exception); }
         };
     }
     @Bean InventoryAdministrationTransactionExecutor inventoryAdministrationTransactionExecutor(PlatformTransactionManager manager,
@@ -45,7 +45,7 @@ public class InventoryAdministrationConfiguration {
         return (tenant,variant)-> {
             try { catalog.validate(tenant,variant); }
             catch(CatalogVariantIdentityRejectedException exception) { throw new InventoryAdministrationException(Reason.TARGET_UNAVAILABLE); }
-            catch(CatalogVariantIdentityUnavailableException exception) { throw new InventoryAdministrationException(Reason.TECHNICAL); }
+            catch(CatalogVariantIdentityUnavailableException exception) { throw new InventoryAdministrationException(Reason.TECHNICAL,exception); }
         };
     }
     @Bean InventoryMovementRepository inventoryMovementRepository(JdbcTemplate jdbc) { return new PostgreSqlInventoryMovementRepository(jdbc); }

@@ -44,7 +44,7 @@ public final class TenantMembershipAdministrationService implements ManageTenant
             requireAuthority(actor, tenant, null);
             requireAuthority(actor, tenant, subject);
             try { return transitions.transition(actor, tenant, subject, action, correlation); }
-            catch (TenantMembershipTransitionUnavailableException exception) { throw new TenantMembershipAdministrationUnavailableException(); }
+            catch (TenantMembershipTransitionUnavailableException exception) { throw new TenantMembershipAdministrationUnavailableException(exception); }
         });
     }
     /** Checks both ambient operational writes and the isolated current policy snapshot so a disabled actor cannot act again. */

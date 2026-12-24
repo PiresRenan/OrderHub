@@ -1,6 +1,7 @@
 package io.github.piresrenan.orderhub.authorization.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.EnumSet;
 import java.util.List;
@@ -10,6 +11,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import io.github.piresrenan.orderhub.authorization.application.port.in.current.TenantAuthorizationUnavailableException;
 import io.github.piresrenan.orderhub.authorization.application.port.out.AuthorizationPersistenceException;
 import io.github.piresrenan.orderhub.authorization.application.port.out.RoleAssignmentRepository;
 import io.github.piresrenan.orderhub.authorization.application.port.out.RoleDefinitionRepository;
@@ -219,7 +221,7 @@ class DurableTenantAuthorizationServiceTest {
                         roles,
                         overrides);
 
-        assertThat(
+        assertThatThrownBy(() ->
                 service.authorize(
                         request(
                                 UUID.randomUUID(),
@@ -227,8 +229,8 @@ class DurableTenantAuthorizationServiceTest {
                                 scope(),
                                 PermissionCode.INVENTORY_VIEW),
                         inventoryEnvelope()))
-                .isEqualTo(
-                        AuthorizationDecision.DENY);
+                .isInstanceOf(TenantAuthorizationUnavailableException.class)
+                .hasCauseInstanceOf(AuthorizationPersistenceException.class);
     }
 
     @Test
