@@ -238,6 +238,22 @@ public final class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                                 .body(problem);
         }
 
+        /** Rejects a page size outside the accepted range. */
+        @ExceptionHandler(OrderPageLimitInvalidException.class)
+        protected ResponseEntity<Object> handleOrderPageLimitInvalid() {
+
+                var status = HttpStatus.BAD_REQUEST;
+
+                return ResponseEntity
+                                .status(status)
+                                .body(problem(
+                                                status,
+                                                "validation",
+                                                "Request validation failed",
+                                                "One or more request fields are invalid.",
+                                                "REQUEST_VALIDATION_FAILED"));
+        }
+
         @ExceptionHandler(InventoryCommitmentRejectedException.class)
         protected ResponseEntity<Object> handleInventoryCommitmentRejected() {
 

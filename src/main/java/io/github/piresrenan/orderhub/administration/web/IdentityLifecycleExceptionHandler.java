@@ -13,14 +13,18 @@ import io.github.piresrenan.orderhub.workforce.application.service.StaffProvisio
 /** Never copies exceptions, selectors, credentials or provider claims into HTTP failures. */
 @org.springframework.core.annotation.Order(0)
 @RestControllerAdvice(assignableTypes = {IdentityBootstrapController.class, IdentityLifecycleController.class,
-        TenantWorkforceReadController.class})
+        TenantWorkforceReadController.class, ReceivedOrdersController.class})
 public final class IdentityLifecycleExceptionHandler {
     @ExceptionHandler({ExternalIdentityLifecycleUnavailableException.class, StaffProvisioningUnavailableException.class,
             io.github.piresrenan.orderhub.customers.application.port.in.linking.CustomerLinkUnavailableException.class,
             io.github.piresrenan.orderhub.workforce.application.port.in.TenantMembershipAdministrationUnavailableException.class,
-            io.github.piresrenan.orderhub.authorization.application.port.in.provisioning.StaffProvisioningAuthorizationDeniedException.class})
+            io.github.piresrenan.orderhub.authorization.application.port.in.provisioning.StaffProvisioningAuthorizationDeniedException.class,
+            io.github.piresrenan.orderhub.orders.application.port.in.received.ReceivedOrdersDeniedException.class})
     /** Keeps unavailable proof, ownership and authority outcomes equivalent without private diagnostics. */
     ProblemDetail denied() { return problem(HttpStatus.FORBIDDEN, "identity-lifecycle-unavailable", "Identity lifecycle operation is unavailable"); }
+    /** Only a permission holder reaches this: the authority check runs before any read. */
+    @ExceptionHandler(io.github.piresrenan.orderhub.orders.application.port.in.received.ReceivedOrderNotFoundException.class)
+    ProblemDetail orderNotFound() { return problem(HttpStatus.NOT_FOUND, "order-not-found", "Order not found"); }
     /** Reports authorized state conflict separately from uncertain persistence or transaction failure. */
     @ExceptionHandler(io.github.piresrenan.orderhub.workforce.application.port.in.StaffProvisioningConflictException.class)
     ProblemDetail conflict() { return problem(HttpStatus.CONFLICT, "identity-lifecycle-conflict", "Identity lifecycle operation conflicts with current state"); }

@@ -4,7 +4,8 @@ Flyway owns the PostgreSQL schema, including the Spring Modulith publication reg
 Spring Boot 4.2.1 resolves Flyway **12.11.0**. PostgreSQL **18.6** is the pinned development
 and test engine. The accepted history contains **44 versioned scripts** up to V46, plus V47 (audit
 tables), V48 and V49 (SHA-384 digests), V50 to V52 (the administrative read model), V53 and V54 (Platform grant
-administration), V55 (functional Staff roles), V56 and V57 (Staff label) and V58 and V59 (Order date and price); V19 and V20 are deliberately absent and must not be reused. Where this page says
+administration), V55 (functional Staff roles), V56 and V57 (Staff label) and V58 to V61 (Order date, price and list
+indexes); V19 and V20 are deliberately absent and must not be reused. Where this page says
 "the application", it means the retained application: it never migrates, a Job does
 ([ADR-0025](../adr/ADR-0025-production-database-access-and-migration-execution.md)).
 
@@ -198,7 +199,9 @@ terminates is erased by the hourly sweep of this version. The hourly purge is on
 V58 adds `created_at`, `currency_code` and `total_minor_units` to `orders.orders` and
 `unit_price_minor_units` to `orders.order_items`, with checks added `NOT VALID`; V59 validates them.
 The date has a stable default, so no row is rewritten, and Orders written before V58 carry the time
-of the migration. The previous application version keeps inserting without the new columns.
+of the migration. The previous application version keeps inserting without the new columns. V60 and V61
+build the two list indexes with `CREATE INDEX CONCURRENTLY`, each in a file of its own with
+`executeInTransaction=false`.
 
 ### Upgrade note: SHA-384 digests
 

@@ -6,6 +6,16 @@ The project follows Semantic Versioning.
 
 ## [Unreleased]
 
+### Customer orders: frozen price, date and lists (#80)
+
+- `POST /orders` accepts `currencyCode` and `expectedTotalMinorUnits` and freezes the unit prices and total; it refuses
+  a missing, changed or oversized price before storing anything. Order responses add `createdAt`, `currencyCode`,
+  `totalMinorUnits` and `unitPriceMinorUnits`.
+- `GET /orders` lists a Customer's Orders; `GET /administration/tenants/{tenantId}/orders` and
+  `.../orders/{orderId}` show the company the Orders it received, under `ORDERS_VIEW`.
+- V58 to V61 add the columns, their checks and two indexes built `CONCURRENTLY`. See
+  `docs/adr/ADR-0032-customer-ordering.md`.
+
 ### Platform grants, functional Staff roles and Staff label (#62)
 
 - The first-operator ceremony grants the five Platform permissions, `PLATFORM_GRANTS_MANAGE` among them, and records

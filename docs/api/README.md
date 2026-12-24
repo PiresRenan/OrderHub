@@ -1,6 +1,6 @@
 # Using the HTTP API
 
-The admitted v1.0.0 contract has 77 explicit operations in eleven controllers,
+The admitted v1.0.0 contract has 80 explicit operations in thirteen controllers,
 including OH-023 self-scoped Tenant discovery
 ([ADR-0021](../adr/ADR-0021-self-scoped-tenant-discovery.md)), admitted to v1 by an
 explicit scope amendment (see [ADR-0020](../adr/ADR-0020-v1-release-qualification.md)). Paths are
@@ -72,7 +72,8 @@ Swagger and Actuator exposure are separately configured.
 
 | Family | Operations | Authority / focused contract |
 | --- | --- | --- |
-| Orders | 2 | Customer binding plus CUSTOMER_ORDERS_CREATE/VIEW and ownership |
+| Orders | 3 | Customer binding plus CUSTOMER_ORDERS_CREATE/VIEW and ownership |
+| Received orders | 2 | Current Staff ORDERS_VIEW in the Tenant of the path ([ADR-0032](../adr/ADR-0032-customer-ordering.md)) |
 | Catalog | 21 | Current Staff CATALOG_VIEW/MANAGE/PRICE_MANAGE; [detailed contract](../catalog-inventory-administration-http.md) |
 | Inventory | 8 | Current Staff INVENTORY_VIEW/RECEIVE/ADJUST/POLICY_MANAGE; same focused guide |
 | Platform/Organization | 20 | Explicit administrative grants; no implicit Tenant business access |
@@ -95,7 +96,16 @@ and nothing is stored, and a receipt or adjustment that would take stock beyond
 the limit conflicts with 409. Do not round these numbers through binary floating
 point or silently stringify response values. Inventory quantities are also
 subject to stock invariants; Orders line quantities are positive int32.
-Fractional/overflowing mutations are rejected rather than truncated. There is no price total or payment amount in an Order response.
+Fractional/overflowing mutations are rejected rather than truncated.
+
+An Order response carries `createdAt`, `currencyCode`, `totalMinorUnits` and each
+line's `unitPriceMinorUnits`; the last three are null for an Order created without
+a price. To freeze the price, `POST /orders` takes `currencyCode` and
+`expectedTotalMinorUnits`, both or neither (one alone is 400). It refuses, storing
+nothing and leaving the key unused, with 409 `PRICE_UNAVAILABLE` (a Variant has no
+base price in the currency), 422 `ORDER_TOTAL_TOO_LARGE` (above 9007199254740991)
+or 409 `ORDER_TOTAL_CHANGED` (the current total is not the expected one). There is
+no tax, discount, shipping cost or payment.
 
 Enums and lifecycle states are enumerated in OpenAPI. Timestamps carry an offset
 or UTC `Z`; Inventory movement occurrence is persisted at microsecond precision
@@ -119,6 +129,9 @@ takes an optional `staffLabel`, returned by the Staff list and by the open invit
 `POST /orders` requires one `Idempotency-Key`: 1–128 visible ASCII characters,
 excluding comma and whitespace. Store the key alongside the logical request.
 The server keeps only its digest, scoped by trusted Tenant and CREATE_ORDER_V1.
+The currency and expected total are part of the canonical request: the same key
+with and without them, or with other values, is a different request. A replay
+returns the stored date and prices.
 Identical canonical intent replays the original 201 result after current
 ownership is rechecked; changed content uses 422. Acquisition still in progress
 uses 409. Reattempt an uncertain original request with the same key/content
@@ -141,6 +154,12 @@ deterministic, not chronological; pages are not a frozen export and concurrent
 changes may affect later reads. A shorter page ends the current traversal.
 There is no total-count, offset, arbitrary sort or filter API. Organization and
 external-account arrays are not cursor-paged; their OpenAPI descriptions say so.
+
+Order lists (`GET /orders?customerId=` and
+`GET /administration/tenants/{tenantId}/orders`) return
+`{items, nextBeforeId}`, newest first, `limit` 1–100, default 50. Pass
+`nextBeforeId` as `beforeId`; null is the end. A `beforeId` outside the listed
+scope gives an empty page with no cursor.
 
 ## One-time credentials and errors
 

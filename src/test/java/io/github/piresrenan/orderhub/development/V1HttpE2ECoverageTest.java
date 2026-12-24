@@ -83,6 +83,10 @@ class V1HttpE2ECoverageTest {
         map.put("inventorySetPolicy", SIO + "policyAndSafetyStockUseOptimisticExpectations");
         map.put("inventorySetSafetyStock", SIO + "policyAndSafetyStockUseOptimisticExpectations");
         map.put("ordersCreate", SIO + "ordersAllocateByTenantPolicyAndReplayIdempotently");
+        var lists = "SeededOrderListsE2ETest#";
+        map.put("ordersList", lists + "anAbsentAndAForeignCustomerAreTheSameRefusalAndAnInvalidPageIsRejected");
+        map.put("ordersListReceived", lists + "theCompanyReadsWhatItReceivedAndEveryRefusalIsTheSame");
+        map.put("ordersViewReceived", lists + "theCompanyReadsWhatItReceivedAndEveryRefusalIsTheSame");
         map.put("ordersView", SIO + "ordersAreVisibleOnlyToTheirCustomerInTheirTenant");
         map.put("identityIssueStaffProvisioning", SIL + "normalStaffProvisioningUsesThePublishedPlacementAndHonoursCancellation");
         map.put("identityCancelStaffProvisioning", SIL + "normalStaffProvisioningUsesThePublishedPlacementAndHonoursCancellation");

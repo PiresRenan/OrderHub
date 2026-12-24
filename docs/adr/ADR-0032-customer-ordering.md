@@ -139,6 +139,27 @@ The decisions arrive in separate commits. Nothing below is done until it says so
 - Price and date on the Order (decisions 8 and the date of 9): done, V58 and V59.
   The price is read without a lock inside the Order transaction, before the Order
   is written, because the application account may only insert Orders.
-- Order lists (decisions 9 and 10): pending.
+- Order lists (decisions 9 and 10): done, V60 and V61; measures below.
 - Customer creation, reads, permissions and evidence (decisions 1 to 4): pending.
 - Customer accounts, catalog and availability (decisions 5 to 7): pending.
+
+## Measures of the Order lists
+
+Statements per request, the same for one row and for a hundred (authentication
+included): `ordersList` 5, `ordersListReceived` 10, `ordersViewReceived` 11.
+Creating an Order costs one statement more with a price than without, whatever
+the number of lines (16 and 17 for one line, 19 and 20 for two).
+
+`EXPLAIN (ANALYZE, BUFFERS)` of the four page statements over 100 000 synthetic
+Orders of one Tenant, half of them of one Customer, three to each date, on
+PostgreSQL 18.6, 51 rows asked. Times come from a shared development machine;
+the plans and buffers are the evidence.
+
+| Page | Plan | Shared buffers | Execution time |
+| --- | --- | ---: | ---: |
+| Customer, first | index scan on `ix_orders_tenant_customer_created` | 5 | 0.069 ms |
+| Customer, middle | primary key for the cursor, then the same index | 11 | 0.151 ms |
+| Tenant, first | index scan on `ix_orders_tenant_created` | 5 | 0.061 ms |
+| Tenant, middle | primary key for the cursor, then the same index | 11 | 0.173 ms |
+
+No plan sorts, and the cursor is part of the index condition.

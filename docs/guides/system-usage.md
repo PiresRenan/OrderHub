@@ -167,6 +167,15 @@ the DENY policy. Items above the technical maximum return 413. Staff cannot crea
 Customer's Order, a Staff caller, or an absent identifier — returns 404. A caller with no membership in the selected
 Tenant is refused earlier with 403.
 
+Send `currencyCode` and `expectedTotalMinorUnits` (the total shown to the Customer) to freeze the price; the
+Order is refused with 409 `PRICE_UNAVAILABLE` or `ORDER_TOTAL_CHANGED`, or 422 `ORDER_TOTAL_TOO_LARGE`, and the key
+stays unused. Without both fields the Order has no price.
+
+The Customer lists its own Orders with `GET /orders?customerId=<uuid>` (operation `ordersList`), newest first. Staff with
+`ORDERS_VIEW` read what the Tenant received with `GET /administration/tenants/{tenantId}/orders`
+(`ordersListReceived`) and `GET /administration/tenants/{tenantId}/orders/{orderId}` (`ordersViewReceived`). Pages
+are `{items, nextBeforeId}`; pass the cursor back as `beforeId`.
+
 ## Identity and lifecycle
 
 **Initial Staff.** `POST /administration/tenants/{tenantId}/initial-staff-provisioning` issues a one-time proof to an

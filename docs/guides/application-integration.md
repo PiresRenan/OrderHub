@@ -69,6 +69,15 @@ Content-Type: application/json
 After a timeout, repeat with the same key and body. Persist the idempotency identity alongside the business intent if
 the process can restart.
 
+Send `currencyCode` and `expectedTotalMinorUnits` (the total shown to the Customer) to freeze the price; the
+Order is refused with 409 `PRICE_UNAVAILABLE` or `ORDER_TOTAL_CHANGED`, or 422 `ORDER_TOTAL_TOO_LARGE`, and the key
+stays unused. Without both fields the Order has no price.
+
+The Customer lists its own Orders with `GET /orders?customerId=<uuid>` (operation `ordersList`), newest first. Staff with
+`ORDERS_VIEW` read what the Tenant received with `GET /administration/tenants/{tenantId}/orders`
+(`ordersListReceived`) and `GET /administration/tenants/{tenantId}/orders/{orderId}` (`ordersViewReceived`). Pages
+are `{items, nextBeforeId}`; pass the cursor back as `beforeId`.
+
 ## Inventory and Catalog
 
 Receipts and adjustments carry a client `operationId`; `delta` must be non-zero and may be negative, and a request that

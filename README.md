@@ -79,7 +79,7 @@ quantities never silently accept fractional truncation.
 
 ## HTTP contract
 
-There are 77 explicit operations across Orders, Catalog, Inventory,
+There are 80 explicit operations across Orders, Catalog, Inventory,
 Platform/Organization administration, identity/Tenant lifecycle and
 self-scoped Tenant discovery. Existing
 paths do not have a `/v1` prefix. OpenAPI is generated from these real handlers

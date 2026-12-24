@@ -92,6 +92,10 @@ class NegativeAuthorizationMatrixE2ETest {
         map.put("inventorySetSafetyStock", new Row(Kind.TENANT_STAFF, "INVENTORY_POLICY_MANAGE", "staff"));
         map.put("ordersCreate", new Row(Kind.TENANT_CUSTOMER, "CUSTOMER_ORDERS_CREATE", "customer"));
         map.put("ordersView", new Row(Kind.TENANT_CUSTOMER, "CUSTOMER_ORDERS_VIEW", "customer", 404));
+        map.put("ordersList", new Row(Kind.TENANT_CUSTOMER, "CUSTOMER_ORDERS_VIEW", "customer"));
+        for (var id : List.of("ordersListReceived", "ordersViewReceived")) {
+            map.put(id, new Row(Kind.TENANT_ADMIN, "ORDERS_VIEW", "staff"));
+        }
         map.put("identityListTenantStaff", new Row(Kind.TENANT_ADMIN, "TENANT_MEMBERS_VIEW", "staff"));
         for (var id : List.of("identityListOpenStaffProvisioning", "identityListWorkforceDepartments",
                 "identityListWorkforcePositions", "identityListWorkforceRoles")) {
@@ -245,7 +249,7 @@ class NegativeAuthorizationMatrixE2ETest {
         var rows = new TreeSet<>(TABLE.keySet());
         var exceptions = new TreeSet<>(EXCEPTIONS.keySet());
 
-        assertThat(served).as("operations of the contract").hasSize(77);
+        assertThat(served).as("operations of the contract").hasSize(80);
         var missing = new TreeSet<>(served);
         missing.removeAll(rows);
         missing.removeAll(exceptions);
@@ -622,6 +626,12 @@ class NegativeAuthorizationMatrixE2ETest {
         var path = operation.path();
         for (var entry : values.entrySet()) {
             path = path.replace("{" + entry.getKey() + "}", URLEncoder.encode(entry.getValue(), StandardCharsets.UTF_8));
+        }
+        // A required Customer selector in the query: without it the request would be refused as malformed.
+        for (var parameter : operation.node().path("parameters")) {
+            if ("query".equals(parameter.path("in").asString()) && "customerId".equals(parameter.path("name").asString())) {
+                path += "?customerId=" + e2e.customer("alpha-linked");
+            }
         }
         Object body = null;
         if (operation.hasBody()) {
