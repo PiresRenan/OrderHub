@@ -556,23 +556,19 @@ jobs:
               --output jsonpath='{.status.availableReplicas}'
           )" = "2"
 
-          pod="$(
-            kubectl get pods \
-              --namespace orderhub-local \
-              --selector app.kubernetes.io/name=orderhub \
-              --output jsonpath='{.items[0].metadata.name}'
-          )"
-
+          # `deployment/orderhub` lets kubectl choose a running, ready replica. The
+          # first item of a pod list can be a replaced one that is still ending,
+          # or the finished pod of the migration Job.
           test "$(
             kubectl exec \
               --namespace orderhub-local \
-              "${pod}" \
+              deployment/orderhub \
               -- id -u
           )" = "10001"
 
           if kubectl exec \
             --namespace orderhub-local \
-            "${pod}" \
+            deployment/orderhub \
             -- sh -c 'touch /application/ci-should-not-exist 2>/dev/null'
           then
             echo "Kubernetes root filesystem unexpectedly accepted a write."
@@ -581,12 +577,12 @@ jobs:
 
           kubectl exec \
             --namespace orderhub-local \
-            "${pod}" \
+            deployment/orderhub \
             -- sh -c 'touch /tmp/orderhub-ci && rm /tmp/orderhub-ci'
 
           kubectl exec \
             --namespace orderhub-local \
-            "${pod}" \
+            deployment/orderhub \
             -- sh -c '
               test ! -e \
                 /var/run/secrets/kubernetes.io/serviceaccount/token
@@ -608,13 +604,13 @@ jobs:
           test "$(
             kubectl exec \
               --namespace orderhub-local \
-              "${pod}" \
+              deployment/orderhub \
               -- stat -L -c '%a' /etc/orderhub/tls/tls.key
           )" = "440"
 
           if kubectl exec \
             --namespace orderhub-local \
-            "${pod}" \
+            deployment/orderhub \
             -- sh -c 'touch /etc/orderhub/tls/ci-should-not-exist 2>/dev/null'
           then
             echo "TLS Secret mount unexpectedly accepted a write."
@@ -748,7 +744,7 @@ jobs:
             kubectl get endpointslice \
               --namespace orderhub-local \
               --selector kubernetes.io/service-name=orderhub \
-              --output jsonpath='{range .items[*].endpoints[*]}{.addresses[0]}{"\n"}{end}' |
+              --output jsonpath='{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{"\n"}{end}' |
               sed '/^$/d' |
               wc -l
           )"
@@ -901,7 +897,7 @@ jobs:
           scheduled_nodes="$(
             kubectl get pods \
               --namespace orderhub-scale \
-              --selector app.kubernetes.io/name=orderhub \
+              --selector app.kubernetes.io/name=orderhub,app.kubernetes.io/component=api \
               --output jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{end}'
           )"
 
@@ -939,7 +935,7 @@ jobs:
             kubectl get endpointslice \
               --namespace orderhub-scale \
               --selector kubernetes.io/service-name=orderhub \
-              --output jsonpath='{range .items[*].endpoints[*]}{.addresses[0]}{"\n"}{end}' |
+              --output jsonpath='{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{"\n"}{end}' |
               sed '/^$/d' |
               wc -l
           )"
