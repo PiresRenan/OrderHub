@@ -18,6 +18,7 @@ ORDERHUB_SECURITY_JWT_ISSUER=https://cognito-idp.<region>.amazonaws.com/<pool-id
 ORDERHUB_SECURITY_JWT_JWK_SET_URI=https://cognito-idp.<region>.amazonaws.com/<pool-id>/.well-known/jwks.json
 ORDERHUB_SECURITY_JWT_AUDIENCE=https://api.example.com
 ORDERHUB_SECURITY_JWT_TOKEN_PROFILE=COGNITO
+ORDERHUB_SECURITY_JWT_ALGORITHMS=RS256
 ORDERHUB_SECURITY_JWT_ALLOWEDCLIENTIDS=<spa-app-client-id>,<mobile-app-client-id>
 ```
 

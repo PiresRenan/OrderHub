@@ -193,12 +193,19 @@ class IssuerKeySourceTest {
 
         for (var i = 0; i < 10; i++) {
             assertThatThrownBy(() -> find("first")).isInstanceOf(JWKSetUnavailableException.class);
+            now.addAndGet(400L);
         }
         assertThat(fetches).hasValue(1);
 
-        now.addAndGet(31 * SECOND);
+        now.addAndGet(5 * SECOND);
         down = false;
         assertThat(find("first")).hasSize(1);
+        assertThat(fetches).hasValue(2);
+
+        // A successful fetch closes the window for 30 s, not 5 s.
+        find("invented");
+        now.addAndGet(6 * SECOND);
+        find("invented");
         assertThat(fetches).hasValue(2);
     }
 }

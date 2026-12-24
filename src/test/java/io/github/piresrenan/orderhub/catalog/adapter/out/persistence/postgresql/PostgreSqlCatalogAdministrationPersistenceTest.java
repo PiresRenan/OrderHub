@@ -13,7 +13,7 @@ import io.github.piresrenan.orderhub.support.PostgreSqlTestConfiguration;
 /** Real PostgreSQL proof that stale writes and historical evidence need durable state. */
 @SpringBootTest
 @Import(PostgreSqlTestConfiguration.class)
-@TestPropertySource(properties = "orderhub.security.jwt.token-profile=GENERIC")
+@TestPropertySource(properties = {"orderhub.security.jwt.token-profile=GENERIC", "orderhub.security.jwt.algorithms=RS256"})
 class PostgreSqlCatalogAdministrationPersistenceTest {
     @Autowired JdbcTemplate jdbc;
 

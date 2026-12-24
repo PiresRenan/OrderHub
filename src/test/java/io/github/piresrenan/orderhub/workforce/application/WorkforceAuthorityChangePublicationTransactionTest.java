@@ -57,7 +57,7 @@ import io.github.piresrenan.orderhub.support.TestTables;
             WorkforceAuthorityChangePublicationTransactionTest
                     .TestPublicationTargetConfiguration.class
         })
-@TestPropertySource(properties = "orderhub.security.jwt.token-profile=GENERIC")
+@TestPropertySource(properties = {"orderhub.security.jwt.token-profile=GENERIC", "orderhub.security.jwt.algorithms=RS256"})
 class WorkforceAuthorityChangePublicationTransactionTest {
 
     /**

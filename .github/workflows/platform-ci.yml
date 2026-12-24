@@ -44,6 +44,7 @@ env:
   ORDERHUB_SECURITY_JWT_JWK_SET_URI: http://127.0.0.1:1/test-only-jwks
   # The synthetic issuer is provider-neutral; its profile is selected deliberately.
   ORDERHUB_SECURITY_JWT_TOKEN_PROFILE: GENERIC
+  ORDERHUB_SECURITY_JWT_ALGORITHMS: RS256
 
 jobs:
   platform:
@@ -418,6 +419,7 @@ jobs:
             --from-literal="ORDERHUB_SECURITY_JWT_AUDIENCE=${ORDERHUB_SECURITY_JWT_AUDIENCE}" \
             --from-literal="ORDERHUB_SECURITY_JWT_JWK_SET_URI=${ORDERHUB_SECURITY_JWT_JWK_SET_URI}" \
             --from-literal="ORDERHUB_SECURITY_JWT_TOKEN_PROFILE=${ORDERHUB_SECURITY_JWT_TOKEN_PROFILE}" \
+            --from-literal="ORDERHUB_SECURITY_JWT_ALGORITHMS=${ORDERHUB_SECURITY_JWT_ALGORITHMS}" \
             --dry-run=client \
             --output yaml |
             kubectl apply --filename -
@@ -826,6 +828,7 @@ jobs:
             --from-literal="ORDERHUB_SECURITY_JWT_AUDIENCE=${ORDERHUB_SECURITY_JWT_AUDIENCE}" \
             --from-literal="ORDERHUB_SECURITY_JWT_JWK_SET_URI=${ORDERHUB_SECURITY_JWT_JWK_SET_URI}" \
             --from-literal="ORDERHUB_SECURITY_JWT_TOKEN_PROFILE=${ORDERHUB_SECURITY_JWT_TOKEN_PROFILE}" \
+            --from-literal="ORDERHUB_SECURITY_JWT_ALGORITHMS=${ORDERHUB_SECURITY_JWT_ALGORITHMS}" \
             --dry-run=client \
             --output yaml |
             kubectl apply --filename -

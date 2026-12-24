@@ -31,11 +31,19 @@ The project follows Semantic Versioning.
   This is acceptable because no version has been published yet. Removing the 32-byte size from the
   checks is left for after 1.0.0.
 
+### Token algorithms per issuer and ML-DSA-87 (#69)
+
+- Breaking configuration change: `orderhub.security.jwt.algorithms` (`ORDERHUB_SECURITY_JWT_ALGORITHMS`)
+  and the same key on every additional issuer are mandatory, from the closed list `ML-DSA-87`, `RS256`.
+  Existing deployments add `RS256`. The algorithm comes from the configuration, never from the token.
+- ML-DSA-87 tokens are accepted: `AKP` keys (RFC 9964) are read from the same key set and verified with
+  the JDK signature. A key set carrying a private part is refused whole. `server.max-http-request-header-size`
+  is 16 KB.
 ### Bounded public key retrieval (#69)
 
-- The public keys of each token issuer are fetched with the JDK HTTP client under hard limits: 1 s to
-  connect, 2.5 s for the whole response (the body included), status `200` only, no redirects, at most
-  64 KiB, and at most one fetch per 30 s window. The keys are cached for 5 minutes with refresh ahead and
+- The public keys of each token issuer are fetched with the JDK HTTP client under hard limits: up to 1 s
+  to connect and 3.5 s in total (body included), status `200` only, no redirects, at most 64 KiB, and at
+  most one fetch per window (30 s after a success, 5 s after a failure). The keys are cached for 5 minutes with refresh ahead and
   stay usable for 1 hour while the issuer is down. With no keys and the issuer down, requests now get
   `503` with `Retry-After` instead of a `500`; a token with an unknown `kid` is a `401` and cannot cause
   a `503`. A `jwk-set-uri` with plain `http` outside loopback no longer starts. The deadlines are

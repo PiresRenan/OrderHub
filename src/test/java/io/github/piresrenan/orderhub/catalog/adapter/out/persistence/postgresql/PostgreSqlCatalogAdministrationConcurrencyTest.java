@@ -28,7 +28,7 @@ import io.github.piresrenan.orderhub.support.PostgreSqlTestConfiguration;
  * Prevents: tests that merely schedule two operations without proving overlap. */
 @SpringBootTest
 @Import(PostgreSqlTestConfiguration.class)
-@TestPropertySource(properties = "orderhub.security.jwt.token-profile=GENERIC")
+@TestPropertySource(properties = {"orderhub.security.jwt.token-profile=GENERIC", "orderhub.security.jwt.algorithms=RS256"})
 class PostgreSqlCatalogAdministrationConcurrencyTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired PlatformTransactionManager manager;

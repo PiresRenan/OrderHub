@@ -80,7 +80,7 @@ import io.github.piresrenan.orderhub.support.TestTables;
             WorkforceAuthorityChangeIngestionE2ETest
                     .FailableAnalyticalFactPersistenceConfiguration.class
         })
-@TestPropertySource(properties = "orderhub.security.jwt.token-profile=GENERIC")
+@TestPropertySource(properties = {"orderhub.security.jwt.token-profile=GENERIC", "orderhub.security.jwt.algorithms=RS256"})
 class WorkforceAuthorityChangeIngestionE2ETest {
 
     private static final Duration SETTLE_TIMEOUT =

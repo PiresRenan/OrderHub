@@ -32,8 +32,8 @@ import com.nimbusds.jose.proc.SecurityContext;
 /**
  * Fetches one issuer's public key set with hard limits, using the JDK {@link HttpClient}.
  *
- * <p>The connection has its own deadline. The response, headers and body together, has another, enforced by the clock
- * and not by the server: a body trickled one byte at a time is cut at the deadline. Only status {@code 200} is
+ * <p>The connection has its own deadline (1 s by default). The whole exchange, connection plus headers and body, is held
+ * to the sum of the two deadlines (3.5 s by default), enforced by the clock and not by the server: a body trickled one byte at a time is cut at the deadline. Only status {@code 200} is
  * accepted, redirects are never followed, and the body is cut as soon as it passes {@value #MAXIMUM_BODY_BYTES} bytes
  * while it is being read. Failure messages carry neither the address nor any part of the answer.
  */
@@ -63,7 +63,7 @@ final class BoundedJwkSetSource implements JWKSetSource<SecurityContext> {
             throws KeySourceException {
         var body = fetch();
         try {
-            return JWKSet.parse(new String(body, StandardCharsets.UTF_8));
+            return PublicKeySetReader.parse(new String(body, StandardCharsets.UTF_8));
         } catch (java.text.ParseException | RuntimeException malformed) {
             LOGGER.warn("Public key retrieval failed: the response is not a JWK set");
             throw new JWKSetParseException("Unable to parse the JWK set", null);

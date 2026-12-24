@@ -9,11 +9,11 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 /**
  * Deadlines for fetching an issuer's public keys.
  *
- * <p>The connection and the response (headers and body together) have separate budgets, and their sum may not exceed
- * five seconds, so that no configuration can reintroduce a long wait on a hung issuer.
+ * <p>The connection has its own budget; the whole request, connection included, is held to the sum of both budgets
+ * (3.5 s by default), which may not exceed five seconds, so that no configuration can reintroduce a long wait on a hung issuer.
  *
  * @param connectTimeout time allowed to establish the connection
- * @param responseTimeout time allowed to receive the whole response once connected
+ * @param responseTimeout time added to the connect timeout to bound the whole exchange, body included
  */
 @ConfigurationProperties(prefix = "orderhub.security.jwt.key-fetch")
 public record JwkFetchProperties(

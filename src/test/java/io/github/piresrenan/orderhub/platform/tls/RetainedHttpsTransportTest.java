@@ -57,6 +57,7 @@ import io.github.piresrenan.orderhub.users.application.port.in.ResolvedUserIdent
                 // The retained profile does not migrate; this test owns a disposable database and migrates it itself.
                 "spring.flyway.enabled=true",
                 "orderhub.security.jwt.token-profile=GENERIC",
+                "orderhub.security.jwt.algorithms=RS256",
                 "orderhub.security.jwt.issuer=https://issuer.example.test",
                 "orderhub.security.jwt.audience=orderhub-api",
                 "orderhub.security.jwt.jwk-set-uri=http://127.0.0.1:1/unused-tls-test-jwks"

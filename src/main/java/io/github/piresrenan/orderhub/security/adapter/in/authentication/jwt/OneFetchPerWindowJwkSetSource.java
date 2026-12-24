@@ -15,8 +15,9 @@ import com.nimbusds.jose.proc.SecurityContext;
  *
  * <p>The limiter shipped with Nimbus JOSE+JWT 10.9.1 admits two calls per window: the first call opens the window with
  * a counter of one, and the next call decrements it instead of being refused. This one admits exactly one. A fetch
- * that fails still spends the window, so an issuer that is down is probed once per window rather than once per
- * request. A refused call throws {@link JWKSetUnavailableException}, which the outage-tolerant source above this one
+ * that succeeds closes the window for the full period; one that fails closes it for the shorter failure period, so
+ * an issuer that is down is probed a bounded number of times per minute and a replica whose first fetch hit a
+ * network hiccup recovers quickly. A refused call throws {@link JWKSetUnavailableException}, which the outage-tolerant source above this one
  * answers from its last good key set when it has one.
  *
  * @param <C> security context type
@@ -25,14 +26,16 @@ final class OneFetchPerWindowJwkSetSource<C extends SecurityContext> implements 
 
     private final JWKSetSource<C> source;
     private final long windowMillis;
+    private final long failedWindowMillis;
     private long nextOpening = Long.MIN_VALUE;
 
-    OneFetchPerWindowJwkSetSource(JWKSetSource<C> source, long windowMillis) {
+    OneFetchPerWindowJwkSetSource(JWKSetSource<C> source, long windowMillis, long failedWindowMillis) {
         this.source = Objects.requireNonNull(source);
-        if (windowMillis <= 0) {
+        if (windowMillis <= 0 || failedWindowMillis <= 0 || failedWindowMillis > windowMillis) {
             throw new IllegalArgumentException("The fetch window must be positive");
         }
         this.windowMillis = windowMillis;
+        this.failedWindowMillis = failedWindowMillis;
     }
 
     @Override
@@ -44,7 +47,14 @@ final class OneFetchPerWindowJwkSetSource<C extends SecurityContext> implements 
             }
             nextOpening = currentTime + windowMillis;
         }
-        return source.getJWKSet(refreshEvaluator, currentTime, context);
+        try {
+            return source.getJWKSet(refreshEvaluator, currentTime, context);
+        } catch (KeySourceException | RuntimeException failed) {
+            synchronized (this) {
+                nextOpening = currentTime + failedWindowMillis;
+            }
+            throw failed;
+        }
     }
 
     @Override

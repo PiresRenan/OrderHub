@@ -300,12 +300,13 @@ class JwkRetrievalHttpBoundaryTest {
         // Why: public keys fetched in the clear can be swapped by anyone on the path.
         // Covers: the primary issuer and an additional issuer, over http to a non-loopback host.
         // Prevents: starting with a key endpoint that an attacker on the network can rewrite.
-        baseRunner().withPropertyValues("orderhub.security.jwt.token-profile=GENERIC",
+        baseRunner().withPropertyValues("orderhub.security.jwt.token-profile=GENERIC", "orderhub.security.jwt.algorithms=RS256",
                 "orderhub.security.jwt.jwk-set-uri=http://keys.example.test/jwks")
                 .run(context -> assertThat(context).hasFailed());
-        baseRunner().withPropertyValues("orderhub.security.jwt.token-profile=GENERIC",
+        baseRunner().withPropertyValues("orderhub.security.jwt.token-profile=GENERIC", "orderhub.security.jwt.algorithms=RS256",
                 "orderhub.security.jwt.jwk-set-uri=" + jwks,
                 "orderhub.security.jwt.additional-issuers[0].token-profile=GENERIC",
+                "orderhub.security.jwt.additional-issuers[0].algorithms=RS256",
                 "orderhub.security.jwt.additional-issuers[0].issuer=https://other.example.test",
                 "orderhub.security.jwt.additional-issuers[0].jwk-set-uri=http://keys.example.test/jwks")
                 .run(context -> assertThat(context).hasFailed());
@@ -318,7 +319,7 @@ class JwkRetrievalHttpBoundaryTest {
         // Prevents: a rule so broad that it breaks every deployment and every local run.
         for (var uri : new String[] {"https://keys.example.test/jwks", "http://127.0.0.1:9/jwks",
                 "http://localhost:9/jwks", "http://[::1]:9/jwks"}) {
-            baseRunner().withPropertyValues("orderhub.security.jwt.token-profile=GENERIC",
+            baseRunner().withPropertyValues("orderhub.security.jwt.token-profile=GENERIC", "orderhub.security.jwt.algorithms=RS256",
                     "orderhub.security.jwt.jwk-set-uri=" + uri)
                     .run(context -> assertThat(context).hasNotFailed());
         }
@@ -331,13 +332,13 @@ class JwkRetrievalHttpBoundaryTest {
         // Prevents: a deployment setting 30 s and silently regaining the old behaviour.
         for (var values : new String[][] {
                 {"0ms", "1s"}, {"1s", "0ms"}, {"-1s", "1s"}, {"3s", "3s"}, {"5s", "1ms"}}) {
-            baseRunner().withPropertyValues("orderhub.security.jwt.token-profile=GENERIC",
+            baseRunner().withPropertyValues("orderhub.security.jwt.token-profile=GENERIC", "orderhub.security.jwt.algorithms=RS256",
                     "orderhub.security.jwt.jwk-set-uri=" + jwks,
                     "orderhub.security.jwt.key-fetch.connect-timeout=" + values[0],
                     "orderhub.security.jwt.key-fetch.response-timeout=" + values[1])
                     .run(context -> assertThat(context).hasFailed());
         }
-        baseRunner().withPropertyValues("orderhub.security.jwt.token-profile=GENERIC",
+        baseRunner().withPropertyValues("orderhub.security.jwt.token-profile=GENERIC", "orderhub.security.jwt.algorithms=RS256",
                 "orderhub.security.jwt.jwk-set-uri=" + jwks,
                 "orderhub.security.jwt.key-fetch.connect-timeout=2s",
                 "orderhub.security.jwt.key-fetch.response-timeout=3s")
@@ -347,7 +348,7 @@ class JwkRetrievalHttpBoundaryTest {
     private void assertUnavailable(MockMvc mvc, String token) throws Exception {
         var response = mvc.perform(post("/orders").header("Authorization", "Bearer " + token))
                 .andExpect(status().isServiceUnavailable())
-                .andExpect(header().exists("Retry-After"))
+                .andExpect(header().string("Retry-After", "5"))
                 .andExpect(header().doesNotExist("WWW-Authenticate"))
                 .andExpect(jsonPath("$.code").value("authentication-unavailable"))
                 .andReturn().getResponse();
@@ -438,7 +439,7 @@ class JwkRetrievalHttpBoundaryTest {
     }
 
     private WebApplicationContextRunner runner() {
-        return baseRunner().withPropertyValues("orderhub.security.jwt.token-profile=GENERIC",
+        return baseRunner().withPropertyValues("orderhub.security.jwt.token-profile=GENERIC", "orderhub.security.jwt.algorithms=RS256",
                 "orderhub.security.jwt.jwk-set-uri=" + jwks, FAST_LIMITS);
     }
 

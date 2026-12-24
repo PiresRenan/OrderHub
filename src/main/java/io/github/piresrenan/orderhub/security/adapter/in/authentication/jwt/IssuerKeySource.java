@@ -24,7 +24,7 @@ import com.nimbusds.jose.proc.SecurityContext;
  * Public keys of one issuer, behind the cache and the limits that protect both sides.
  *
  * <p>From the outside in: a five-minute cache with refresh ahead and a two-second wait for a fetch already running; a
- * tolerance of one hour with the issuer down, answered from the last good set; at most one fetch per 30 seconds; the
+ * tolerance of one hour with the issuer down, answered from the last good set; at most one fetch per 30 seconds (per 5 seconds after a failed fetch); the
  * bounded fetch itself. Because the limiter sits below the outage tolerance, a refresh that the window refuses is
  * answered from the last good set, never with an error.
  *
@@ -39,6 +39,7 @@ final class IssuerKeySource implements JWKSource<SecurityContext>, Closeable {
     static final long REFRESH_AHEAD_MILLIS = 30_000L;
     static final long OUTAGE_TOLERANCE_MILLIS = 60 * 60_000L;
     static final long FETCH_WINDOW_MILLIS = 30_000L;
+    static final long FAILED_FETCH_WINDOW_MILLIS = 5_000L;
 
     private final JWKSetSource<SecurityContext> chain;
     private final LongSupplier clock;
@@ -58,7 +59,7 @@ final class IssuerKeySource implements JWKSource<SecurityContext>, Closeable {
 
     IssuerKeySource(JWKSetSource<SecurityContext> origin, LongSupplier clock) {
         this.clock = Objects.requireNonNull(clock);
-        JWKSetSource<SecurityContext> source = new OneFetchPerWindowJwkSetSource<>(origin, FETCH_WINDOW_MILLIS);
+        JWKSetSource<SecurityContext> source = new OneFetchPerWindowJwkSetSource<>(origin, FETCH_WINDOW_MILLIS, FAILED_FETCH_WINDOW_MILLIS);
         source = new OutageTolerantJWKSetSource<>(source, OUTAGE_TOLERANCE_MILLIS, null);
         ExecutorService refresher = Executors.newSingleThreadExecutor(task -> {
             var thread = new Thread(task, "orderhub-jwks-refresh");

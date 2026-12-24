@@ -32,7 +32,7 @@ import io.github.piresrenan.orderhub.support.PostgreSqlTestConfiguration;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(PostgreSqlTestConfiguration.class)
-@TestPropertySource(properties = "orderhub.security.jwt.token-profile=GENERIC")
+@TestPropertySource(properties = {"orderhub.security.jwt.token-profile=GENERIC", "orderhub.security.jwt.algorithms=RS256"})
 class CreateOrderIntegrationTest {
 
     @Autowired

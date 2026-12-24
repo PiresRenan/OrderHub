@@ -167,6 +167,7 @@ class FirstOperatorBootstrapCommandTest {
                 "--spring.datasource.username=" + USERNAME,
                 "--spring.datasource.password=" + PASSWORD,
                 "--orderhub.security.jwt.token-profile=GENERIC",
+                "--orderhub.security.jwt.algorithms=RS256",
                 "--orderhub.security.jwt.issuer=" + TRUSTED,
                 "--orderhub.security.jwt.audience=orderhub-api-test",
                 "--orderhub.security.jwt.jwk-set-uri=http://127.0.0.1:1/test-only-jwks",

@@ -16,7 +16,7 @@ final class SanitizedBearerAuthenticationEntryPoint implements AuthenticationEnt
             response.setStatus(503);
             response.setContentType("application/problem+json");
             response.setHeader("Cache-Control", "no-store");
-            response.setHeader("Retry-After", "1");
+            response.setHeader("Retry-After", publicKeysUnavailable(exception) ? "5" : "1");
             response.getWriter().write("{\"type\":\"urn:orderhub:problem:authentication-unavailable\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"Identity verification is temporarily unavailable\",\"code\":\"authentication-unavailable\"}");
             return;
         }

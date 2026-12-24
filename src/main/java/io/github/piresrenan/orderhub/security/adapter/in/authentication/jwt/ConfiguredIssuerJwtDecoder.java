@@ -4,6 +4,7 @@ import java.util.Map;
 import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import com.nimbusds.jwt.JWTParser;
 import com.nimbusds.jwt.SignedJWT;
 
 /** The untrusted issuer only selects a fixed configured decoder; that decoder verifies every trust claim. */
@@ -14,7 +15,13 @@ public final class ConfiguredIssuerJwtDecoder implements JwtDecoder {
     /** Uses untrusted issuer only for fixed routing, then delegates every trust check to the selected decoder. */
     @Override public Jwt decode(String token) {
         String issuer;
-        try { issuer = SignedJWT.parse(token).getJWTClaimsSet().getIssuer(); }
+        try {
+            var parsed = JWTParser.parse(token);
+            if (!(parsed instanceof SignedJWT)) {
+                throw new BadJwtException("Unsupported algorithm of " + parsed.getHeader().getAlgorithm());
+            }
+            issuer = parsed.getJWTClaimsSet().getIssuer();
+        }
         catch (java.text.ParseException | IllegalArgumentException exception) { throw new BadJwtException("Invalid bearer token"); }
         var decoder = issuer == null ? null : decoders.get(issuer);
         if (decoder == null) { throw new BadJwtException("Invalid bearer token"); }

@@ -103,6 +103,7 @@ public final class OrderHubReplicaWorker {
                                 "orderhub.orders.transaction.timeout=10s",
                                 "orderhub.orders.idempotency.acquisition-timeout=5s",
                                 "orderhub.security.jwt.token-profile=GENERIC",
+                                "orderhub.security.jwt.algorithms=RS256",
                                 "orderhub.security.jwt.issuer="
                                         + "https://issuer.orderhub.test",
                                 "orderhub.security.jwt.audience="

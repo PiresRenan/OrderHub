@@ -13,10 +13,11 @@ public record AdditionalJwtTrustProperties(List<Provider> additionalIssuers) {
             throw new IllegalArgumentException("JWT trusted issuers must be unique");
         }
     }
-    public record Provider(String issuer, String jwkSetUri, JwtTokenProfile tokenProfile, List<String> allowedClientIds) {
-        /** Retains the existing generic provider overlap contract for explicit Java construction. */
+    public record Provider(String issuer, String jwkSetUri, JwtTokenProfile tokenProfile, List<String> allowedClientIds,
+            List<String> algorithms) {
+        /** Retains the generic provider overlap contract for explicit Java construction; RS256 is stated here. */
         public Provider(String issuer, String jwkSetUri) {
-            this(issuer, jwkSetUri, JwtTokenProfile.GENERIC, List.of());
+            this(issuer, jwkSetUri, JwtTokenProfile.GENERIC, List.of(), List.of("RS256"));
         }
         /** Requires both server-owned trust endpoints; incomplete migration configuration must fail startup. */
         @org.springframework.boot.context.properties.bind.ConstructorBinding
@@ -29,6 +30,13 @@ public record AdditionalJwtTrustProperties(List<Provider> additionalIssuers) {
                 throw new IllegalArgumentException("JWT provider token profile is required");
             }
             allowedClientIds = tokenProfile.validateAllowedClientIds(allowedClientIds);
+            algorithms = List.copyOf(TokenAlgorithm.requireClosedList(algorithms).stream()
+                    .map(TokenAlgorithm::jwsName).toList());
+        }
+
+        /** The validated algorithms of this issuer. */
+        public java.util.Set<TokenAlgorithm> tokenAlgorithms() {
+            return TokenAlgorithm.requireClosedList(algorithms);
         }
     }
 }

@@ -182,7 +182,7 @@ class ReleaseSecurityBoundaryTest {
     @Test void mixedIssuerProfilesRetainGenericCompatibilityWithoutWeakeningCognito() {
         for (var cognitoPrimary : new boolean[]{true, false}) {
             runner().withPropertyValues("orderhub.security.jwt.token-profile=" + (cognitoPrimary ? "COGNITO" : "GENERIC"),
-                    "orderhub.security.jwt.additional-issuers[0].issuer=" + OTHER,
+                    "orderhub.security.jwt.additional-issuers[0].issuer=" + OTHER, "orderhub.security.jwt.additional-issuers[0].algorithms=RS256",
                     "orderhub.security.jwt.additional-issuers[0].jwk-set-uri=" + jwks,
                     "orderhub.security.jwt.additional-issuers[0].token-profile=" + (cognitoPrimary ? "GENERIC" : "COGNITO"),
                     (cognitoPrimary ? "orderhub.security.jwt" : "orderhub.security.jwt.additional-issuers[0]") + ".allowed-client-ids[0]=spa-client")
@@ -269,7 +269,7 @@ class ReleaseSecurityBoundaryTest {
     @Test void additionalCognitoIssuerUsesItsOwnClientAllowlist() {
         runner().withPropertyValues("orderhub.security.jwt.token-profile=COGNITO",
                 "orderhub.security.jwt.allowed-client-ids[0]=primary-client",
-                "orderhub.security.jwt.additional-issuers[0].issuer=" + OTHER,
+                "orderhub.security.jwt.additional-issuers[0].issuer=" + OTHER, "orderhub.security.jwt.additional-issuers[0].algorithms=RS256",
                 "orderhub.security.jwt.additional-issuers[0].jwk-set-uri=" + jwks,
                 "orderhub.security.jwt.additional-issuers[0].token-profile=COGNITO",
                 "orderhub.security.jwt.additional-issuers[0].allowed-client-ids[0]=other-client").run(context -> {
@@ -285,7 +285,7 @@ class ReleaseSecurityBoundaryTest {
     @Test void cognitoWithoutClientAllowlistFailsStartup() {
         runner().withPropertyValues("orderhub.security.jwt.token-profile=COGNITO")
                 .run(context -> assertThat(context).hasFailed());
-        runner().withPropertyValues("orderhub.security.jwt.additional-issuers[0].issuer=" + OTHER,
+        runner().withPropertyValues("orderhub.security.jwt.additional-issuers[0].issuer=" + OTHER, "orderhub.security.jwt.additional-issuers[0].algorithms=RS256",
                 "orderhub.security.jwt.additional-issuers[0].jwk-set-uri=" + jwks,
                 "orderhub.security.jwt.additional-issuers[0].token-profile=COGNITO")
                 .run(context -> assertThat(context).hasFailed());
@@ -293,7 +293,7 @@ class ReleaseSecurityBoundaryTest {
 
     @Test void omittedTokenProfileFailsStartupInsteadOfBecomingGeneric() {
         baseRunner().run(context -> assertThat(context).hasFailed());
-        runner().withPropertyValues("orderhub.security.jwt.additional-issuers[0].issuer=" + OTHER,
+        runner().withPropertyValues("orderhub.security.jwt.additional-issuers[0].issuer=" + OTHER, "orderhub.security.jwt.additional-issuers[0].algorithms=RS256",
                 "orderhub.security.jwt.additional-issuers[0].jwk-set-uri=" + jwks)
                 .run(context -> assertThat(context).hasFailed());
     }
@@ -352,7 +352,7 @@ class ReleaseSecurityBoundaryTest {
     }
 
     @Test void additionalGenericIssuerAdmitsAtJwtUnderItsOwnTrustAndUnconfiguredIssuerFetchesNoKeys() {
-        runner().withPropertyValues("orderhub.security.jwt.additional-issuers[0].issuer=" + OTHER,
+        runner().withPropertyValues("orderhub.security.jwt.additional-issuers[0].issuer=" + OTHER, "orderhub.security.jwt.additional-issuers[0].algorithms=RS256",
                 "orderhub.security.jwt.additional-issuers[0].jwk-set-uri=" + jwks,
                 "orderhub.security.jwt.additional-issuers[0].token-profile=GENERIC").run(context -> {
             var decoder = context.getBean(JwtDecoder.class);
@@ -381,7 +381,7 @@ class ReleaseSecurityBoundaryTest {
     }
 
     private WebApplicationContextRunner runner() {
-        return baseRunner().withPropertyValues("orderhub.security.jwt.token-profile=GENERIC");
+        return baseRunner().withPropertyValues("orderhub.security.jwt.token-profile=GENERIC", "orderhub.security.jwt.algorithms=RS256");
     }
 
     private WebApplicationContextRunner baseRunner() {

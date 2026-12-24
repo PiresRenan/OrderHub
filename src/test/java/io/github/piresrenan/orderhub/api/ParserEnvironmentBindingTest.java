@@ -12,7 +12,7 @@ import tools.jackson.databind.json.JsonMapper;
 /** Why: deployed limits were inert; Covers: effective Jackson factory; Prevents: configuration that only looks enforced. */
 @SpringBootTest(properties = {"ORDERHUB_JSON_MAX_DOCUMENT_LENGTH=4096", "ORDERHUB_JSON_MAX_NESTING_DEPTH=8", "ORDERHUB_JSON_MAX_TOKEN_COUNT=100"})
 @Import(PostgreSqlTestConfiguration.class)
-@TestPropertySource(properties = "orderhub.security.jwt.token-profile=GENERIC")
+@TestPropertySource(properties = {"orderhub.security.jwt.token-profile=GENERIC", "orderhub.security.jwt.algorithms=RS256"})
 class ParserEnvironmentBindingTest {
     @Autowired JsonMapper mapper;
     @Test

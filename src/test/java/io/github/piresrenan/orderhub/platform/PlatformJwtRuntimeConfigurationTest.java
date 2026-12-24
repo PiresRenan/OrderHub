@@ -48,7 +48,8 @@ class PlatformJwtRuntimeConfigurationTest {
                 .contains(
                         "ORDERHUB_SECURITY_JWT_ISSUER",
                         "ORDERHUB_SECURITY_JWT_AUDIENCE",
-                        "ORDERHUB_SECURITY_JWT_JWK_SET_URI");
+                        "ORDERHUB_SECURITY_JWT_JWK_SET_URI",
+                        "ORDERHUB_SECURITY_JWT_ALGORITHMS");
     }
 
     /**
@@ -104,7 +105,8 @@ class PlatformJwtRuntimeConfigurationTest {
                 .contains(
                         "ORDERHUB_SECURITY_JWT_ISSUER:",
                         "ORDERHUB_SECURITY_JWT_AUDIENCE:",
-                        "ORDERHUB_SECURITY_JWT_JWK_SET_URI:");
+                        "ORDERHUB_SECURITY_JWT_JWK_SET_URI:",
+                        "ORDERHUB_SECURITY_JWT_ALGORITHMS:");
     }
 
     /**

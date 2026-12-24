@@ -19,6 +19,7 @@ import com.nimbusds.jose.proc.SecurityContext;
 class OneFetchPerWindowJwkSetSourceTest {
 
     private static final long WINDOW = 30_000L;
+    private static final long FAILED_WINDOW = 5_000L;
     private final AtomicInteger calls = new AtomicInteger();
     private boolean failing;
 
@@ -44,7 +45,7 @@ class OneFetchPerWindowJwkSetSourceTest {
         // Why: the Nimbus limiter lets two fetches through per window; the contract here is one.
         // Covers: a second and a hundredth call inside the same 30 s window.
         // Prevents: a limiter that counts one too many.
-        var limiter = new OneFetchPerWindowJwkSetSource<>(origin, WINDOW);
+        var limiter = new OneFetchPerWindowJwkSetSource<>(origin, WINDOW, FAILED_WINDOW);
 
         limiter.getJWKSet(JWKSetCacheRefreshEvaluator.noRefresh(), 1_000L, null);
 
@@ -60,7 +61,7 @@ class OneFetchPerWindowJwkSetSourceTest {
         // Why: the window is half open; refusing past its end would starve legitimate key rotation.
         // Covers: the instant the window ends and the next one.
         // Prevents: an off-by-one at the boundary, in either direction.
-        var limiter = new OneFetchPerWindowJwkSetSource<>(origin, WINDOW);
+        var limiter = new OneFetchPerWindowJwkSetSource<>(origin, WINDOW, FAILED_WINDOW);
         limiter.getJWKSet(JWKSetCacheRefreshEvaluator.noRefresh(), 0L, null);
 
         assertThatThrownBy(() -> limiter.getJWKSet(JWKSetCacheRefreshEvaluator.noRefresh(), WINDOW - 1, null))
@@ -73,12 +74,12 @@ class OneFetchPerWindowJwkSetSourceTest {
     }
 
     @Test
-    void aFailedFetchStillSpendsTheWindow() throws Exception {
-        // Why: a dead issuer must be probed once per window, not once per request.
-        // Covers: a failing fetch followed by calls inside the window.
+    void aFailedFetchStillSpendsTheShortWindow() throws Exception {
+        // Why: a dead issuer must be probed once per short window, not once per request.
+        // Covers: a failing fetch followed by a call inside the 5 s failure window.
         // Prevents: hammering an issuer that is already down.
         failing = true;
-        var limiter = new OneFetchPerWindowJwkSetSource<>(origin, WINDOW);
+        var limiter = new OneFetchPerWindowJwkSetSource<>(origin, WINDOW, FAILED_WINDOW);
 
         assertThatThrownBy(() -> limiter.getJWKSet(JWKSetCacheRefreshEvaluator.noRefresh(), 0L, null))
                 .isInstanceOf(JWKSetRetrievalException.class);
@@ -94,7 +95,7 @@ class OneFetchPerWindowJwkSetSourceTest {
         // Why: the check and the claim of the window must be one atomic step.
         // Covers: 32 threads released together at the same instant.
         // Prevents: a race that admits several fetches into one window.
-        var limiter = new OneFetchPerWindowJwkSetSource<>(origin, WINDOW);
+        var limiter = new OneFetchPerWindowJwkSetSource<>(origin, WINDOW, FAILED_WINDOW);
         var start = new java.util.concurrent.CountDownLatch(1);
         var pool = java.util.concurrent.Executors.newFixedThreadPool(32);
         try {
@@ -118,5 +119,27 @@ class OneFetchPerWindowJwkSetSourceTest {
             pool.shutdownNow();
         }
         assertThat(calls).hasValue(1);
+    }
+
+    @Test
+    void afterAFailureTheNextFetchIsAdmittedAtFiveSecondsAndASuccessKeepsThirtySeconds() throws Exception {
+        // Why: a replica whose first fetch hit a network hiccup must not answer 503 for 30 s with the issuer back.
+        // Covers: failure then retry at 5 s, and success then refusal until 30 s.
+        // Prevents: one failure closing the window for the full period.
+        failing = true;
+        var limiter = new OneFetchPerWindowJwkSetSource<>(origin, WINDOW, FAILED_WINDOW);
+        assertThatThrownBy(() -> limiter.getJWKSet(JWKSetCacheRefreshEvaluator.noRefresh(), 0L, null))
+                .isInstanceOf(JWKSetRetrievalException.class);
+        assertThatThrownBy(() -> limiter.getJWKSet(JWKSetCacheRefreshEvaluator.noRefresh(), FAILED_WINDOW - 1, null))
+                .isInstanceOf(JWKSetUnavailableException.class).isNotInstanceOf(JWKSetRetrievalException.class);
+        assertThat(calls).hasValue(1);
+
+        failing = false;
+        limiter.getJWKSet(JWKSetCacheRefreshEvaluator.noRefresh(), FAILED_WINDOW, null);
+        assertThat(calls).hasValue(2);
+        assertThatThrownBy(() -> limiter.getJWKSet(JWKSetCacheRefreshEvaluator.noRefresh(), FAILED_WINDOW + WINDOW - 1, null))
+                .isInstanceOf(JWKSetUnavailableException.class);
+        limiter.getJWKSet(JWKSetCacheRefreshEvaluator.noRefresh(), FAILED_WINDOW + WINDOW, null);
+        assertThat(calls).hasValue(3);
     }
 }

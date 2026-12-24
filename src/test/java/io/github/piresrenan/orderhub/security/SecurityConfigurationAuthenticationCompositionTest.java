@@ -155,6 +155,7 @@ class SecurityConfigurationAuthenticationCompositionTest {
                         })
                 .withPropertyValues(
                         "orderhub.security.jwt.token-profile=GENERIC",
+                        "orderhub.security.jwt.algorithms=RS256",
                         "orderhub.security.jwt.issuer="
                                 + ISSUER,
                         "orderhub.security.jwt.audience="

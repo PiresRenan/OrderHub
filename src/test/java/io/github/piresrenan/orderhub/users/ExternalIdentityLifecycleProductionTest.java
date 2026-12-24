@@ -27,8 +27,10 @@ import io.github.piresrenan.orderhub.users.application.port.out.ExternalIdentity
  */
 @SpringBootTest(properties = {
         "orderhub.security.jwt.token-profile=GENERIC",
+        "orderhub.security.jwt.algorithms=RS256",
         "orderhub.security.jwt.issuer=https://synthetic-identity-lifecycle.test",
         "orderhub.security.jwt.additional-issuers[0].token-profile=GENERIC",
+        "orderhub.security.jwt.additional-issuers[0].algorithms=RS256",
         "orderhub.security.jwt.additional-issuers[0].issuer=https://synthetic-next-provider.test",
         "orderhub.security.jwt.additional-issuers[0].jwk-set-uri=http://127.0.0.1:1/unused-lifecycle-test-jwks"
 })

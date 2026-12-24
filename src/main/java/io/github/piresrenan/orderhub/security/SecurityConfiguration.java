@@ -30,6 +30,7 @@ import io.github.piresrenan.orderhub.security.adapter.in.authentication.jwt.Conf
 import io.github.piresrenan.orderhub.security.adapter.in.authentication.jwt.IssuerJwtDecoderFactory;
 import io.github.piresrenan.orderhub.security.adapter.in.authentication.jwt.JwkFetchProperties;
 import io.github.piresrenan.orderhub.security.adapter.in.authentication.jwt.JwtTokenProfile;
+import io.github.piresrenan.orderhub.security.adapter.in.authentication.jwt.TokenAlgorithm;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -287,14 +288,14 @@ public class SecurityConfiguration {
             JwtResourceServerProperties properties, AdditionalJwtTrustProperties additional, JwkFetchProperties fetch) {
 
         var primary = decoder(properties.issuer(), properties.audience(), properties.jwkSetUri(),
-                properties.tokenProfile(), properties.allowedClientIds(), fetch);
+                properties.tokenProfile(), properties.allowedClientIds(), properties.tokenAlgorithms(), fetch);
         if (additional.additionalIssuers().isEmpty()) { return primary; }
         var decoders = new java.util.HashMap<String, JwtDecoder>();
         decoders.put(properties.issuer(), primary);
         for (var provider : additional.additionalIssuers()) {
             if (decoders.containsKey(provider.issuer())) { throw new IllegalArgumentException("JWT trusted issuers must be unique"); }
             decoders.put(provider.issuer(), decoder(provider.issuer(), properties.audience(), provider.jwkSetUri(),
-                    provider.tokenProfile(), provider.allowedClientIds(), fetch));
+                    provider.tokenProfile(), provider.allowedClientIds(), provider.tokenAlgorithms(), fetch));
         }
         return new ConfiguredIssuerJwtDecoder(decoders);
     }
@@ -311,8 +312,8 @@ public class SecurityConfiguration {
 
     /** Builds one configured provider's decoder: its bounded key source and the shared validation policy. */
     private JwtDecoder decoder(String issuer, String audience, String jwkSetUri, JwtTokenProfile profile,
-            List<String> allowedClientIds, JwkFetchProperties fetch) {
+            List<String> allowedClientIds, java.util.Set<TokenAlgorithm> algorithms, JwkFetchProperties fetch) {
 
-        return IssuerJwtDecoderFactory.create(issuer, audience, jwkSetUri, profile, allowedClientIds, fetch);
+        return IssuerJwtDecoderFactory.create(issuer, audience, jwkSetUri, profile, allowedClientIds, algorithms, fetch);
     }
 }

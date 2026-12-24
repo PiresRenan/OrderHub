@@ -58,16 +58,18 @@ raised from the 8 KB default to 16 KB.
 
 ### 3. Bounded key retrieval
 
-The key source is ours, built on the JDK `HttpClient`: 1 s to connect, 2.5 s for the whole response (the body
-included, not only the headers), status `200` only, no redirect followed, at most 64 KiB, cut while reading. The
+The key source is ours, built on the JDK `HttpClient`: up to 1 s to connect and 3.5 s in total for the whole
+exchange (connection, headers and body: the deadline is the sum of the two configured budgets, 1 s and 2.5 s, so a
+fast connection leaves the remainder to the response), status `200` only, no redirect followed, at most 64 KiB, cut while reading. The
 configured deadlines are validated and their sum may not exceed 5 s. Around it sits the Nimbus chain: a 5 minute
 cache with refresh ahead, a 2 s wait for a fetch already running, and a 1 h tolerance with the issuer down.
 
-At most one fetch happens per 30 s window. The Nimbus `RateLimitedJWKSetSource` (10.9.1) lets two through per
+At most one fetch happens per window: 30 s after a fetch that succeeds, 5 s after one that fails, so a replica whose
+first fetch hit a network hiccup recovers quickly and a dead issuer is still probed at most 12 times a minute. The Nimbus `RateLimitedJWKSetSource` (10.9.1) lets two through per
 window: the first call opens the window with a counter of one and the next call decrements it instead of being
 refused. We use a limiter of ours that admits one.
 
-Answers: with no keys at all and the issuer down, `503` `authentication-unavailable` with `Retry-After`; before
+Answers: with no keys at all and the issuer down, `503` `authentication-unavailable` with `Retry-After: 5`; before
 this change the exception escaped as `500`. An unknown `kid` while keys are held is always `401`, also when the
 window is spent: whoever invents a `kid` cannot cause a `503`.
 

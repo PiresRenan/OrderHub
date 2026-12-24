@@ -31,7 +31,7 @@ import io.github.piresrenan.orderhub.customers.application.port.in.linking.Custo
  */
 @SpringBootTest
 @Import(PostgreSqlTestConfiguration.class)
-@TestPropertySource(properties = "orderhub.security.jwt.token-profile=GENERIC")
+@TestPropertySource(properties = {"orderhub.security.jwt.token-profile=GENERIC", "orderhub.security.jwt.algorithms=RS256"})
 class TenantMembershipAdministrationProductionTest {
     @Autowired private io.github.piresrenan.orderhub.workforce.application.port.in.ManageTenantMembershipUseCase administration;
     @Autowired private io.github.piresrenan.orderhub.workforce.application.port.in.ManageStaffProvisioningUseCase staffIssuance;
