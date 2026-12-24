@@ -14,7 +14,7 @@ spec:
   # A newly-ready replica must remain ready briefly before Kubernetes counts it
   # as available during rollout progression.
   minReadySeconds: 3
-  progressDeadlineSeconds: 120
+  progressDeadlineSeconds: 300
   revisionHistoryLimit: 3
 
   strategy:
@@ -158,9 +158,11 @@ spec:
               path: /livez
               port: https
               scheme: HTTPS
-            periodSeconds: 1
+            # Up to two minutes: with the CPU limit a start takes about 46 s, and
+            # a slow node must not kill a replica that would become ready.
+            periodSeconds: 2
             timeoutSeconds: 1
-            failureThreshold: 30
+            failureThreshold: 60
 
           # Readiness controls whether this replica may receive Service traffic.
           readinessProbe:

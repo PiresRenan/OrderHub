@@ -638,7 +638,7 @@ jobs:
           kubectl rollout status \
             deployment/orderhub \
             --namespace orderhub-local \
-            --timeout 180s
+            --timeout 300s
 
           # With the application secret the account cannot change the schema.
           if kubectl exec \
@@ -889,7 +889,7 @@ jobs:
           kubectl rollout status \
             deployment/orderhub \
             --namespace orderhub-local \
-            --timeout 180s
+            --timeout 300s
 
           test "$(
             kubectl get deployment orderhub \
@@ -1066,7 +1066,7 @@ jobs:
           kubectl rollout status \
             deployment/orderhub \
             --namespace "${namespace}" \
-            --timeout 180s
+            --timeout 300s
 
           # The rollout is reported before the old pods are gone.
           # shellcheck disable=SC2086
@@ -1241,7 +1241,7 @@ jobs:
           kubectl rollout status \
             deployment/orderhub \
             --namespace orderhub-scale \
-            --timeout 120s
+            --timeout 300s
 
           scheduled_nodes="$(
             kubectl get pods \

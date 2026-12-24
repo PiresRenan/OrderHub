@@ -197,7 +197,8 @@ already executing request. Avoid replacing liveness with a database probe or a
 business request.
 
 The [Deployment](../../infra/kubernetes/base/deployment.yaml) uses startup
-`/livez` checks every second with failure threshold 30, readiness every 2 seconds
+`/livez` checks every 2 seconds with failure threshold 60 (up to two minutes, because a CPU-limited start takes
+about 46 seconds), readiness every 2 seconds
 with failure threshold 3, and liveness every 10 seconds with failure threshold
 3. Each probe has a 1-second timeout. These are configured intervals, not an
 exact end-to-end failover deadline: scheduling and endpoint convergence add
@@ -214,7 +215,7 @@ state and durable publication recovery must also survive an abrupt stop.
 ## Rollouts and connection budgets
 
 The base requests two replicas, `maxUnavailable: 0`, `maxSurge: 1`, three
-seconds of minimum readiness, a 120-second progress deadline and a three-revision
+seconds of minimum readiness, a 300-second progress deadline and a three-revision
 history. Its PDB allows one voluntary disruption and uses `AlwaysAllow` for
 unhealthy-pod eviction. Replicas spread across node hostnames; the scale overlay
 restricts them to the two labelled workers. None of these controls guarantees

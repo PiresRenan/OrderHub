@@ -25,6 +25,8 @@ function good() {
         spec: { template: { spec: structuredClone(podSpec) } },
     };
     deployment.spec.template.spec.terminationGracePeriodSeconds = 35;
+    deployment.spec.progressDeadlineSeconds = 300;
+    deployment.spec.template.spec.containers[0].startupProbe = { periodSeconds: 2, failureThreshold: 60 };
     deployment.spec.template.spec.containers[0].lifecycle = { preStop: { sleep: { seconds: 5 } } };
     return {
         namespace: {
@@ -128,6 +130,13 @@ test('rejects a pod without its own service account or with the token mounted', 
 test('rejects a deployment without the pause or the tolerance', () => {
     rejects(/\[pre-stop\]/, o => { delete pod(o).containers[0].lifecycle; });
     rejects(/\[grace-period\]/, o => { pod(o).terminationGracePeriodSeconds = 30; });
+});
+
+test('rejects a deployment that may be killed while it is still starting', () => {
+    rejects(/\[startup-probe\] container orderhub has no startup probe/, o => { delete pod(o).containers[0].startupProbe; });
+    rejects(/\[startup-probe\] container orderhub allows 30s/,
+        o => { pod(o).containers[0].startupProbe = { periodSeconds: 1, failureThreshold: 30 }; });
+    rejects(/\[progress-deadline\]/, o => { o.deployment.spec.progressDeadlineSeconds = 120; });
 });
 
 test('rejects a namespace that does not enforce restricted', () => {

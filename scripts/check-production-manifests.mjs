@@ -10,6 +10,8 @@ const PLACEHOLDER = `@sha256:${'0'.repeat(64)}`;
 const ENFORCE = 'pod-security.kubernetes.io/enforce';
 // The application's shutdown budget plus its margin; the preStop pause comes on top of it.
 const SHUTDOWN_SECONDS = 30;
+// A CPU-limited replica takes about 46 s to start; a slow node needs room above that.
+const STARTUP_SECONDS = 90;
 
 let release = false;
 let localImage;
@@ -85,6 +87,27 @@ function checkShutdown(object, spec) {
     }
 }
 
+function checkStartup(object, spec) {
+    let longest = 0;
+    for (const container of spec.containers) {
+        const probe = container.startupProbe;
+        if (!probe) {
+            report(object, 'startup-probe', `container ${container.name} has no startup probe`);
+            continue;
+        }
+        const seconds = (probe.initialDelaySeconds ?? 0) + (probe.periodSeconds ?? 10) * (probe.failureThreshold ?? 3);
+        if (seconds < STARTUP_SECONDS) {
+            report(object, 'startup-probe',
+                `container ${container.name} allows ${seconds}s to start, less than ${STARTUP_SECONDS}s`);
+        }
+        longest = Math.max(longest, seconds);
+    }
+    const deadline = object.spec.progressDeadlineSeconds ?? 600;
+    if (deadline <= longest) {
+        report(object, 'progress-deadline', `${deadline}s is not longer than the ${longest}s startup window`);
+    }
+}
+
 function checkPolicy(object) {
     for (const [direction, peers] of [['ingress', 'from'], ['egress', 'to']]) {
         for (const rule of object.spec[direction] ?? []) {
@@ -106,7 +129,10 @@ for (const object of objects) {
         workloadNamespaces.add(object.metadata.namespace);
         checkPod(object, spec);
     }
-    if (object.kind === 'Deployment') checkShutdown(object, spec);
+    if (object.kind === 'Deployment') {
+        checkShutdown(object, spec);
+        checkStartup(object, spec);
+    }
     if (object.kind === 'NetworkPolicy') checkPolicy(object);
     if (object.kind === 'ServiceAccount' && object.automountServiceAccountToken !== false) {
         report(object, 'token', 'mounts the service account token');

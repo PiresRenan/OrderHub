@@ -13,6 +13,8 @@ The project follows Semantic Versioning.
   the telemetry collector. **A deployment that applies this base must add the rules for what is not a labelled pod of
   the namespace, and the egress of its other workloads** (see `docs/operations/README.md`).
 - A dedicated `ServiceAccount` without a token, a 5 s `preStop` pause and a 35 s grace period.
+- The startup probe allows two minutes instead of 30 s, which killed a slow but healthy start, and the progress
+  deadline is 300 s.
 - Platform CI validates every overlay on the API server and against the rules of
   `scripts/check-production-manifests.mjs`, proves the policies with connections and replaces every replica under
   continuous requests.
