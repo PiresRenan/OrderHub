@@ -23,11 +23,14 @@ services:
 
     # PostgreSQL is intentionally not published to a host port. OrderHub reaches
     # it through the private Compose network using the service DNS name.
+    # The official image first runs a temporary server that listens only on the Unix
+    # socket and runs the initialisation scripts there; asking over TCP answers only
+    # once the real server is up and the accounts exist.
     healthcheck:
       test:
         [
           "CMD-SHELL",
-          "pg_isready --username=$${POSTGRES_USER} --dbname=$${POSTGRES_DB}"
+          "pg_isready --host=127.0.0.1 --username=$${POSTGRES_USER} --dbname=$${POSTGRES_DB}"
         ]
       interval: 2s
       timeout: 3s

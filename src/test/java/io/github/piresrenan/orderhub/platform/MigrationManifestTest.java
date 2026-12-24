@@ -47,6 +47,13 @@ class MigrationManifestTest {
     }
 
     @Test
+    void theDatabaseProbesAskOverTcpBecauseTheInitialisationServerOnlyListensOnTheSocket() throws IOException {
+        assertThat(read("compose.yaml")).contains("pg_isready --host=127.0.0.1 --username=");
+        assertThat(read("infra/kubernetes/ci/postgres-fixture.yaml")).contains("pg_isready\n"
+                + "                  --host=127.0.0.1\n");
+    }
+
+    @Test
     void theExampleEnvironmentCarriesNoPassword() throws IOException {
         var example = read(".env.example");
 
