@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.web.server.context.WebServerApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-import io.github.piresrenan.orderhub.customers.domain.model.CustomerProfile;
 import io.github.piresrenan.orderhub.users.application.port.in.ResolveExternalIdentityQuery;
 import io.github.piresrenan.orderhub.users.application.port.in.ResolveExternalIdentityUseCase;
 import tools.jackson.databind.JsonNode;
@@ -148,18 +147,18 @@ class ReleaseQualificationJourneyTest {
             // Explicit existing-v1 precondition: no CustomerProfile creation API
             // or application command exists. Only this reference row is seeded;
             // proof issuance, ownership and membership are established over HTTP.
-            var customerProfile = new CustomerProfile(tenantId, UUID.randomUUID());
+            var customerId = UUID.randomUUID();
             jdbc.update("INSERT INTO customers.customer_profiles (tenant_id, customer_id) VALUES (?, ?)",
-                    customerProfile.tenantId(), customerProfile.customerId());
+                    tenantId, customerId);
             call(app, "GET", "/orders/" + UUID.randomUUID(), customer, tenant, null, 403);
             var customerProof = call(app, "POST", "/administration/tenants/" + tenant + "/customers/"
-                    + customerProfile.customerId() + "/account-link-proofs", staff, null, operation(), 200);
+                    + customerId + "/account-link-proofs", staff, null, operation(), 200);
             call(app, "POST", "/tenants/" + tenant + "/customer-account-links", customer, null,
                     Map.of("credential", customerProof.get("credential").asString()), 200);
             call(app, "GET", stockPath, customer, tenant, null, 403);
             assertThat(count(jdbc, "SELECT count(*) FROM customers.account_link_events WHERE tenant_id = ? AND action = 'CONSUMED'", tenantId)).isEqualTo(1);
 
-            var orderBody = order(customerProfile.customerId(), variantId, 2);
+            var orderBody = order(customerId, variantId, 2);
             var idempotencyKey = "qualification-" + UUID.randomUUID();
             var first = read(createOrder(app, customer, tenant, orderBody, idempotencyKey), 201);
             assertThat(read(createOrder(app, customer, tenant, orderBody, idempotencyKey), 201)).isEqualTo(first);
@@ -168,10 +167,10 @@ class ReleaseQualificationJourneyTest {
             // Same Customer User is bound in both tenants: changing only the
             // selector must still hide the order that belongs to this tenant.
             call(app, "GET", orderPath, customer, originalTenant, null, 404);
-            read(createOrder(app, customer, tenant, order(customerProfile.customerId(), variantId, 3), idempotencyKey), 422);
+            read(createOrder(app, customer, tenant, order(customerId, variantId, 3), idempotencyKey), 422);
             read(createOrder(app, staff, tenant, orderBody, "staff-" + UUID.randomUUID()), 403);
             var insufficientKey = "insufficient-" + UUID.randomUUID();
-            read(createOrder(app, customer, tenant, order(customerProfile.customerId(), variantId, 7), insufficientKey), 409);
+            read(createOrder(app, customer, tenant, order(customerId, variantId, 7), insufficientKey), 409);
             assertThat(count(jdbc, "SELECT count(*) FROM orders.orders WHERE tenant_id = ?", tenantId)).isEqualTo(1);
             assertThat(count(jdbc, "SELECT count(*) FROM orders.order_request_idempotency WHERE tenant_id = ? AND state = 'COMPLETED'", tenantId)).isEqualTo(1);
             assertThat(count(jdbc, "SELECT count(*) FROM orders.order_request_idempotency WHERE tenant_id = ? AND state = 'PROCESSING'", tenantId)).isZero();

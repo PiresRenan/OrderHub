@@ -103,7 +103,10 @@ public final class ExternalIdentityLifecycleService implements ExternalIdentityL
 
     /** Keeps policy rejection bounded without exposing private authority or identity details. */
     private static void require(boolean condition) { if (!condition) { throw new ExternalIdentityLifecycleUnavailableException(); } }
-    /** Accepts only canonical 256-bit proof encoding and discards decoded secret material after hashing. */
+    /**
+     * Accepts only canonical 256-bit proof encoding and discards decoded secret material after hashing.
+     * Repeated in three modules on purpose, so none depends on another for secret handling; SecretDecodingContractTest keeps the copies equal.
+     */
     private static byte[] decodeDigest(String credential) {
         require(credential != null && credential.length() == 43);
         byte[] decoded;

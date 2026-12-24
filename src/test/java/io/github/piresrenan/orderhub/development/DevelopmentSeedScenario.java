@@ -25,7 +25,6 @@ import io.github.piresrenan.orderhub.catalog.application.service.CatalogPricingA
 import io.github.piresrenan.orderhub.catalog.domain.model.ProductVariantAttribute;
 import io.github.piresrenan.orderhub.customers.application.port.in.linking.CustomerAccountLinkingUseCase;
 import io.github.piresrenan.orderhub.customers.application.port.in.linking.CustomerLinkIssuance;
-import io.github.piresrenan.orderhub.customers.domain.model.CustomerProfile;
 import io.github.piresrenan.orderhub.inventory.application.port.in.InventoryMovementCommand;
 import io.github.piresrenan.orderhub.inventory.application.port.in.RecordInventoryMovementUseCase;
 import io.github.piresrenan.orderhub.inventory.application.service.InventoryAdministrationReadService;
@@ -156,11 +155,11 @@ final class DevelopmentSeedScenario {
         var customers = new ArrayList<Map<String, Object>>();
         for (var customer : DevelopmentSeedCatalog.CUSTOMERS) {
             var tenant = tenantIds.get(customer.tenant());
-            var profile = new CustomerProfile(tenant, DevelopmentSeedCatalog.id(customer.tenant(), "customer", customer.key()));
+            var customerId = DevelopmentSeedCatalog.id(customer.tenant(), "customer", customer.key());
             // No Customer creation application command exists in v1. This validated reference row is fixture-only.
-            jdbc.update("INSERT INTO customers.customer_profiles (tenant_id, customer_id) VALUES (?, ?)", profile.tenantId(), profile.customerId());
+            jdbc.update("INSERT INTO customers.customer_profiles (tenant_id, customer_id) VALUES (?, ?)", tenant, customerId);
             var staff = users.get(governance.get(customer.tenant()));
-            var proof = (CustomerLinkIssuance.Issued) boundaries.linking().issue(staff, tenant, profile.customerId(),
+            var proof = (CustomerLinkIssuance.Issued) boundaries.linking().issue(staff, tenant, customerId,
                     operation("customer-proof", customer.key()), operation("customer-correlation", customer.key()));
             if (customer.linkedPersona() != null) {
                 boundaries.linking().consume(users.get(customer.linkedPersona()), tenant, proof.credential());
@@ -170,7 +169,7 @@ final class DevelopmentSeedScenario {
             } else {
                 boundaries.linking().cancel(staff, tenant, proof.proofId(), operation("customer-cancel", customer.key()));
             }
-            customers.add(entry("key", customer.key(), "tenant", customer.tenant(), "customerId", profile.customerId(),
+            customers.add(entry("key", customer.key(), "tenant", customer.tenant(), "customerId", customerId,
                     "linkedPersona", customer.linkedPersona()));
         }
 

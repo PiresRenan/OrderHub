@@ -40,7 +40,7 @@ final class CatalogSlug {
                     "Catalog slug is required");
         }
 
-        if (isUnicodeBlank(value)) {
+        if (UnicodeText.isBlank(value)) {
             throw new IllegalArgumentException(
                     "Catalog slug must not be blank");
         }
@@ -60,15 +60,4 @@ final class CatalogSlug {
         return value;
     }
 
-    private static boolean isUnicodeBlank(String value) {
-
-        return value.codePoints()
-                .allMatch(CatalogSlug::isUnicodeWhitespace);
-    }
-
-    private static boolean isUnicodeWhitespace(int codePoint) {
-
-        return Character.isWhitespace(codePoint)
-                || Character.isSpaceChar(codePoint);
-    }
 }

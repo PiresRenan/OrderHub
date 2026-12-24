@@ -10,7 +10,6 @@ import org.springframework.test.context.TestPropertySource;
 
 import io.github.piresrenan.orderhub.support.PostgreSqlTestConfiguration;
 import io.github.piresrenan.orderhub.tenants.adapter.out.persistence.postgresql.PostgreSqlTenantRepository;
-import io.github.piresrenan.orderhub.tenants.application.port.in.CreateTenantUseCase;
 import io.github.piresrenan.orderhub.tenants.application.port.out.TenantIdGenerator;
 import io.github.piresrenan.orderhub.tenants.application.port.out.TenantRepository;
 
@@ -18,9 +17,6 @@ import io.github.piresrenan.orderhub.tenants.application.port.out.TenantReposito
 @Import(PostgreSqlTestConfiguration.class)
 @TestPropertySource(properties = {"orderhub.security.jwt.token-profile=GENERIC", "orderhub.security.jwt.algorithms=RS256"})
 class TenantsConfigurationTest {
-
-    @Autowired
-    private CreateTenantUseCase createTenantUseCase;
 
     @Autowired
     private TenantIdGenerator tenantIdGenerator;
@@ -33,13 +29,10 @@ class TenantsConfigurationTest {
         // Why: domain and persistence implementations may be correct independently
         // while runtime composition still fails because required beans are absent or
         // wired to the wrong implementation.
-        // Covers: Spring composition of the Tenant use case, identity generator and
-        // durable repository.
-        // Prevents: runtime startup succeeding without an executable Tenant creation
-        // use case or accidentally replacing the PostgreSQL adapter.
-
-        assertThat(createTenantUseCase)
-                .isNotNull();
+        // Covers: Spring composition of the Tenant identity generator and durable
+        // repository.
+        // Prevents: runtime startup succeeding without the identity generator or
+        // accidentally replacing the PostgreSQL adapter.
 
         assertThat(tenantIdGenerator)
                 .isNotNull();

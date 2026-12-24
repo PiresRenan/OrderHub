@@ -52,7 +52,7 @@ public record ProductVariantAttribute(
                     "Variant attribute value is required");
         }
 
-        if (isUnicodeBlank(value)) {
+        if (UnicodeText.isBlank(value)) {
             throw new IllegalArgumentException(
                     "Variant attribute value must not be blank");
         }
@@ -73,25 +73,11 @@ public record ProductVariantAttribute(
         }
     }
 
-    private static boolean isUnicodeBlank(
-            String value) {
-
-        return value.codePoints()
-                .allMatch(ProductVariantAttribute::isUnicodeWhitespace);
-    }
-
     private static boolean hasSurroundingUnicodeWhitespace(
             String value) {
 
-        return isUnicodeWhitespace(value.codePointAt(0))
-                || isUnicodeWhitespace(value.codePointBefore(value.length()));
-    }
-
-    private static boolean isUnicodeWhitespace(
-            int codePoint) {
-
-        return Character.isWhitespace(codePoint)
-                || Character.isSpaceChar(codePoint);
+        return UnicodeText.isWhitespace(value.codePointAt(0))
+                || UnicodeText.isWhitespace(value.codePointBefore(value.length()));
     }
 
     private static boolean containsIsoControlCharacter(

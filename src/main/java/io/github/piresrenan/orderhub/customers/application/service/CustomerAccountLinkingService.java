@@ -106,7 +106,10 @@ public final class CustomerAccountLinkingService implements CustomerAccountLinki
         }
     }
 
-    /** Accepts only canonical 256-bit proof encoding and discards decoded secret material after hashing. */
+    /**
+     * Accepts only canonical 256-bit proof encoding and discards decoded secret material after hashing.
+     * Repeated in three modules on purpose, so none depends on another for secret handling; SecretDecodingContractTest keeps the copies equal.
+     */
     private static byte[] decodeDigest(String value) {
         if (value == null || value.length() != 43) { throw new CustomerLinkUnavailableException(); }
         byte[] decoded;

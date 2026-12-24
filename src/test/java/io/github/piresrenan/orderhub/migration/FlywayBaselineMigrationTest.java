@@ -1,6 +1,7 @@
 package io.github.piresrenan.orderhub.migration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -39,6 +40,7 @@ class FlywayBaselineMigrationTest {
     private static final String HISTORY_LOCATION = "classpath:db/migration";
     private static final String BASELINE_LOCATION = "classpath:db/baseline";
     private static final String BASELINE_SCRIPT = "B44__orderhub_schema.sql";
+    private static final int BASELINE_VERSION = 44;
 
     @Container
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(
@@ -112,10 +114,13 @@ class FlywayBaselineMigrationTest {
     void snapshotEqualsTheEntireAcceptedSchemaAndCanonicalPermissionData() throws Exception {
         var historical = database("baseline_equivalence_history");
         var fresh = database("baseline_equivalence_fresh");
-        var historicalFlyway = Flyway.configure().dataSource(historical)
-                .locations(HISTORY_LOCATION).target("44").load();
-        assertThat(historicalFlyway.migrate().migrationsExecuted).isEqualTo(42);
-        assertThat(current(fresh).migrate().migrationsExecuted).isEqualTo(1);
+        // Both paths run to the newest migration that exists, so a new migration is compared without editing this test.
+        var historicalFlyway = latest(historical, HISTORY_LOCATION);
+        var freshFlyway = latest(fresh, HISTORY_LOCATION, BASELINE_LOCATION);
+        var total = historyVersions().size();
+        var afterBaseline = historyVersions().stream().filter(version -> version > BASELINE_VERSION).count();
+        assertThat(historicalFlyway.migrate().migrationsExecuted).isEqualTo(total);
+        assertThat(freshFlyway.migrate().migrationsExecuted).isEqualTo(1 + afterBaseline);
 
         // pg_dump includes schemas, tables, types, all constraint/index definitions,
         // functions, triggers, sequences, comments, defaults and collation declarations.
@@ -125,9 +130,25 @@ class FlywayBaselineMigrationTest {
         assertThat(columns(fresh)).isEqualTo(columns(historical));
         assertThat(constraints(fresh)).isEqualTo(constraints(historical));
         assertThat(permissions(fresh)).hasSize(24).isEqualTo(permissions(historical));
+        // The ceremony table holds its single system row, created by a migration and not by the application.
+        assertThat(new JdbcTemplate(fresh).queryForList("SELECT * FROM bootstrap.first_operator_ceremony"))
+                .hasSize(1).isEqualTo(new JdbcTemplate(historical).queryForList("SELECT * FROM bootstrap.first_operator_ceremony"));
         assertNoApplicationData(fresh);
         historicalFlyway.validate();
-        current(fresh).validate();
+        freshFlyway.validate();
+    }
+
+    @Test
+    void aMigrationPresentOnOnlyOnePathFailsTheEquivalence(@TempDir Path onlyHistory) throws Exception {
+        var historical = database("baseline_divergent_history");
+        var fresh = database("baseline_divergent_fresh");
+        Files.writeString(onlyHistory.resolve("V9999__synthetic_probe_on_one_path.sql"),
+                "CREATE TABLE public.oh037_one_path_probe (id INTEGER PRIMARY KEY);\n", StandardCharsets.UTF_8);
+        latest(historical, HISTORY_LOCATION, "filesystem:" + onlyHistory.toAbsolutePath()).migrate();
+        latest(fresh, HISTORY_LOCATION, BASELINE_LOCATION).migrate();
+
+        assertThatThrownBy(() -> assertSchemaEquivalent("baseline_divergent_history", "baseline_divergent_fresh"))
+                .isInstanceOf(AssertionError.class);
     }
 
     @Test
@@ -224,6 +245,20 @@ class FlywayBaselineMigrationTest {
         }
         assertThat(resources.getResource("db/migration/" + BASELINE_SCRIPT)).isNull();
         assertThat(resources.getResource("db/baseline/" + BASELINE_SCRIPT)).isNotNull();
+    }
+
+    private static Flyway latest(DriverManagerDataSource source, String... locations) {
+        return Flyway.configure().dataSource(source).locations(locations).load();
+    }
+
+    /** Versions of the migrations that exist in the history location, found by reading its files. */
+    private static List<Integer> historyVersions() throws Exception {
+        try (var files = Files.list(Path.of("src", "main", "resources", "db", "migration"))) {
+            return files.map(path -> path.getFileName().toString())
+                    .filter(name -> name.matches("V\\d+__.*\\.sql"))
+                    .map(name -> Integer.valueOf(name.substring(1, name.indexOf("__"))))
+                    .sorted().toList();
+        }
     }
 
     private static Flyway current(DriverManagerDataSource source) {
@@ -324,6 +359,7 @@ class FlywayBaselineMigrationTest {
                 WHERE schemaname NOT IN ('pg_catalog', 'information_schema')
                   AND NOT (schemaname = 'public' AND tablename = 'flyway_schema_history')
                   AND NOT (schemaname = 'access_control' AND tablename = 'permissions')
+                  AND NOT (schemaname = 'bootstrap' AND tablename = 'first_operator_ceremony')
                 """, String.class);
         for (var table : tables) {
             assertThat(jdbc.queryForObject("SELECT count(*) FROM " + table, Long.class)).as(table).isZero();

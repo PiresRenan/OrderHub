@@ -77,7 +77,10 @@ public final class StaffProvisioningConsumptionService implements ConsumeStaffPr
         }
     }
 
-    /** Rejects alternate encodings so one issued credential has one accepted representation. */
+    /**
+     * Rejects alternate encodings so one issued credential has one accepted representation.
+     * Repeated in three modules on purpose, so none depends on another for secret handling; SecretDecodingContractTest keeps the copies equal.
+     */
     private byte[] digest(String secret) {
         if (secret == null || secret.length() != 43) {
             throw new StaffProvisioningUnavailableException();

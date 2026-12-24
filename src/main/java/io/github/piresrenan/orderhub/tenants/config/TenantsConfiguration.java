@@ -13,7 +13,6 @@ import io.github.piresrenan.orderhub.tenants.adapter.out.persistence.postgresql.
 import io.github.piresrenan.orderhub.tenants.adapter.out.persistence.postgresql.PostgreSqlTenantLifecycleRepository;
 import io.github.piresrenan.orderhub.tenants.adapter.out.persistence.postgresql.PostgreSqlTenantRepository;
 import io.github.piresrenan.orderhub.tenants.adapter.out.transaction.spring.SpringTenantTransactionExecutor;
-import io.github.piresrenan.orderhub.tenants.application.port.in.CreateTenantUseCase;
 import io.github.piresrenan.orderhub.tenants.application.port.in.administration.PlatformTenantUseCase;
 import io.github.piresrenan.orderhub.tenants.application.port.in.administration.FindTenantAdministrativeMetadataUseCase;
 import io.github.piresrenan.orderhub.tenants.application.port.in.operational.FindActiveTenantSummariesUseCase;
@@ -23,7 +22,6 @@ import io.github.piresrenan.orderhub.tenants.application.port.out.TenantAdminist
 import io.github.piresrenan.orderhub.tenants.application.port.out.TenantLifecycleRepository;
 import io.github.piresrenan.orderhub.tenants.application.port.out.TenantRepository;
 import io.github.piresrenan.orderhub.tenants.application.port.out.TenantTransactionExecutor;
-import io.github.piresrenan.orderhub.tenants.application.service.CreateTenantService;
 import io.github.piresrenan.orderhub.tenants.application.service.FindActiveTenantSummariesService;
 import io.github.piresrenan.orderhub.tenants.application.service.FindTenantOperationalStateService;
 import io.github.piresrenan.orderhub.tenants.application.service.FindTenantAdministrativeMetadataService;
@@ -63,29 +61,6 @@ public class TenantsConfiguration {
     @Bean
     TenantIdGenerator tenantIdGenerator() {
         return UUID::randomUUID;
-    }
-
-    /**
-     * Composes the Tenant creation use case with its application-owned output
-     * ports.
-     *
-     * <p>
-     * Framework composition remains here so CreateTenantService stays independent
-     * of Spring annotations and infrastructure types.
-     * </p>
-     *
-     * @param tenantRepository configured Tenant persistence port
-     * @param tenantIdGenerator configured Tenant identity-generation port
-     * @return application input port ready to create Tenant aggregates
-     */
-    @Bean
-    CreateTenantUseCase createTenantUseCase(
-            TenantRepository tenantRepository,
-            TenantIdGenerator tenantIdGenerator) {
-
-        return new CreateTenantService(
-                tenantRepository,
-                tenantIdGenerator);
     }
 
     /**
