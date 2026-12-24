@@ -63,7 +63,9 @@ class SqlGuardsTest {
             new Exemption("PostgreSqlTenantMembershipScanRepository", "users.tenant_memberships", "and tenant_id > ?",
                     "Same discovery, paginated: tenant_id > ? is a cursor over the user's Tenants, not an isolation predicate."),
             new Exemption("PostgreSqlStaffProvisioningIntentRepository", "workforce.staff_provisioning_intents", "where secret_digest = ?",
-                    "A credential is redeemed by the digest of its secret; the Tenant is learned from the intent itself."));
+                    "A credential is redeemed by the digest of its secret; the Tenant is learned from the intent itself."),
+            new Exemption("PostgreSqlStaffProvisioningIntentRepository", "workforce.staff_provisioning_intents", "set staff_label = null where intent_id in",
+                    "Retention erases the label of long-expired invitations of every Tenant; it is a platform routine."));
 
     private static Set<String> tenantTables;
 

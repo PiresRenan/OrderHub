@@ -17,9 +17,18 @@ public record IssueStaffProvisioningIntentCommand(
         UUID positionId,
         String initialRoleCode,
         UUID operationId,
-        UUID correlationId) {
+        UUID correlationId,
+        String staffLabel) {
+
+    /** An invitation without a label. */
+    public IssueStaffProvisioningIntentCommand(UUID tenantId, UUID issuedByUserId, UUID departmentId, UUID positionId,
+            String initialRoleCode, UUID operationId, UUID correlationId) {
+        this(tenantId, issuedByUserId, departmentId, positionId, initialRoleCode, operationId, correlationId, null);
+    }
 
     public IssueStaffProvisioningIntentCommand {
+
+        StaffLabel.requireValid(staffLabel);
 
         requireIdentifier(
                 tenantId,
@@ -51,6 +60,12 @@ public record IssueStaffProvisioningIntentCommand(
         requireIdentifier(
                 correlationId,
                 "Correlation ID");
+    }
+
+    /** The label is personal data and never reaches a log through this text. */
+    @Override
+    public String toString() {
+        return "IssueStaffProvisioningIntentCommand[tenantId=" + tenantId + ", operationId=" + operationId + "]";
     }
 
     /** Rejects missing internal selectors before persistence or canonical fingerprint construction. */

@@ -43,4 +43,11 @@ public interface StaffProvisioningIntentRepository {
             UUID tenantId,
             UUID intentId,
             OffsetDateTime cancelledAt);
+
+    /**
+     * Erases the labels of at most {@code limit} intents of any Tenant that expired more than one hour ago.
+     *
+     * @return the number of intents changed
+     */
+    int eraseExpiredLabels(int limit);
 }

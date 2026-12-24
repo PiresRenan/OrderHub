@@ -57,4 +57,10 @@ public final class PostgreSqlTenantMembershipAdministrationFacts implements Tena
         } catch (DataAccessException | IllegalArgumentException exception) { throw new StaffAuthorizationUnavailableException(exception); }
     }
     private record Position(UUID id, String band) {}
+
+    @Override
+    public void eraseStaffLabel(UUID tenant, UUID subject) {
+        jdbc.update("UPDATE workforce.staff_profiles SET staff_label = NULL "
+                + "WHERE tenant_id = ? AND user_id = ? AND staff_label IS NOT NULL", tenant, subject);
+    }
 }

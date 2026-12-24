@@ -145,8 +145,9 @@ class DatabaseAccountsTest {
 
         assertThat(grantedTo(owner)).isEqualTo(MATRIX);
         assertThat(rowLockColumns(owner)).containsOnlyKeys(ROW_LOCK_ONLY.toArray(String[]::new));
-        rowLockColumns(owner).forEach((table, columns) -> assertThat(columns).as(table).hasSize(1));
-        assertThat(rowLockColumns(owner).values().stream().flatMap(List::stream).count()).isEqualTo(ROW_LOCK_ONLY.size());
+        // One key column per table; the Staff profile also has the label the application sets and erases.
+        rowLockColumns(owner).forEach((table, columns) -> assertThat(columns).as(table)
+                .hasSize(table.equals("workforce.staff_profiles") ? 2 : 1));
         assertThat(publicHoldsAnything(owner)).isEmpty();
         assertThat(executableFunctions(owner)).containsExactlyInAnyOrder(
                 "access_control.acquire_staff_provisioning_authority_lock(requested_user_id uuid, requested_tenant_id uuid)",
@@ -263,11 +264,12 @@ class DatabaseAccountsTest {
                 """, rows -> {
                     columns.computeIfAbsent(rows.getString("name"), key -> new ArrayList<>()).add(rows.getString("attname"));
                 });
-        // Each one must be a primary key column.
+        // Each one must be a primary key column, except the Staff label (ADR-0027).
         columns.forEach((table, names) -> assertThat(jdbc.queryForList("""
                 SELECT a.attname FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey)
                 WHERE i.indrelid = ?::regclass AND i.indisprimary
-                """, String.class, table)).as("primary key of %s", table).containsAll(names));
+                """, String.class, table)).as("primary key of %s", table).containsAll(names.stream()
+                        .filter(name -> !(table.equals("workforce.staff_profiles") && name.equals("staff_label"))).toList()));
         return columns;
     }
 

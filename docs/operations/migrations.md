@@ -3,7 +3,7 @@
 Flyway owns the PostgreSQL schema, including the Spring Modulith publication registry.
 Spring Boot 4.2.1 resolves Flyway **12.11.0**. PostgreSQL **18.6** is the pinned development
 and test engine. The accepted history contains **44 versioned scripts** up to V46, plus V47 (audit
-tables), V48 and V49 (SHA-384 digests) V50 to V52 (the administrative read model) V53 and V54 (Platform grant administration) and V55 (functional Staff roles); V19 and V20 are deliberately absent and must not be reused. Where this page says
+tables), V48 and V49 (SHA-384 digests) V50 to V52 (the administrative read model) V53 and V54 (Platform grant administration), V55 (functional Staff roles) and V56 and V57 (Staff label); V19 and V20 are deliberately absent and must not be reused. Where this page says
 "the application", it means the retained application: it never migrates, a Job does
 ([ADR-0025](../adr/ADR-0025-production-database-access-and-migration-execution.md)).
 
@@ -183,6 +183,13 @@ V55 adds data only (ADR-0026): the five functional roles and, in every Tenant th
 department and position `OPERATIONS_V1`. A Tenant that already has a role of its own with one of the five codes
 refuses the whole migration. A first-Staff ceremony issued by the previous application version after V55 does not
 create `OPERATIONS_V1`; issue it with this version.
+
+### Upgrade note: Staff label
+
+V56 adds a nullable `staff_label` to Staff invitations and profiles with its checks `NOT VALID`, and V57 validates
+them (ADR-0027). The application account also needs `UPDATE (staff_label)` on the profile, which `afterMigrate`
+grants. The previous application version keeps running; it writes no label, and a membership it terminates keeps
+the label in the profile. The hourly purge is on unless `orderhub.workforce.staff-label-purge.enabled=false`.
 
 ### Upgrade note: SHA-384 digests
 

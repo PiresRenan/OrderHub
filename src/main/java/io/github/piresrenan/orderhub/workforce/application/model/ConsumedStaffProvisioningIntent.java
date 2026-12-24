@@ -16,7 +16,20 @@ public record ConsumedStaffProvisioningIntent(
         UUID departmentId,
         UUID positionId,
         String initialRoleCode,
-        UUID correlationId) {
+        UUID correlationId,
+        String staffLabel) {
+
+    /** An invitation without a label. */
+    public ConsumedStaffProvisioningIntent(UUID intentId, UUID tenantId, UUID issuedByUserId, UUID departmentId,
+            UUID positionId, String initialRoleCode, UUID correlationId) {
+        this(intentId, tenantId, issuedByUserId, departmentId, positionId, initialRoleCode, correlationId, null);
+    }
+
+    /** The label is personal data and never reaches a log through this text. */
+    @Override
+    public String toString() {
+        return "ConsumedStaffProvisioningIntent[intentId=" + intentId + ", tenantId=" + tenantId + "]";
+    }
 
     public ConsumedStaffProvisioningIntent {
 

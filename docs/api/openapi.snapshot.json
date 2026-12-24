@@ -1716,6 +1716,9 @@
           "positionId": {
             "format": "uuid",
             "type": "string"
+          },
+          "staffLabel": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -1841,6 +1844,9 @@
           },
           "staffId": {
             "format": "uuid",
+            "type": "string"
+          },
+          "staffLabel": {
             "type": "string"
           },
           "staffSince": {
@@ -1976,6 +1982,15 @@
             "description": "Job position UUID in the selected Tenant and permitted workforce ceiling",
             "format": "uuid",
             "type": "string"
+          },
+          "staffLabel": {
+            "description": "Optional name by which the Tenant recognises the person (ADR-0027): NFC, 1 to 80 characters, letters, marks, ASCII digits (at most four) and space . , ' ’ ( ) -, without leading, trailing or doubled spaces",
+            "maxLength": 80,
+            "minLength": 1,
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -2000,7 +2015,7 @@
     "description": "Admitted v1 business surface; existing paths have no /v1 prefix. Stateless bearer authentication, owner-controlled authorization and PostgreSQL transactions. See the repository API and security guides for integration and retry contracts.",
     "title": "OrderHub API",
     "version": "1.0.0",
-    "x-contract-digest": "sha384:28e84d59ae0dacb0ebb21a71a2af133d370a6a41f70f23066086aca23b99b046dc6fea729c8a4f3d273f5ee0775f063c"
+    "x-contract-digest": "sha384:29aabd403ca44c555088606d97b0e674377abfb85967b9a2cce4e033615c6cef2c87795887b583513b8b4aca58a638af"
   },
   "openapi": "3.1.0",
   "paths": {

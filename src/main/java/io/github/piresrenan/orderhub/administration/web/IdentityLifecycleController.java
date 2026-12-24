@@ -83,7 +83,7 @@ public final class IdentityLifecycleController {
     ResponseEntity<StaffProvisioningIssuance> issueStaff(@Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUserPrincipal actor,
             @Parameter(description = "Tenant UUID selector; owner application policy establishes authority independently of this path", schema = @Schema(type = "string", format = "uuid")) @PathVariable UUID tenantId, @RequestBody StaffRequest request) {
         return staffResponse(staff.issue(new IssueStaffProvisioningIntentCommand(tenantId, actor.userId(), request.departmentId(),
-                request.positionId(), request.initialRoleCode(), request.operationId(), request.correlationId())));
+                request.positionId(), request.initialRoleCode(), request.operationId(), request.correlationId(), request.staffLabel())));
     }
     /** Uses an opaque Tenant intent selector, never a credential, for authorized cancellation. */
     @io.swagger.v3.oas.annotations.Operation(operationId = "identityCancelStaffProvisioning", summary = "Cancel a Staff provisioning intent",
@@ -190,9 +190,13 @@ public final class IdentityLifecycleController {
             @Schema(type = "string", format = "uuid", requiredMode = Schema.RequiredMode.REQUIRED, description = "Job position UUID in the selected Tenant and permitted workforce ceiling") UUID positionId,
             @Schema(description = "Optional existing Tenant Staff role code; role assignment and privileged delegation checks apply", pattern = "^(?:[A-Z][A-Z0-9_]{2,63})$", minLength = 3, maxLength = 64, requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true) String initialRoleCode,
             @Schema(type = "string", format = "uuid", requiredMode = Schema.RequiredMode.REQUIRED, description = "Client-generated durable issuance UUID; changed frozen intent conflicts") UUID operationId,
-            @Schema(type = "string", format = "uuid", requiredMode = Schema.RequiredMode.REQUIRED, description = "Client-generated correlation UUID for this issuance operation") UUID correlationId) {
+            @Schema(type = "string", format = "uuid", requiredMode = Schema.RequiredMode.REQUIRED, description = "Client-generated correlation UUID for this issuance operation") UUID correlationId,
+            @Schema(description = "Optional name by which the Tenant recognises the person (ADR-0027): NFC, 1 to 80 characters, letters, marks, ASCII digits (at most four) and space . , ' \u2019 ( ) -, without leading, trailing or doubled spaces", minLength = 1, maxLength = 80, requiredMode = Schema.RequiredMode.NOT_REQUIRED, nullable = true) String staffLabel) {
         /** Requires placement and retry selectors while leaving optional-role authorization to Workforce. */
         public StaffRequest { Objects.requireNonNull(departmentId); Objects.requireNonNull(positionId); Objects.requireNonNull(operationId); Objects.requireNonNull(correlationId); }
+        /** The label is personal data and never reaches a log through this text. */
+        @Override
+        public String toString() { return "StaffRequest[operationId=" + operationId + "]"; }
     }
     @Schema(name = "IdentityChangeResult")
     public record Changed(@Schema(description = "Whether the requested lifecycle mutation changed state", requiredMode = Schema.RequiredMode.REQUIRED) boolean changed) {}

@@ -69,6 +69,9 @@ public final class StaffProvisioningConsumptionService implements ConsumeStaffPr
                     throw new StaffProvisioningUnavailableException();
                 }
                 var staffId = staff.materialize(intent.tenantId(), userId, intent.departmentId(), intent.positionId());
+                if (intent.staffLabel() != null) {
+                    staff.label(intent.tenantId(), userId, intent.staffLabel());
+                }
                 completion.complete(intent, userId, staffId);
                 return staffId;
             });

@@ -564,6 +564,11 @@ class StaffProvisioningIssuanceServiceTest {
     private static final class DeterministicCreationRepository
             implements StaffProvisioningIntentRepository {
 
+        @Override
+        public int eraseExpiredLabels(int limit) {
+            throw new UnsupportedOperationException();
+        }
+
         private final List<NewStaffProvisioningIntent> attempts =
                 new ArrayList<>();
 

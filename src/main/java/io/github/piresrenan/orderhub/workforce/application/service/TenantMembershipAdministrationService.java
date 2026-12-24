@@ -43,7 +43,11 @@ public final class TenantMembershipAdministrationService implements ManageTenant
             facts.lockTenant(tenant);
             requireAuthority(actor, tenant, null);
             requireAuthority(actor, tenant, subject);
-            try { return transitions.transition(actor, tenant, subject, action, correlation); }
+            try {
+                var changed = transitions.transition(actor, tenant, subject, action, correlation);
+                if (action == TransitionTenantMembershipUseCase.Action.TERMINATE) { facts.eraseStaffLabel(tenant, subject); }
+                return changed;
+            }
             catch (TenantMembershipTransitionUnavailableException exception) { throw new TenantMembershipAdministrationUnavailableException(exception); }
         });
     }

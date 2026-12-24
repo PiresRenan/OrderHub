@@ -17,7 +17,14 @@ import io.github.piresrenan.orderhub.workforce.adapter.out.persistence.postgresq
 import io.github.piresrenan.orderhub.workforce.adapter.out.persistence.postgresql.PostgreSqlWorkforceAuthorityChangeAnalyticsSourceRepository;
 import io.github.piresrenan.orderhub.workforce.adapter.out.persistence.postgresql.PostgreSqlWorkforcePositionChangeRepository;
 import io.github.piresrenan.orderhub.workforce.adapter.out.transaction.spring.SpringWorkforceTransactionExecutor;
+import io.github.piresrenan.orderhub.workforce.adapter.in.scheduling.StaffLabelPurgeTrigger;
+import io.github.piresrenan.orderhub.workforce.application.port.in.PurgeExpiredStaffLabelsUseCase;
 import io.github.piresrenan.orderhub.workforce.application.port.in.IssueStaffProvisioningIntentUseCase;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.scheduling.annotation.EnableScheduling;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.github.piresrenan.orderhub.workforce.application.port.in.ManageStaffProvisioningUseCase;
 import io.github.piresrenan.orderhub.workforce.application.service.StaffProvisioningAdministrationService;
 import io.github.piresrenan.orderhub.workforce.application.port.in.ResolveWorkforceAuthorityChangeAnalyticsSourceUseCase;
@@ -55,8 +62,26 @@ import io.github.piresrenan.orderhub.users.application.port.in.IsTenantMembershi
 import io.github.piresrenan.orderhub.tenants.application.port.in.operational.FindTenantOperationalStateUseCase;
 
 @Configuration(proxyBeanMethods = false)
+@EnableScheduling
 @EnableConfigurationProperties(StaffProvisioningProperties.class)
 public class WorkforceConfiguration {
+
+    private static final int LABEL_PURGE_BATCH = 100;
+
+    /** One bounded batch of the label purge of ADR-0027. */
+    @Bean
+    PurgeExpiredStaffLabelsUseCase purgeExpiredStaffLabelsUseCase(StaffProvisioningIntentRepository intents) {
+        return () -> intents.eraseExpiredLabels(LABEL_PURGE_BATCH);
+    }
+
+    /** On unless switched off: the purge is a retention duty. The bootstrap command switches it off. */
+    @Bean
+    @ConditionalOnProperty(name = "orderhub.workforce.staff-label-purge.enabled", havingValue = "true",
+            matchIfMissing = true)
+    StaffLabelPurgeTrigger staffLabelPurgeTrigger(PurgeExpiredStaffLabelsUseCase purge,
+            ObjectProvider<MeterRegistry> meters) {
+        return new StaffLabelPurgeTrigger(purge, meters.getIfAvailable(SimpleMeterRegistry::new));
+    }
 
     /** Composes current Tenant authority with the narrow Users transition boundary in one transaction. */
     @Bean

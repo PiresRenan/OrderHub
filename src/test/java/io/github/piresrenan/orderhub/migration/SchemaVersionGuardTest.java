@@ -51,7 +51,7 @@ class SchemaVersionGuardTest {
 
         assertThatThrownBy(() -> SchemaVersionGuard.verify(app(database), LOCATIONS))
                 .isInstanceOf(SchemaVersionGuard.SchemaNotReadyException.class)
-                .hasMessageContaining("Missing migrations: 46, 47")
+                .hasMessageContaining("Missing migrations: 12 migrations, 46 to 57 (first 46, 47, 48).")
                 .hasMessageNotContaining("Failed migrations");
     }
 
@@ -63,12 +63,12 @@ class SchemaVersionGuardTest {
     }
 
     @Test
-    void aDatabaseMigratedVersionByVersionAndStoppedAtV46IsRefusedWithTheExactList() {
-        var database = database("46", "classpath:db/migration");
+    void aDatabaseMigratedVersionByVersionAndStoppedAtV47IsRefusedWithTheExactList() {
+        var database = database("47", "classpath:db/migration");
 
         assertThatThrownBy(() -> SchemaVersionGuard.verify(app(database), LOCATIONS))
                 .isInstanceOf(SchemaVersionGuard.SchemaNotReadyException.class)
-                .hasMessageContaining("Missing migrations: 47, 48, 49, 50, 51, 52, 53, 54, 55.")
+                .hasMessageContaining("Missing migrations: 48, 49, 50, 51, 52, 53, 54, 55, 56, 57.")
                 .hasMessageNotContaining("Failed migrations");
     }
 
@@ -81,7 +81,7 @@ class SchemaVersionGuardTest {
         // The owner reads the empty history; the baseline is a shortcut for the migrator, so the versions after it stay pending.
         assertThatThrownBy(() -> SchemaVersionGuard.verify(owner(name), LOCATIONS))
                 .isInstanceOf(SchemaVersionGuard.SchemaNotReadyException.class)
-                .hasMessageContaining("Missing migrations: 11 migrations, 45 to 55 (first 45, 46, 47).");
+                .hasMessageContaining("Missing migrations: 13 migrations, 45 to 57 (first 45, 46, 47).");
     }
 
     @Test
@@ -129,7 +129,7 @@ class SchemaVersionGuardTest {
         var database = database("45");
 
         assertThatThrownBy(() -> start(database, "--spring.flyway.enabled=false"))
-                .hasStackTraceContaining("Missing migrations: 46, 47");
+                .hasStackTraceContaining("Missing migrations: 12 migrations, 46 to 57 (first 46, 47, 48).");
     }
 
     @Test

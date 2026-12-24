@@ -39,6 +39,10 @@ public final class StaffProvisioningIssuanceService
     private static final String FINGERPRINT_DOMAIN =
             "orderhub:workforce:staff-provisioning-intent:v1";
 
+    /** Used only when there is a label, so every earlier operation keeps its fingerprint. */
+    private static final String LABELLED_FINGERPRINT_DOMAIN =
+            "orderhub:workforce:staff-provisioning-intent:v2";
+
     private final StaffProvisioningIntentRepository repository;
     private final Clock clock;
     private final Duration ttl;
@@ -118,7 +122,8 @@ public final class StaffProvisioningIssuanceService
                             command.operationId(),
                             requestFingerprint,
                             expiresAt,
-                            command.correlationId());
+                            command.correlationId(),
+                            command.staffLabel());
 
             var creation =
                     repository.create(
@@ -172,7 +177,7 @@ public final class StaffProvisioningIssuanceService
 
         updateLengthPrefixed(
                 digest,
-                FINGERPRINT_DOMAIN.getBytes(
+                (command.staffLabel() == null ? FINGERPRINT_DOMAIN : LABELLED_FINGERPRINT_DOMAIN).getBytes(
                         UTF_8));
 
         updateUuid(
@@ -194,6 +199,13 @@ public final class StaffProvisioningIssuanceService
         updateNullableUtf8(
                 digest,
                 command.initialRoleCode());
+
+        if (command.staffLabel() != null) {
+            updateLengthPrefixed(
+                    digest,
+                    command.staffLabel().getBytes(
+                            UTF_8));
+        }
 
         return digest.digest();
     }

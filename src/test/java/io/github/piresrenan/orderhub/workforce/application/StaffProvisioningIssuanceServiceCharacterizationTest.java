@@ -503,6 +503,11 @@ class StaffProvisioningIssuanceServiceCharacterizationTest {
     private static class AlwaysCreateRepository
             implements StaffProvisioningIntentRepository {
 
+        @Override
+        public int eraseExpiredLabels(int limit) {
+            throw new UnsupportedOperationException();
+        }
+
         protected final List<NewStaffProvisioningIntent> attempts =
                 new ArrayList<>();
 
@@ -587,6 +592,11 @@ class StaffProvisioningIssuanceServiceCharacterizationTest {
 
     private static final class ThrowingRepository
             implements StaffProvisioningIntentRepository {
+
+        @Override
+        public int eraseExpiredLabels(int limit) {
+            throw new UnsupportedOperationException();
+        }
 
         private final RuntimeException failure;
 

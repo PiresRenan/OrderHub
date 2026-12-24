@@ -78,9 +78,11 @@ public final class PostgreSqlStaffProvisioningIntentRepository
                                 operation_id,
                                 request_fingerprint,
                                 expires_at,
-                                correlation_id
+                                correlation_id,
+                                staff_label
                             )
                             VALUES (
+                                ?,
                                 ?,
                                 ?,
                                 ?,
@@ -114,7 +116,8 @@ public final class PostgreSqlStaffProvisioningIntentRepository
                             intent.operationId(),
                             intent.requestFingerprint(),
                             intent.expiresAt(),
-                            intent.correlationId());
+                            intent.correlationId(),
+                            intent.staffLabel());
 
             if (createdIntentIds.size() > 1) {
                 throw new StaffProvisioningIntentPersistenceException(
@@ -159,7 +162,7 @@ public final class PostgreSqlStaffProvisioningIntentRepository
                     jdbcTemplate.query(
                             """
                             UPDATE workforce.staff_provisioning_intents
-                            SET consumed_at = ?
+                            SET consumed_at = ?, staff_label = NULL
                             WHERE secret_digest = ?
                               AND consumed_at IS NULL
                               AND cancelled_at IS NULL
@@ -172,7 +175,8 @@ public final class PostgreSqlStaffProvisioningIntentRepository
                                 department_id,
                                 position_id,
                                 initial_role_code,
-                                correlation_id
+                                correlation_id,
+                                old.staff_label AS staff_label
                             """,
                             (resultSet, rowNumber) ->
                                     new ConsumedStaffProvisioningIntent(
@@ -195,7 +199,9 @@ public final class PostgreSqlStaffProvisioningIntentRepository
                                                     "initial_role_code"),
                                             resultSet.getObject(
                                                     "correlation_id",
-                                                    java.util.UUID.class)),
+                                                    java.util.UUID.class),
+                                            resultSet.getString(
+                                                    "staff_label")),
                             consumedAt,
                             secretDigest,
                             consumedAt,
@@ -245,7 +251,7 @@ public final class PostgreSqlStaffProvisioningIntentRepository
                     jdbcTemplate.update(
                             """
                             UPDATE workforce.staff_provisioning_intents
-                            SET cancelled_at = ?
+                            SET cancelled_at = ?, staff_label = NULL
                             WHERE tenant_id = ?
                               AND intent_id = ?
                               AND consumed_at IS NULL
@@ -264,6 +270,24 @@ public final class PostgreSqlStaffProvisioningIntentRepository
             throw new StaffProvisioningIntentPersistenceException(
                     "Failed to cancel Staff provisioning intent",
                     exception);
+        }
+    }
+
+    /** Erases one bounded batch of labels of long-expired intents; rows held by another transaction wait for the next. */
+    @Override
+    public int eraseExpiredLabels(int limit) {
+        try {
+            return jdbcTemplate.update("""
+                    UPDATE workforce.staff_provisioning_intents
+                    SET staff_label = NULL
+                    WHERE intent_id IN (
+                        SELECT intent_id FROM workforce.staff_provisioning_intents
+                        WHERE staff_label IS NOT NULL AND expires_at < now() - interval '1 hour'
+                        LIMIT ?
+                        FOR UPDATE SKIP LOCKED)
+                    """, limit);
+        } catch (DataAccessException exception) {
+            throw new StaffProvisioningIntentPersistenceException("Failed to erase expired Staff labels", exception);
         }
     }
 

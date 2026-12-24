@@ -89,7 +89,7 @@ class FirstOperatorBootstrapCommandTest {
         assertThat(jdbc.queryForList("SELECT permission_code FROM access_control.administrative_grants", String.class))
                 .containsExactlyInAnyOrder("PLATFORM_ORGANIZATIONS_VIEW", "PLATFORM_ORGANIZATIONS_MANAGE",
                         "PLATFORM_TENANTS_MANAGE", "PLATFORM_ORGANIZATION_GRANTS_MANAGE", "PLATFORM_GRANTS_MANAGE");
-        assertThat(history(jdbc)).containsExactly("44", "45", "46", "47", "48", "49", "50", "51", "52", "53", "54", "55");
+        assertThat(history(jdbc)).containsExactly("44", "45", "46", "47", "48", "49", "50", "51", "52", "53", "54", "55", "56", "57");
     }
 
     @Test
@@ -224,9 +224,9 @@ class FirstOperatorBootstrapCommandTest {
         var name = "command_case_" + DATABASES.incrementAndGet();
         new JdbcTemplate(new DriverManagerDataSource(POSTGRES.getJdbcUrl(), USERNAME, PASSWORD)).execute("CREATE DATABASE " + name);
         var flyway = Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(url(name), USERNAME, PASSWORD).locations("classpath:db/migration", "classpath:db/baseline");
-        // Pinned to the newest version this ceremony is qualified on (V55 adds the functional roles);
+        // Pinned to the newest version this ceremony is qualified on (V56 and V57 add the Staff label);
         // later forward migrations are qualified by their own tests.
-        flyway.target(target == null ? "55" : target);
+        flyway.target(target == null ? "57" : target);
         flyway.load().migrate();
         return name;
     }

@@ -126,6 +126,12 @@ BEGIN
         END IF;
     END LOOP;
 
+    -- The one column of a Staff profile the application rewrites: it sets and erases the label.
+    IF EXISTS (SELECT 1 FROM pg_attribute
+               WHERE attrelid = to_regclass('workforce.staff_profiles') AND attname = 'staff_label' AND NOT attisdropped) THEN
+        GRANT UPDATE (staff_label) ON TABLE workforce.staff_profiles TO orderhub_app;
+    END IF;
+
     -- Functions the application calls, directly or from a trigger. Every other
     -- function loses EXECUTE for PUBLIC above; trigger functions need none.
     IF to_regprocedure('access_control.acquire_staff_provisioning_authority_lock(uuid, uuid)') IS NOT NULL THEN
