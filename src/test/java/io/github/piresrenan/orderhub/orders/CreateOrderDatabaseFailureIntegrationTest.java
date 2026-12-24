@@ -14,6 +14,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.Optional;
 import java.util.UUID;
 
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,7 +49,8 @@ import io.github.piresrenan.orderhub.support.PostgreSqlTestConfiguration;
  * </p>
  */
 @SpringBootTest(properties = {
-        "spring.datasource.hikari.connection-timeout=1000"
+        "spring.datasource.hikari.connection-timeout=1000",
+        "logging.structured.format.console=ecs"
 })
 @AutoConfigureMockMvc
 @Import(PostgreSqlTestConfiguration.class)
@@ -55,6 +58,19 @@ import io.github.piresrenan.orderhub.support.PostgreSqlTestConfiguration;
 @ExtendWith(OutputCaptureExtension.class)
 @TestPropertySource(properties = {"orderhub.security.jwt.token-profile=GENERIC", "orderhub.security.jwt.algorithms=RS256"})
 class CreateOrderDatabaseFailureIntegrationTest {
+
+    /** Boot keeps the format of the first context of the JVM in this property. */
+    private static final String CONSOLE_FORMAT = "CONSOLE_LOG_STRUCTURED_FORMAT";
+
+    @BeforeAll
+    static void writeTheProductionLogFormat() {
+        System.setProperty(CONSOLE_FORMAT, "ecs");
+    }
+
+    @AfterAll
+    static void forgetTheLogFormat() {
+        System.clearProperty(CONSOLE_FORMAT);
+    }
 
     @Autowired
     private MockMvc mockMvc;
@@ -211,21 +227,18 @@ class CreateOrderDatabaseFailureIntegrationTest {
                                 outageLogStart,
                                 completeOutput.length()));
 
+        // The operator needs the event and the classes that failed; the messages, which may carry addresses and row
+        // values, are never written.
         assertThat(outageOutput)
+                .contains("transient_failure")
                 .doesNotContain(
                         authenticatedUserId.toString(),
                         tenantId.toString(),
                         customerId.toString(),
                         variantId.toString(),
-                        "CannotGetJdbcConnectionException",
-                        "DataAccessResourceFailureException",
-                        "SQLTransientConnectionException",
-                        "PSQLException",
-                        "SQLException",
-                        "ConnectException",
                         "Connection refused",
-                        "PgConnection",
-                        "jdbc:postgresql://",
-                        "\\tat ");
+                        "Failed to obtain JDBC Connection",
+                        "request timed out",
+                        "jdbc:postgresql://");
     }
 }
