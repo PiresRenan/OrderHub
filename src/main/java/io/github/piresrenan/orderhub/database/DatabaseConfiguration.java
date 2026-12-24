@@ -10,6 +10,7 @@ import org.springframework.context.EnvironmentAware;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
 import com.zaxxer.hikari.HikariDataSource;
 
@@ -46,6 +47,12 @@ class DatabaseConfiguration {
         pool.setConnectionTimeout(READINESS_WAIT_MILLIS);
         pool.setValidationTimeout(READINESS_WAIT_MILLIS);
         return pool;
+    }
+
+    @Bean
+    HandlerExceptionResolver transientFailureResolver() {
+        return new TransientFailureResolver(
+                request -> "POST".equals(request.getMethod()) && "/orders".equals(request.getRequestURI()));
     }
 
     @Bean
