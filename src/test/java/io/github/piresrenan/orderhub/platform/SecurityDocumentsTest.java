@@ -143,4 +143,25 @@ class SecurityDocumentsTest {
         assertThat(List.of(Files.readString(Path.of("docs/security/README.md"))))
                 .allSatisfy(readme -> assertThat(readme).contains("threat-model.md"));
     }
+
+    @Test
+    void theSecurityPolicyNamesThePrivateReportingChannelAndOnlyLinksFilesThatExist() throws IOException {
+        var policy = Path.of("SECURITY.md");
+        assertThat(policy).exists();
+        var content = Files.readString(policy);
+
+        assertThat(content)
+                .contains("private vulnerability reporting")
+                .contains("https://github.com/PiresRenan/OrderHub/security/advisories/new")
+                .contains("Do not open a public issue")
+                .containsPattern("aligned with CNSA 2\\.0")
+                .doesNotContainPattern("(?i)\\b(certified|approved)\\b");
+        var links = Pattern.compile("\\]\\(((?:docs)/[^)#]+)(?:#[^)]*)?\\)").matcher(content);
+        var linked = 0;
+        while (links.find()) {
+            linked++;
+            assertThat(Path.of(links.group(1))).as("SECURITY.md links %s", links.group(1)).exists();
+        }
+        assertThat(linked).isGreaterThanOrEqualTo(2);
+    }
 }
