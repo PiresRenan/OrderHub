@@ -1,15 +1,14 @@
 package io.github.piresrenan.orderhub.tenants.adapter.out.persistence.postgresql;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.piresrenan.orderhub.support.ConstraintViolations;
 import java.util.UUID;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.junit.jupiter.Container;
@@ -109,7 +108,7 @@ class TenantOperationalLifecyclePersistenceTest {
     @Test
     void databaseRequiresTenantOperationalStatus() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("tenants.status", () ->
                 jdbcTemplate.update(
                         """
                         INSERT INTO tenants.tenants (
@@ -119,15 +118,13 @@ class TenantOperationalLifecyclePersistenceTest {
                         VALUES (?, ?)
                         """,
                         UUID.randomUUID(),
-                        "Acme Commerce"))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        "Acme Commerce"));
     }
 
     @Test
     void databaseRejectsUnknownTenantOperationalStatus() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_tenants_status", () ->
                 jdbcTemplate.update(
                         """
                         INSERT INTO tenants.tenants (
@@ -139,8 +136,6 @@ class TenantOperationalLifecyclePersistenceTest {
                         """,
                         UUID.randomUUID(),
                         "Acme Commerce",
-                        "UNKNOWN"))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        "UNKNOWN"));
     }
 }

@@ -43,13 +43,15 @@ class CustomerAccountLinkingProductionTest {
         var issued = issue(f);
         var credential = issued.credential();
         var user = user();
+        assertThat(linkEvidence(f)).containsExactly("ISSUED:" + f.manager() + ":-:" + f.customer() + ":" + issued.proofId());
         var customer = api.consume(user, f.tenant(), credential);
         assertThat(customer).isEqualTo(f.customer());
         assertThat(jdbc.queryForObject("SELECT count(*) FROM customers.customer_account_bindings WHERE tenant_id = ? AND customer_id = ? AND user_id = ?",
                 Integer.class, f.tenant(), f.customer(), user)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM workforce.staff_profiles WHERE user_id = ?", Integer.class, user)).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM access_control.role_assignments WHERE user_id = ?", Integer.class, user)).isZero();
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM customers.account_link_events WHERE tenant_id = ?", Integer.class, f.tenant())).isEqualTo(2);
+        assertThat(linkEvidence(f)).containsExactly("ISSUED:" + f.manager() + ":-:" + f.customer() + ":" + issued.proofId(),
+                "CONSUMED:" + user + ":" + user + ":" + f.customer() + ":" + issued.proofId());
         assertThatThrownBy(() -> api.consume(user, f.tenant(), credential)).isInstanceOf(CustomerLinkUnavailableException.class);
         assertThat(issued.toString()).doesNotContain(credential);
     }
@@ -309,6 +311,14 @@ class CustomerAccountLinkingProductionTest {
         }, () -> api.consume(user, f.tenant(), issued.credential()))).isInstanceOf(CustomerLinkUnavailableException.class);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM customers.customer_account_bindings WHERE user_id = ?", Integer.class, user)).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM users.tenant_memberships WHERE user_id = ?", Integer.class, user)).isZero();
+    }
+
+    /** Evidence of the Tenant as {@code action:actor:subject:customer:proof}, oldest first. */
+    private java.util.List<String> linkEvidence(Fixture f) {
+        return jdbc.queryForList("""
+                SELECT action || ':' || actor_user_id || ':' || coalesce(subject_user_id::text, '-') || ':' || customer_id || ':' || proof_id
+                FROM customers.account_link_events WHERE tenant_id = ? ORDER BY occurred_at, event_id
+                """, String.class, f.tenant());
     }
 
     private CustomerLinkIssuance.Issued issue(Fixture f) {

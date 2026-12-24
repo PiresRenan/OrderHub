@@ -47,9 +47,12 @@ class StaffColdStartProductionIntegrationTest {
     void platformManagerBootstrapsOneViableStaffFromAnEmptyTenant() throws Exception {
         var fixture = fixture(true);
         var issued = issue(fixture);
+        assertThat(provisioningEvidence(issued.intentId())).containsExactly("COLD_START_ISSUED:" + fixture.actor() + ":-:-");
         var staffId = consumption.consume(issued.credential(), "https://synthetic-cold-start.test", UUID.randomUUID().toString());
         var userId = jdbc.queryForObject("SELECT user_id FROM workforce.staff_profiles WHERE staff_id = ? AND tenant_id = ?",
                 UUID.class, staffId, fixture.tenant());
+        assertThat(provisioningEvidence(issued.intentId())).containsExactly("COLD_START_ISSUED:" + fixture.actor() + ":-:-",
+                "CONSUMED:" + fixture.actor() + ":" + userId + ":" + staffId);
         assertThat(userId).isNotEqualTo(fixture.actor());
         assertThat(staffAuthority.authorize(userId, fixture.tenant(), PermissionCode.TENANT_MEMBERS_MANAGE)).isEqualTo(AuthorizationDecision.ALLOW);
         assertThat(staffAuthority.authorize(userId, fixture.tenant(), PermissionCode.TENANT_ROLES_ASSIGN)).isEqualTo(AuthorizationDecision.ALLOW);
@@ -88,7 +91,7 @@ class StaffColdStartProductionIntegrationTest {
                 var fixture = fixture(true);
                 var firstProof = issue(fixture);
                 var secondProof = issue(fixture);
-                var beforeUsers = jdbc.queryForObject("SELECT count(*) FROM users.users", Integer.class);
+                var beforeUsers = tenantUsers(fixture.tenant());
                 var ready = new java.util.concurrent.CountDownLatch(2);
                 var start = new java.util.concurrent.CountDownLatch(1);
                 java.util.function.Function<StaffProvisioningIssuance.Issued, java.util.concurrent.Callable<Boolean>> work = proof -> () -> {
@@ -106,7 +109,7 @@ class StaffColdStartProductionIntegrationTest {
                 assertThat((first.get(20, java.util.concurrent.TimeUnit.SECONDS) ? 1 : 0)
                         + (second.get(20, java.util.concurrent.TimeUnit.SECONDS) ? 1 : 0)).isEqualTo(1);
                 assertThat(jdbc.queryForObject("SELECT count(*) FROM workforce.staff_profiles WHERE tenant_id = ?", Integer.class, fixture.tenant())).isEqualTo(1);
-                assertThat(jdbc.queryForObject("SELECT count(*) FROM users.users", Integer.class)).isEqualTo(beforeUsers + 1);
+                assertThat(tenantUsers(fixture.tenant())).isEqualTo(beforeUsers + 1);
                 assertThat(jdbc.queryForObject("SELECT count(*) FROM workforce.provisioning_events WHERE tenant_id = ? AND action = 'CONSUMED'", Integer.class, fixture.tenant())).isEqualTo(1);
                 assertThat(jdbc.queryForObject("SELECT count(*) FROM access_control.staff_provisioning_role_events WHERE tenant_id = ?", Integer.class, fixture.tenant())).isEqualTo(1);
             }
@@ -120,12 +123,12 @@ class StaffColdStartProductionIntegrationTest {
     void revokedPlatformGrantCannotConsumeItsIssuedColdProof() throws Exception {
         var fixture = fixture(true);
         var issued = issue(fixture);
-        var beforeUsers = jdbc.queryForObject("SELECT count(*) FROM users.users", Integer.class);
+        var beforeUsers = tenantUsers(fixture.tenant());
         jdbc.update("DELETE FROM access_control.administrative_grants WHERE user_id = ?", fixture.actor());
         assertThatThrownBy(() -> consumption.consume(issued.credential(), "https://synthetic-cold-start.test", UUID.randomUUID().toString()))
                 .isInstanceOf(StaffProvisioningAuthorizationDeniedException.class);
         assertThat(jdbc.queryForObject("SELECT consumed_at IS NULL FROM workforce.staff_provisioning_intents WHERE intent_id = ?", Boolean.class, issued.intentId())).isTrue();
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM users.users", Integer.class)).isEqualTo(beforeUsers);
+        assertThat(tenantUsers(fixture.tenant())).isEqualTo(beforeUsers);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM workforce.staff_profiles WHERE tenant_id = ?", Integer.class, fixture.tenant())).isZero();
     }
 
@@ -134,13 +137,13 @@ class StaffColdStartProductionIntegrationTest {
         var fixture = fixture(true);
         var issued = issue(fixture);
         var correlation = jdbc.queryForObject("SELECT correlation_id FROM workforce.staff_provisioning_intents WHERE intent_id = ?", UUID.class, issued.intentId());
-        var beforeUsers = jdbc.queryForObject("SELECT count(*) FROM users.users", Integer.class);
+        var beforeUsers = tenantUsers(fixture.tenant());
         jdbc.execute("ALTER TABLE access_control.staff_provisioning_role_events ADD CONSTRAINT ck_synthetic_cold_audit_failure CHECK (correlation_id <> '" + correlation + "'::uuid)");
         try {
             assertThatThrownBy(() -> consumption.consume(issued.credential(), "https://synthetic-cold-start.test", UUID.randomUUID().toString()))
                     .isInstanceOf(AuthorizationPersistenceException.class);
             assertThat(jdbc.queryForObject("SELECT consumed_at IS NULL FROM workforce.staff_provisioning_intents WHERE intent_id = ?", Boolean.class, issued.intentId())).isTrue();
-            assertThat(jdbc.queryForObject("SELECT count(*) FROM users.users", Integer.class)).isEqualTo(beforeUsers);
+            assertThat(tenantUsers(fixture.tenant())).isEqualTo(beforeUsers);
             assertThat(jdbc.queryForObject("SELECT count(*) FROM workforce.staff_profiles WHERE tenant_id = ?", Integer.class, fixture.tenant())).isZero();
             assertThat(jdbc.queryForObject("SELECT count(*) FROM access_control.role_definitions WHERE tenant_id = ?", Integer.class, fixture.tenant())).isZero();
             assertThat(jdbc.queryForObject("SELECT count(*) FROM users.tenant_memberships WHERE tenant_id = ?", Integer.class, fixture.tenant())).isZero();
@@ -283,11 +286,11 @@ class StaffColdStartProductionIntegrationTest {
         var proof = issue(fixture);
         var position = jdbc.queryForObject("SELECT position_id FROM workforce.staff_provisioning_intents WHERE intent_id = ?", UUID.class, proof.intentId());
         jdbc.update("DELETE FROM workforce.job_position_permissions WHERE tenant_id = ? AND position_id = ? AND permission_code = 'INVENTORY_VIEW'", fixture.tenant(), position);
-        var beforeUsers = jdbc.queryForObject("SELECT count(*) FROM users.users", Integer.class);
+        var beforeUsers = tenantUsers(fixture.tenant());
         assertThatThrownBy(() -> consumption.consume(proof.credential(), "https://synthetic-cold-start.test", UUID.randomUUID().toString()))
                 .isInstanceOf(StaffProvisioningUnavailableException.class);
         assertThat(jdbc.queryForObject("SELECT consumed_at IS NULL FROM workforce.staff_provisioning_intents WHERE intent_id = ?", Boolean.class, proof.intentId())).isTrue();
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM users.users", Integer.class)).isEqualTo(beforeUsers);
+        assertThat(tenantUsers(fixture.tenant())).isEqualTo(beforeUsers);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM workforce.job_position_permissions WHERE tenant_id = ? AND position_id = ? AND permission_code = 'INVENTORY_VIEW'",
                 Integer.class, fixture.tenant(), position)).isZero();
     }
@@ -315,4 +318,19 @@ class StaffColdStartProductionIntegrationTest {
     }
 
     private record Fixture(UUID actor, UUID tenant) {}
+
+    /** Evidence of one intent as {@code action:actor:subject:staff}, oldest first. */
+    private java.util.List<String> provisioningEvidence(UUID intent) {
+        return jdbc.queryForList("""
+                SELECT action || ':' || actor_user_id || ':' || coalesce(subject_user_id::text, '-') || ':' || coalesce(staff_id::text, '-')
+                FROM workforce.provisioning_events WHERE intent_id = ? ORDER BY occurred_at, event_id
+                """, String.class, intent);
+    }
+
+    /** Counts the users that belong to the given Tenants, so a test never depends on rows of other tests. */
+    private int tenantUsers(UUID... tenants) {
+        var marks = String.join(", ", java.util.Collections.nCopies(tenants.length, "?"));
+        return jdbc.queryForObject("SELECT count(DISTINCT user_id) FROM users.tenant_memberships WHERE tenant_id IN (" + marks + ")",
+                Integer.class, (Object[]) tenants);
+    }
 }

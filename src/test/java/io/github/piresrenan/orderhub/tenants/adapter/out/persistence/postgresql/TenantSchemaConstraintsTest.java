@@ -1,15 +1,14 @@
 package io.github.piresrenan.orderhub.tenants.adapter.out.persistence.postgresql;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.piresrenan.orderhub.support.ConstraintViolations;
 import java.util.UUID;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.junit.jupiter.Container;
@@ -104,11 +103,10 @@ class TenantSchemaConstraintsTest {
         // Covers: relational non-null/primary-key identity invariant.
         // Prevents: identity-less Tenant rows entering durable state.
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("tenants.id", () ->
                 insertTenant(
                         null,
-                        "Acme Commerce"))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                        "Acme Commerce"));
     }
 
     @Test
@@ -121,11 +119,10 @@ class TenantSchemaConstraintsTest {
                 TENANT_ID,
                 "Acme Commerce");
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("pk_tenants", () ->
                 insertTenant(
                         TENANT_ID,
-                        "Another Tenant"))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                        "Another Tenant"));
     }
 
     @Test
@@ -134,11 +131,10 @@ class TenantSchemaConstraintsTest {
         // Covers: name NOT NULL.
         // Prevents: persistence paths bypassing the mandatory-name invariant.
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("tenants.name", () ->
                 insertTenant(
                         TENANT_ID,
-                        null))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                        null));
     }
 
     @Test
@@ -147,11 +143,10 @@ class TenantSchemaConstraintsTest {
         // Covers: minimum meaningful Tenant name constraint.
         // Prevents: direct SQL from storing state the domain cannot construct.
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_tenants_name_not_blank", () ->
                 insertTenant(
                         TENANT_ID,
-                        ""))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                        ""));
     }
 
     @Test
@@ -161,11 +156,10 @@ class TenantSchemaConstraintsTest {
         // Prevents: database state that becomes invalid once reconstructed by the
         // domain.
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_tenants_name_normalized", () ->
                 insertTenant(
                         TENANT_ID,
-                        "   "))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                        "   "));
     }
 
     @Test
@@ -176,11 +170,10 @@ class TenantSchemaConstraintsTest {
         // Prevents: repository reads failing because durable state contains values the
         // domain would have normalized during creation.
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_tenants_name_normalized", () ->
                 insertTenant(
                         TENANT_ID,
-                        "  Acme Commerce  "))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                        "  Acme Commerce  "));
     }
 
     @Test
@@ -213,11 +206,10 @@ class TenantSchemaConstraintsTest {
         // Covers: the 120-character upper relational boundary.
         // Prevents: durable values that Tenant.rehydrate(...) would reject.
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_tenants_name_length", () ->
                 insertTenant(
                         TENANT_ID,
-                        "a".repeat(121)))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                        "a".repeat(121)));
     }
 
     @Test

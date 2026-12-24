@@ -3,12 +3,12 @@ package io.github.piresrenan.orderhub.organizations.adapter.out.persistence.post
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.piresrenan.orderhub.support.ConstraintViolations;
 import java.util.UUID;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -172,11 +172,9 @@ class AdministrativeControlAuditTransactionIntegrationTest {
                     outcome, after_status, correlation_id)
                 VALUES (?, ?, ?, 'CREATE_TENANT', 'APPLIED', 'ACTIVE', ?)
                 """, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
-        assertThatThrownBy(() -> jdbc.update(
-                "UPDATE organizations.administrative_audit_events SET outcome = 'NO_CHANGE'"))
-                .isInstanceOf(DataAccessException.class);
-        assertThatThrownBy(() -> jdbc.update(
-                "DELETE FROM tenants.administrative_audit_events"))
-                .isInstanceOf(DataAccessException.class);
+        ConstraintViolations.assertViolates("ck_organization_administrative_audit_append_only", () -> jdbc.update(
+                "UPDATE organizations.administrative_audit_events SET outcome = 'NO_CHANGE'"));
+        ConstraintViolations.assertViolates("ck_tenant_administrative_audit_append_only", () -> jdbc.update(
+                "DELETE FROM tenants.administrative_audit_events"));
     }
 }

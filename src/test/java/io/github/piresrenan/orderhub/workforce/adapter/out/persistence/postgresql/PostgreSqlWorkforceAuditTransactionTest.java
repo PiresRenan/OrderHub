@@ -2,7 +2,7 @@ package io.github.piresrenan.orderhub.workforce.adapter.out.persistence.postgres
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.sql.SQLException;
+import io.github.piresrenan.orderhub.support.ConstraintViolations;
 import java.util.UUID;
 
 import javax.sql.DataSource;
@@ -11,7 +11,6 @@ import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.support.JdbcTransactionManager;
@@ -418,46 +417,9 @@ class PostgreSqlWorkforceAuditTransactionTest {
     private void assertAppendOnlyRejection(
             Runnable mutation) {
 
-        try {
-            mutation.run();
-
-            throw new AssertionError(
-                    "Expected append-only audit rejection");
-
-        } catch (DataAccessException exception) {
-
-            var sqlException =
-                    findSqlException(exception);
-
-            assertThat((Object) sqlException)
-                    .isNotNull();
-
-            assertThat(sqlException.getSQLState())
-                    .isEqualTo("23514");
-
-            assertThat(
-                    exception.getMostSpecificCause()
-                            .getMessage())
-                    .contains(
-                            "Workforce audit evidence is append-only");
-        }
-    }
-
-    private SQLException findSqlException(
-            Throwable throwable) {
-
-        var current = throwable;
-
-        while (current != null) {
-
-            if (current instanceof SQLException sqlException) {
-                return sqlException;
-            }
-
-            current = current.getCause();
-        }
-
-        return null;
+        ConstraintViolations.assertViolates(
+                "ck_workforce_audit_append_only",
+                mutation::run);
     }
 
     private static final class ExpectedRollback

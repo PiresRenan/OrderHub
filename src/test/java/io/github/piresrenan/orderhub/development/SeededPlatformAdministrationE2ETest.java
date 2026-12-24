@@ -56,8 +56,17 @@ class SeededPlatformAdministrationE2ETest {
         assertThat(status(e2e.call("GET", "/platform/organizations", "platform", null, null, 200), id)).isEqualTo("ACTIVE");
         e2e.call("PUT", "/platform/organizations/" + UUID.randomUUID() + "/suspension", "platform", null, null, 404);
         e2e.call("PUT", "/platform/organizations/" + id + "/suspension", "staff", null, null, 403);
-        assertThat(e2e.jdbc.queryForObject("SELECT count(*) FROM organizations.administrative_audit_events WHERE organization_id = ?",
-                Integer.class, UUID.fromString(id))).isGreaterThanOrEqualTo(3);
+        var platform = e2e.user("platform");
+        assertThat(e2e.jdbc.queryForList("""
+                SELECT action_type || ':' || actor_user_id || ':' || outcome || ':' || coalesce(before_organization_status, '-')
+                       || '->' || coalesce(after_organization_status, '-')
+                FROM organizations.administrative_audit_events WHERE organization_id = ? ORDER BY occurred_at, audit_event_id
+                """, String.class, UUID.fromString(id))).containsExactly(
+                "CREATE_ORGANIZATION:" + platform + ":APPLIED:-->ACTIVE",
+                "SUSPEND_ORGANIZATION:" + platform + ":APPLIED:ACTIVE->SUSPENDED",
+                "SUSPEND_ORGANIZATION:" + platform + ":NO_CHANGE:SUSPENDED->SUSPENDED",
+                "RECOVER_ORGANIZATION:" + platform + ":APPLIED:SUSPENDED->ACTIVE",
+                "RECOVER_ORGANIZATION:" + platform + ":NO_CHANGE:ACTIVE->ACTIVE");
     }
 
     @Test

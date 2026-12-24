@@ -1,8 +1,8 @@
 package io.github.piresrenan.orderhub.users.adapter.out.persistence.postgresql;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.piresrenan.orderhub.support.ConstraintViolations;
 import java.util.UUID;
 
 import org.flywaydb.core.Flyway;
@@ -10,7 +10,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
@@ -82,10 +81,9 @@ class UserSchemaConstraintsTest {
                 // Covers: NOT NULL / primary-key protection for users.users.id.
                 // Prevents: identity-less User rows entering durable state.
 
-                assertThatThrownBy(() -> jdbcTemplate.update(
+                ConstraintViolations.assertViolates("users.id", () -> jdbcTemplate.update(
                                 "INSERT INTO users.users (id) VALUES (?)",
-                                new Object[] { null }))
-                                .isInstanceOf(DataIntegrityViolationException.class);
+                                new Object[] { null }));
         }
 
         @Test
@@ -100,10 +98,9 @@ class UserSchemaConstraintsTest {
                                 "INSERT INTO users.users (id) VALUES (?)",
                                 userId);
 
-                assertThatThrownBy(() -> jdbcTemplate.update(
+                ConstraintViolations.assertViolates("pk_users", () -> jdbcTemplate.update(
                                 "INSERT INTO users.users (id) VALUES (?)",
-                                userId))
-                                .isInstanceOf(DataIntegrityViolationException.class);
+                                userId));
         }
 
         @Test
@@ -112,7 +109,7 @@ class UserSchemaConstraintsTest {
                 // Covers: NOT NULL protection for tenant_memberships.user_id.
                 // Prevents: structurally incomplete membership rows.
 
-                assertThatThrownBy(() -> jdbcTemplate.update(
+                ConstraintViolations.assertViolates("tenant_memberships.user_id", () -> jdbcTemplate.update(
                                 """
                                                 INSERT INTO users.tenant_memberships (
                                                     user_id,
@@ -123,8 +120,7 @@ class UserSchemaConstraintsTest {
                                                 """,
                                 null,
                                 UUID.randomUUID(),
-                                "ACTIVE"))
-                                .isInstanceOf(DataIntegrityViolationException.class);
+                                "ACTIVE"));
         }
 
         @Test
@@ -133,7 +129,7 @@ class UserSchemaConstraintsTest {
                 // Covers: NOT NULL protection for tenant_memberships.tenant_id.
                 // Prevents: structurally incomplete membership rows.
 
-                assertThatThrownBy(() -> jdbcTemplate.update(
+                ConstraintViolations.assertViolates("tenant_memberships.tenant_id", () -> jdbcTemplate.update(
                                 """
                                                 INSERT INTO users.tenant_memberships (
                                                     user_id,
@@ -144,8 +140,7 @@ class UserSchemaConstraintsTest {
                                                 """,
                                 UUID.randomUUID(),
                                 null,
-                                "ACTIVE"))
-                                .isInstanceOf(DataIntegrityViolationException.class);
+                                "ACTIVE"));
         }
 
         @Test
@@ -174,7 +169,7 @@ class UserSchemaConstraintsTest {
                                 tenantId,
                                 "ACTIVE");
 
-                assertThatThrownBy(() -> jdbcTemplate.update(
+                ConstraintViolations.assertViolates("uq_tenant_memberships_tenant_user", () -> jdbcTemplate.update(
                                 """
                                                 INSERT INTO users.tenant_memberships (
                                                     user_id,
@@ -185,8 +180,7 @@ class UserSchemaConstraintsTest {
                                                 """,
                                 userId,
                                 tenantId,
-                                "ACTIVE"))
-                                .isInstanceOf(DataIntegrityViolationException.class);
+                                "ACTIVE"));
         }
 
         @Test
@@ -331,7 +325,7 @@ class UserSchemaConstraintsTest {
                 var unknownUserId = UUID.randomUUID();
                 var tenantId = UUID.randomUUID();
 
-                assertThatThrownBy(() -> jdbcTemplate.update(
+                ConstraintViolations.assertViolates("fk_tenant_memberships_user", () -> jdbcTemplate.update(
                                 """
                                                 INSERT INTO users.tenant_memberships (
                                                     user_id,
@@ -342,8 +336,7 @@ class UserSchemaConstraintsTest {
                                                 """,
                                 unknownUserId,
                                 tenantId,
-                                "ACTIVE"))
-                                .isInstanceOf(DataIntegrityViolationException.class);
+                                "ACTIVE"));
         }
 
         @Test
@@ -361,7 +354,7 @@ class UserSchemaConstraintsTest {
 
                 persistUser(userId);
 
-                assertThatThrownBy(() -> jdbcTemplate.update(
+                ConstraintViolations.assertViolates("tenant_memberships.status", () -> jdbcTemplate.update(
                                 """
                                                 INSERT INTO users.tenant_memberships (
                                                     user_id,
@@ -370,8 +363,7 @@ class UserSchemaConstraintsTest {
                                                 VALUES (?, ?)
                                                 """,
                                 userId,
-                                tenantId))
-                                .isInstanceOf(DataIntegrityViolationException.class);
+                                tenantId));
         }
 
         @Test
@@ -384,7 +376,7 @@ class UserSchemaConstraintsTest {
 
                 persistUser(userId);
 
-                assertThatThrownBy(() -> jdbcTemplate.update("""
+                ConstraintViolations.assertViolates("external_identity_bindings.issuer", () -> jdbcTemplate.update("""
                                 INSERT INTO users.external_identity_bindings (
                                     issuer,
                                     subject,
@@ -394,8 +386,7 @@ class UserSchemaConstraintsTest {
                                 """,
                                 null,
                                 "synthetic-subject-001",
-                                userId))
-                                .isInstanceOf(DataIntegrityViolationException.class);
+                                userId));
         }
 
         @Test
@@ -408,7 +399,7 @@ class UserSchemaConstraintsTest {
 
                 persistUser(userId);
 
-                assertThatThrownBy(() -> jdbcTemplate.update("""
+                ConstraintViolations.assertViolates("external_identity_bindings.subject", () -> jdbcTemplate.update("""
                                 INSERT INTO users.external_identity_bindings (
                                     issuer,
                                     subject,
@@ -418,8 +409,7 @@ class UserSchemaConstraintsTest {
                                 """,
                                 "https://issuer.example.test",
                                 null,
-                                userId))
-                                .isInstanceOf(DataIntegrityViolationException.class);
+                                userId));
         }
 
         @Test
@@ -428,7 +418,7 @@ class UserSchemaConstraintsTest {
                 // Covers: database-level NOT NULL protection for user_id.
                 // Prevents: durable bindings with no internal identity target.
 
-                assertThatThrownBy(() -> jdbcTemplate.update("""
+                ConstraintViolations.assertViolates("external_identity_bindings.user_id", () -> jdbcTemplate.update("""
                                 INSERT INTO users.external_identity_bindings (
                                     issuer,
                                     subject,
@@ -438,8 +428,7 @@ class UserSchemaConstraintsTest {
                                 """,
                                 "https://issuer.example.test",
                                 "synthetic-subject-001",
-                                null))
-                                .isInstanceOf(DataIntegrityViolationException.class);
+                                null));
         }
 
         @Test
@@ -462,11 +451,10 @@ class UserSchemaConstraintsTest {
                                 subject,
                                 firstUserId);
 
-                assertThatThrownBy(() -> persistExternalIdentity(
+                ConstraintViolations.assertViolates("uq_external_identity_bindings_issuer_subject", () -> persistExternalIdentity(
                                 issuer,
                                 subject,
-                                secondUserId))
-                                .isInstanceOf(DataIntegrityViolationException.class);
+                                secondUserId));
         }
 
         @Test
@@ -477,11 +465,10 @@ class UserSchemaConstraintsTest {
                 // users.users.
                 // Prevents: authentication identities resolving to arbitrary or stale User IDs.
 
-                assertThatThrownBy(() -> persistExternalIdentity(
+                ConstraintViolations.assertViolates("fk_external_identity_bindings_user", () -> persistExternalIdentity(
                                 "https://issuer.example.test",
                                 "synthetic-subject-001",
-                                UUID.randomUUID()))
-                                .isInstanceOf(DataIntegrityViolationException.class);
+                                UUID.randomUUID()));
         }
 
         @Test
@@ -501,12 +488,11 @@ class UserSchemaConstraintsTest {
                                 "synthetic-subject-001",
                                 userId);
 
-                assertThatThrownBy(() -> jdbcTemplate.update("""
+                ConstraintViolations.assertViolates("fk_external_identity_bindings_user", () -> jdbcTemplate.update("""
                                 DELETE FROM users.users
                                 WHERE id = ?
                                 """,
-                                userId))
-                                .isInstanceOf(DataIntegrityViolationException.class);
+                                userId));
         }
 
         @Test
@@ -645,11 +631,10 @@ class UserSchemaConstraintsTest {
 
                 var oversizedIssuer = "i".repeat(1025);
 
-                assertThatThrownBy(() -> persistExternalIdentity(
+                ConstraintViolations.assertViolates("ck_external_identity_bindings_issuer_byte_length", () -> persistExternalIdentity(
                                 oversizedIssuer,
                                 "synthetic-subject-001",
-                                userId))
-                                .isInstanceOf(DataIntegrityViolationException.class);
+                                userId));
         }
 
         @Test
@@ -666,11 +651,10 @@ class UserSchemaConstraintsTest {
 
                 var oversizedSubject = "s".repeat(1025);
 
-                assertThatThrownBy(() -> persistExternalIdentity(
+                ConstraintViolations.assertViolates("ck_external_identity_bindings_subject_byte_length", () -> persistExternalIdentity(
                                 "https://issuer.example.test",
                                 oversizedSubject,
-                                userId))
-                                .isInstanceOf(DataIntegrityViolationException.class);
+                                userId));
         }
 
         @Test
@@ -688,11 +672,10 @@ class UserSchemaConstraintsTest {
                 // Java character count remains below 1024.
                 var oversizedMultibyteSubject = "é".repeat(513);
 
-                assertThatThrownBy(() -> persistExternalIdentity(
+                ConstraintViolations.assertViolates("ck_external_identity_bindings_subject_byte_length", () -> persistExternalIdentity(
                                 "https://issuer.example.test",
                                 oversizedMultibyteSubject,
-                                userId))
-                                .isInstanceOf(DataIntegrityViolationException.class);
+                                userId));
         }
 
         @Test

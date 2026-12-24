@@ -3,6 +3,7 @@ package io.github.piresrenan.orderhub.inventory.adapter.out.persistence.postgres
 import static org.assertj.core.api.Assertions.*;
 import static org.awaitility.Awaitility.await;
 
+import io.github.piresrenan.orderhub.support.ConstraintViolations;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
@@ -227,7 +228,7 @@ class PostgreSqlInventoryMovementAcceptanceTest {
         service.record(receipt(10));
         for (String mutation : java.util.List.of("UPDATE inventory.movements SET delta=99 WHERE tenant_id='" + tenant + "'",
                 "DELETE FROM inventory.movements WHERE tenant_id='" + tenant + "'", "TRUNCATE inventory.movements")) {
-            assertThatThrownBy(() -> jdbc.execute(mutation)).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+            ConstraintViolations.assertViolates("ck_inventory_administration_evidence_append_only", () -> jdbc.execute(mutation));
         }
         assertThat(count("movements")).isEqualTo(1);
     }

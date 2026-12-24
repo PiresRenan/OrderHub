@@ -1,15 +1,14 @@
 package io.github.piresrenan.orderhub.orders.adapter.out.persistence.postgresql;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.piresrenan.orderhub.support.ConstraintViolations;
 import java.util.UUID;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.junit.jupiter.Container;
@@ -135,9 +134,8 @@ class PostgreSqlSchemaConstraintsTest {
 
         insertOrder(TENANT_A, ORDER_ID, CUSTOMER_A, "CREATED");
 
-        assertThatThrownBy(() ->
-                insertOrder(TENANT_A, ORDER_ID, CUSTOMER_B, "CREATED"))
-                .isInstanceOf(DataIntegrityViolationException.class);
+        ConstraintViolations.assertViolates("pk_orders", () ->
+                insertOrder(TENANT_A, ORDER_ID, CUSTOMER_B, "CREATED"));
     }
 
     @Test
@@ -146,9 +144,8 @@ class PostgreSqlSchemaConstraintsTest {
         // Covers: ck_orders_status.
         // Prevents: unsupported states entering storage through SQL or future defects.
 
-        assertThatThrownBy(() ->
-                insertOrder(TENANT_A, ORDER_ID, CUSTOMER_A, "PAID"))
-                .isInstanceOf(DataIntegrityViolationException.class);
+        ConstraintViolations.assertViolates("ck_orders_status", () ->
+                insertOrder(TENANT_A, ORDER_ID, CUSTOMER_A, "PAID"));
     }
 
     @Test
@@ -160,9 +157,8 @@ class PostgreSqlSchemaConstraintsTest {
 
         insertOrder(TENANT_A, ORDER_ID, CUSTOMER_A, "CREATED");
 
-        assertThatThrownBy(() ->
-                insertItem(TENANT_A, ORDER_ID, 0, VARIANT_A, 0))
-                .isInstanceOf(DataIntegrityViolationException.class);
+        ConstraintViolations.assertViolates("ck_order_items_quantity", () ->
+                insertItem(TENANT_A, ORDER_ID, 0, VARIANT_A, 0));
     }
 
     @Test
@@ -173,9 +169,8 @@ class PostgreSqlSchemaConstraintsTest {
 
         insertOrder(TENANT_A, ORDER_ID, CUSTOMER_A, "CREATED");
 
-        assertThatThrownBy(() ->
-                insertItem(TENANT_A, ORDER_ID, 0, VARIANT_A, -1))
-                .isInstanceOf(DataIntegrityViolationException.class);
+        ConstraintViolations.assertViolates("ck_order_items_quantity", () ->
+                insertItem(TENANT_A, ORDER_ID, 0, VARIANT_A, -1));
     }
 
     @Test
@@ -186,9 +181,8 @@ class PostgreSqlSchemaConstraintsTest {
 
         insertOrder(TENANT_A, ORDER_ID, CUSTOMER_A, "CREATED");
 
-        assertThatThrownBy(() ->
-                insertItem(TENANT_A, ORDER_ID, -1, VARIANT_A, 1))
-                .isInstanceOf(DataIntegrityViolationException.class);
+        ConstraintViolations.assertViolates("ck_order_items_line_number", () ->
+                insertItem(TENANT_A, ORDER_ID, -1, VARIANT_A, 1));
     }
 
     @Test
@@ -197,9 +191,8 @@ class PostgreSqlSchemaConstraintsTest {
         // Covers: fk_order_items_order.
         // Prevents: orphan child rows surviving without an owning Order.
 
-        assertThatThrownBy(() ->
-                insertItem(TENANT_A, ORDER_ID, 0, VARIANT_A, 1))
-                .isInstanceOf(DataIntegrityViolationException.class);
+        ConstraintViolations.assertViolates("fk_order_items_order", () ->
+                insertItem(TENANT_A, ORDER_ID, 0, VARIANT_A, 1));
     }
 
     @Test
@@ -210,9 +203,8 @@ class PostgreSqlSchemaConstraintsTest {
 
         insertOrder(TENANT_A, ORDER_ID, CUSTOMER_A, "CREATED");
 
-        assertThatThrownBy(() ->
-                insertItem(TENANT_B, ORDER_ID, 0, VARIANT_A, 1))
-                .isInstanceOf(DataIntegrityViolationException.class);
+        ConstraintViolations.assertViolates("fk_order_items_order", () ->
+                insertItem(TENANT_B, ORDER_ID, 0, VARIANT_A, 1));
     }
 
     @Test
@@ -224,9 +216,8 @@ class PostgreSqlSchemaConstraintsTest {
         insertOrder(TENANT_A, ORDER_ID, CUSTOMER_A, "CREATED");
         insertItem(TENANT_A, ORDER_ID, 0, VARIANT_A, 1);
 
-        assertThatThrownBy(() ->
-                insertItem(TENANT_A, ORDER_ID, 0, VARIANT_B, 1))
-                .isInstanceOf(DataIntegrityViolationException.class);
+        ConstraintViolations.assertViolates("pk_order_items", () ->
+                insertItem(TENANT_A, ORDER_ID, 0, VARIANT_B, 1));
     }
 
     /**

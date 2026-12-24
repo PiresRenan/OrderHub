@@ -1,6 +1,7 @@
 package io.github.piresrenan.orderhub.catalog.adapter.out.persistence.postgresql;
 
 import static org.assertj.core.api.Assertions.*;
+import io.github.piresrenan.orderhub.support.ConstraintViolations;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -51,7 +52,6 @@ class BusinessAdministrationMigrationAcceptanceTest {
                 .containsEntry("on_hand",20L).containsEntry("committed",8L).containsEntry("backordered",3L).containsEntry("safety_stock",2L);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM catalog.administrative_audit_events",Integer.class)).isEqualTo(prior.equals("34")?1:0);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM inventory.movements",Integer.class)).isZero();
-        assertThatThrownBy(()->jdbc.execute("TRUNCATE catalog.administrative_audit_events"))
-                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        ConstraintViolations.assertViolates("ck_catalog_admin_append_only", ()->jdbc.execute("TRUNCATE catalog.administrative_audit_events"));
     }
 }

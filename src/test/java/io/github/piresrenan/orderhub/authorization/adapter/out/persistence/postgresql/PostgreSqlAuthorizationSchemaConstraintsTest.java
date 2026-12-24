@@ -1,8 +1,8 @@
 package io.github.piresrenan.orderhub.authorization.adapter.out.persistence.postgresql;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.piresrenan.orderhub.support.ConstraintViolations;
 import java.util.Arrays;
 import java.util.UUID;
 
@@ -10,7 +10,6 @@ import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.junit.jupiter.Container;
@@ -125,20 +124,18 @@ class PostgreSqlAuthorizationSchemaConstraintsTest {
                 tenantId,
                 roleId);
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("uq_authorization_role_assignment", () ->
                 insertAssignment(
                         UUID.randomUUID(),
                         userId,
                         tenantId,
-                        roleId))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        roleId));
     }
 
     @Test
     void tenantCustomRoleRequiresTenantOwnership() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_authorization_role_ownership", () ->
                 jdbcTemplate.update(
                         """
                         INSERT INTO access_control.role_definitions (
@@ -152,9 +149,7 @@ class PostgreSqlAuthorizationSchemaConstraintsTest {
                         VALUES (?, NULL, ?, 'STAFF', 'OPERATIONAL', 'TENANT_CUSTOM')
                         """,
                         UUID.randomUUID(),
-                        "CUSTOM_WAREHOUSE_OPERATOR"))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        "CUSTOM_WAREHOUSE_OPERATOR"));
     }
 
     @Test
@@ -166,7 +161,7 @@ class PostgreSqlAuthorizationSchemaConstraintsTest {
         insertSystemRole(
                 code);
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("pk_authorization_role_code_registry", () ->
                 jdbcTemplate.update(
                         """
                         INSERT INTO access_control.role_definitions (
@@ -181,9 +176,7 @@ class PostgreSqlAuthorizationSchemaConstraintsTest {
                         """,
                         UUID.randomUUID(),
                         UUID.randomUUID(),
-                        code))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        code));
     }
 
     @Test
@@ -265,14 +258,12 @@ class PostgreSqlAuthorizationSchemaConstraintsTest {
                 owningTenantId,
                 "CUSTOM_SCOPE_BOUND_ASSIGNMENT_ROLE");
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_authorization_role_assignment_scope", () ->
                 insertAssignment(
                         UUID.randomUUID(),
                         UUID.randomUUID(),
                         foreignTenantId,
-                        roleId))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        roleId));
     }
     @Test
     void databaseRejectsTenantCustomRoleOwnershipTransferAfterAssignment() {
@@ -308,7 +299,7 @@ class PostgreSqlAuthorizationSchemaConstraintsTest {
                 owningTenantId,
                 roleId);
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_authorization_role_definition_scope_immutable", () ->
                 jdbcTemplate.update(
                         """
                         UPDATE access_control.role_definitions
@@ -316,9 +307,7 @@ class PostgreSqlAuthorizationSchemaConstraintsTest {
                         WHERE role_id = ?
                         """,
                         foreignTenantId,
-                        roleId))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        roleId));
     }
     @Test
     void databaseRejectsStableRoleCodeRewrite() {
@@ -327,16 +316,14 @@ class PostgreSqlAuthorizationSchemaConstraintsTest {
                 insertSystemRole(
                         "IMMUTABLE_ROLE_CODE");
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_authorization_role_definition_code_immutable", () ->
                 jdbcTemplate.update(
                         """
                         UPDATE access_control.role_definitions
                         SET code = 'REWRITTEN_ROLE_CODE'
                         WHERE role_id = ?
                         """,
-                        roleId))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        roleId));
     }
 
     @Test
@@ -358,7 +345,7 @@ class PostgreSqlAuthorizationSchemaConstraintsTest {
                 )
                 """);
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_authorization_role_permission_persona", () ->
                 jdbcTemplate.update(
                         """
                         INSERT INTO access_control.role_permissions (
@@ -370,9 +357,7 @@ class PostgreSqlAuthorizationSchemaConstraintsTest {
                             'CUSTOMER_RESOURCE_VIEW_TEST'
                         )
                         """,
-                        roleId))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        roleId));
 
         jdbcTemplate.update(
                 """
@@ -399,15 +384,13 @@ class PostgreSqlAuthorizationSchemaConstraintsTest {
                 """,
                 roleId);
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_authorization_permission_persona_immutable", () ->
                 jdbcTemplate.update(
                         """
                         UPDATE access_control.permissions
                         SET persona = 'CUSTOMER'
                         WHERE code = 'STAFF_IMMUTABLE_PERSONA_TEST'
-                        """))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        """));
     }
     @Test
     void authorizationForeignKeysNeverTargetUsersOrTenantsSchemas() {

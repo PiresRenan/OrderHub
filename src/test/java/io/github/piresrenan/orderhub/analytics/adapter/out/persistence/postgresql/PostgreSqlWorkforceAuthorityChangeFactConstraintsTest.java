@@ -2,7 +2,7 @@ package io.github.piresrenan.orderhub.analytics.adapter.out.persistence.postgres
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.sql.SQLException;
+import io.github.piresrenan.orderhub.support.ConstraintViolations;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.UUID;
@@ -36,10 +36,6 @@ class PostgreSqlWorkforceAuthorityChangeFactConstraintsTest {
                     .withUsername("orderhub_test")
                     .withPassword("synthetic-test-password");
     }
-
-    private static final String CHECK_VIOLATION = "23514";
-
-    private static final String UNIQUE_VIOLATION = "23505";
 
     private static final String INSERT_FACT =
             """
@@ -112,59 +108,25 @@ class PostgreSqlWorkforceAuthorityChangeFactConstraintsTest {
                         OCCURRED_AT));
     }
 
-    private static String sqlStateOf(
-            Throwable failure) {
-
-        for (var cause = failure; cause != null; cause = cause.getCause()) {
-
-            if (cause instanceof SQLException sqlFailure) {
-                return sqlFailure.getSQLState();
-            }
-        }
-
-        return null;
-    }
-
     /**
-     * Proves one malformed value is refused by a PostgreSQL CHECK violation
-     * specifically, rather than by any exception at all.
-     *
-     * <p>
-     * Every attempt uses fresh Tenant, source-event and subject identifiers, so
-     * a primary-key collision can never masquerade as the intended rejection.
-     * The observed SQLSTATE is asserted exactly, which also excludes
-     * {@code 23505 unique_violation}.
-     * </p>
+     * Proves one malformed value is refused by the named CHECK constraint specifically, rather than by any
+     * exception at all. Every attempt uses fresh Tenant, source-event and subject identifiers, so a
+     * primary-key collision can never masquerade as the intended rejection.
      */
     private void assertRejectedByCheckViolation(
             String label,
+            String constraint,
             Runnable insert) {
 
-        var accepted = false;
-        String observedSqlState = null;
-
         try {
-            insert.run();
-            accepted = true;
+            ConstraintViolations.assertViolates(constraint, insert::run);
 
-        } catch (RuntimeException failure) {
-            observedSqlState =
-                    sqlStateOf(
-                            failure);
+        } catch (AssertionError failure) {
+
+            throw new AssertionError(
+                    label + ": " + failure.getMessage(),
+                    failure);
         }
-
-        assertThat(accepted)
-                .as("%s must be refused by PostgreSQL, not stored", label)
-                .isFalse();
-
-        assertThat(observedSqlState)
-                .as("%s must be refused by a CHECK violation (%s), never by"
-                        + " uniqueness (%s) or another failure",
-                        label,
-                        CHECK_VIOLATION,
-                        UNIQUE_VIOLATION)
-                .isEqualTo(
-                        CHECK_VIOLATION);
     }
 
     @Test
@@ -206,6 +168,7 @@ class PostgreSqlWorkforceAuthorityChangeFactConstraintsTest {
 
                 () -> assertRejectedByCheckViolation(
                         "An unbounded fact type",
+                        "ck_analytics_workforce_fact_type",
                         () -> insertFact(
                                 "UNBOUNDED_FACT",
                                 1,
@@ -215,6 +178,7 @@ class PostgreSqlWorkforceAuthorityChangeFactConstraintsTest {
 
                 () -> assertRejectedByCheckViolation(
                         "A zero schema version",
+                        "ck_analytics_workforce_schema_version",
                         () -> insertFact(
                                 "WORKFORCE_AUTHORITY_CHANGE",
                                 0,
@@ -224,6 +188,7 @@ class PostgreSqlWorkforceAuthorityChangeFactConstraintsTest {
 
                 () -> assertRejectedByCheckViolation(
                         "A negative schema version",
+                        "ck_analytics_workforce_schema_version",
                         () -> insertFact(
                                 "WORKFORCE_AUTHORITY_CHANGE",
                                 -1,
@@ -233,6 +198,7 @@ class PostgreSqlWorkforceAuthorityChangeFactConstraintsTest {
 
                 () -> assertRejectedByCheckViolation(
                         "An unbounded action",
+                        "ck_analytics_workforce_action",
                         () -> insertFact(
                                 "WORKFORCE_AUTHORITY_CHANGE",
                                 1,
@@ -242,6 +208,7 @@ class PostgreSqlWorkforceAuthorityChangeFactConstraintsTest {
 
                 () -> assertRejectedByCheckViolation(
                         "An unbounded outcome",
+                        "ck_analytics_workforce_outcome",
                         () -> insertFact(
                                 "WORKFORCE_AUTHORITY_CHANGE",
                                 1,
@@ -251,6 +218,7 @@ class PostgreSqlWorkforceAuthorityChangeFactConstraintsTest {
 
                 () -> assertRejectedByCheckViolation(
                         "A malformed reason code",
+                        "ck_analytics_workforce_reason_code",
                         () -> insertFact(
                                 "WORKFORCE_AUTHORITY_CHANGE",
                                 1,

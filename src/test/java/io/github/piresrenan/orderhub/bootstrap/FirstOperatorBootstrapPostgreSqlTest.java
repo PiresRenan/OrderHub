@@ -4,6 +4,7 @@ import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.piresrenan.orderhub.support.ConstraintViolations;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -20,7 +21,6 @@ import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.support.JdbcTransactionManager;
@@ -175,13 +175,14 @@ class FirstOperatorBootstrapPostgreSqlTest {
     @Test
     void r5CompletedStateRequiresAWellFormedFingerprint() {
         for (var malformed : new String[] {null, "", "A".repeat(64), "0".repeat(63), "0".repeat(65), "g".repeat(64), "A".repeat(96), "0".repeat(95), "0".repeat(97), "0".repeat(80), " " + "0".repeat(63)}) {
-            assertThatThrownBy(() -> jdbc.update("""
+            // A missing fingerprint is refused by the shape constraint; every malformed value by the fingerprint constraint.
+            var refusedBy = malformed == null ? "ck_bootstrap_first_operator_ceremony_shape" : "ck_bootstrap_first_operator_ceremony_fingerprint";
+            ConstraintViolations.assertViolates(refusedBy, () -> jdbc.update("""
                     UPDATE bootstrap.first_operator_ceremony
                     SET state = 'COMPLETED', operation_id = ?, operator_user_id = ?, request_fingerprint = ?, completed_at = now()
-                    """, UUID.randomUUID(), UUID.randomUUID(), malformed)).as(String.valueOf(malformed)).isInstanceOf(DataAccessException.class);
+                    """, UUID.randomUUID(), UUID.randomUUID(), malformed));
         }
-        assertThatThrownBy(() -> jdbc.update("UPDATE bootstrap.first_operator_ceremony SET request_fingerprint = ?", "0".repeat(64)))
-                .isInstanceOf(DataAccessException.class);
+        ConstraintViolations.assertViolates("ck_bootstrap_first_operator_ceremony_forward_only", () -> jdbc.update("UPDATE bootstrap.first_operator_ceremony SET request_fingerprint = ?", "0".repeat(64)));
         assertThat(state()).isEqualTo("OPEN");
         assertThat(jdbc.queryForObject("SELECT request_fingerprint FROM bootstrap.first_operator_ceremony", String.class)).isNull();
     }
@@ -434,7 +435,7 @@ class FirstOperatorBootstrapPostgreSqlTest {
                 """, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
         var before = snapshot();
 
-        assertThatThrownBy(() -> graph().bootstrap(request(UUID.randomUUID()))).isInstanceOf(DataAccessException.class);
+        ConstraintViolations.assertViolates("uq_bootstrap_first_operator_ceremony_events_success", () -> graph().bootstrap(request(UUID.randomUUID())));
 
         assertThat(snapshot()).isEqualTo(before);
         assertThat(state()).isEqualTo("OPEN");
@@ -446,7 +447,8 @@ class FirstOperatorBootstrapPostgreSqlTest {
         jdbc.execute("ALTER TABLE bootstrap.first_operator_ceremony DISABLE TRIGGER trg_bootstrap_first_operator_ceremony_forward_only");
         jdbc.update("DELETE FROM bootstrap.first_operator_ceremony");
 
-        assertThatThrownBy(() -> graph().bootstrap(request(UUID.randomUUID()))).isInstanceOf(DataAccessException.class);
+        assertThatThrownBy(() -> graph().bootstrap(request(UUID.randomUUID())))
+                .isInstanceOf(org.springframework.dao.EmptyResultDataAccessException.class);
 
         assertThat(count("users.users")).isZero();
         assertThat(count("users.external_identity_bindings")).isZero();
@@ -499,24 +501,20 @@ class FirstOperatorBootstrapPostgreSqlTest {
 
     @Test
     void schemaAllowsOnlyTheForwardTransitionAndAppendOnlySingleEvidence() {
-        assertThatThrownBy(() -> jdbc.update("INSERT INTO bootstrap.first_operator_ceremony (ceremony, state) VALUES ('RETAINED_FIRST_OPERATOR_BOOTSTRAP', 'OPEN')"))
-                .isInstanceOf(DataAccessException.class);
-        assertThatThrownBy(() -> jdbc.update("DELETE FROM bootstrap.first_operator_ceremony")).isInstanceOf(DataAccessException.class);
-        assertThatThrownBy(() -> jdbc.execute("TRUNCATE bootstrap.first_operator_ceremony CASCADE")).isInstanceOf(DataAccessException.class);
+        ConstraintViolations.assertViolates("ck_bootstrap_first_operator_ceremony_forward_only", () -> jdbc.update("INSERT INTO bootstrap.first_operator_ceremony (ceremony, state) VALUES ('RETAINED_FIRST_OPERATOR_BOOTSTRAP', 'OPEN')"));
+        ConstraintViolations.assertViolates("ck_bootstrap_first_operator_ceremony_forward_only", () -> jdbc.update("DELETE FROM bootstrap.first_operator_ceremony"));
+        ConstraintViolations.assertViolates("ck_bootstrap_first_operator_ceremony_forward_only", () -> jdbc.execute("TRUNCATE bootstrap.first_operator_ceremony CASCADE"));
         assertThat(graph().bootstrap(request(UUID.randomUUID()))).isEqualTo(FirstOperatorBootstrapOutcome.COMPLETED);
 
-        assertThatThrownBy(() -> jdbc.update("UPDATE bootstrap.first_operator_ceremony SET state = 'OPEN', operation_id = NULL, operator_user_id = NULL, completed_at = NULL"))
-                .isInstanceOf(DataAccessException.class);
-        assertThatThrownBy(() -> jdbc.update("UPDATE bootstrap.first_operator_ceremony SET operator_user_id = ?", UUID.randomUUID()))
-                .isInstanceOf(DataAccessException.class);
-        assertThatThrownBy(() -> jdbc.update("UPDATE bootstrap.first_operator_ceremony_events SET operator_user_id = ?", UUID.randomUUID()))
-                .isInstanceOf(DataAccessException.class);
-        assertThatThrownBy(() -> jdbc.update("DELETE FROM bootstrap.first_operator_ceremony_events")).isInstanceOf(DataAccessException.class);
-        assertThatThrownBy(() -> jdbc.execute("TRUNCATE bootstrap.first_operator_ceremony_events")).isInstanceOf(DataAccessException.class);
-        assertThatThrownBy(() -> jdbc.update("""
+        ConstraintViolations.assertViolates("ck_bootstrap_first_operator_ceremony_forward_only", () -> jdbc.update("UPDATE bootstrap.first_operator_ceremony SET state = 'OPEN', operation_id = NULL, operator_user_id = NULL, completed_at = NULL"));
+        ConstraintViolations.assertViolates("ck_bootstrap_first_operator_ceremony_forward_only", () -> jdbc.update("UPDATE bootstrap.first_operator_ceremony SET operator_user_id = ?", UUID.randomUUID()));
+        ConstraintViolations.assertViolates("ck_bootstrap_first_operator_ceremony_events_append_only", () -> jdbc.update("UPDATE bootstrap.first_operator_ceremony_events SET operator_user_id = ?", UUID.randomUUID()));
+        ConstraintViolations.assertViolates("ck_bootstrap_first_operator_ceremony_events_append_only", () -> jdbc.update("DELETE FROM bootstrap.first_operator_ceremony_events"));
+        ConstraintViolations.assertViolates("ck_bootstrap_first_operator_ceremony_events_append_only", () -> jdbc.execute("TRUNCATE bootstrap.first_operator_ceremony_events"));
+        ConstraintViolations.assertViolates("uq_bootstrap_first_operator_ceremony_events_success", () -> jdbc.update("""
                 INSERT INTO bootstrap.first_operator_ceremony_events (event_id, ceremony, operation_id, outcome, operator_user_id, granted_permission)
                 VALUES (?, 'RETAINED_FIRST_OPERATOR_BOOTSTRAP', ?, 'COMPLETED', ?, 'PLATFORM_TENANTS_MANAGE')
-                """, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID())).isInstanceOf(DataAccessException.class);
+                """, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()));
         assertThat(state()).isEqualTo("COMPLETED");
         assertThat(count("bootstrap.first_operator_ceremony_events")).isEqualTo(1);
     }

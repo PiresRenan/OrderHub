@@ -66,8 +66,12 @@ class StaffProvisioningProductionIntegrationTest {
     @Test
     void completeRuntimeCreatesExactlyOneAuthorizedAuditedStaff() {
         var fixture = fixture();
+        // The fixture stores the intent directly, so no issuance evidence exists before consumption.
+        assertThat(provisioningEvidence(fixture.issued().intentId())).isEmpty();
         var staffId = consume(fixture);
         var userId = resolver.resolve(identity(fixture)).orElseThrow().userId();
+        assertThat(provisioningEvidence(fixture.issued().intentId())).containsExactly(
+                "CONSUMED:" + fixture.actor() + ":" + userId + ":" + staffId);
         assertThat(jdbc.queryForObject("SELECT staff_id FROM workforce.staff_profiles WHERE user_id = ? AND tenant_id = ?",
                 UUID.class, userId, fixture.tenant())).isEqualTo(staffId);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM access_control.role_assignments WHERE user_id = ? AND tenant_id = ?",
@@ -82,13 +86,13 @@ class StaffProvisioningProductionIntegrationTest {
     @Test
     void finalWorkforceEvidenceFailureRollsBackRoleEvidenceAndEveryNewRelationship() {
         var fixture = fixture();
-        var beforeUsers = jdbc.queryForObject("SELECT count(*) FROM users.users", Integer.class);
+        var beforeUsers = tenantUsers(fixture.tenant());
         jdbc.execute("ALTER TABLE workforce.provisioning_events ADD CONSTRAINT ck_synthetic_provisioning_failure CHECK (correlation_id <> '"
                 + fixture.correlation() + "'::uuid)");
         try {
             assertThatThrownBy(() -> consume(fixture)).isInstanceOf(StaffProvisioningIntentPersistenceException.class);
             assertPendingWithoutTarget(fixture);
-            assertThat(jdbc.queryForObject("SELECT count(*) FROM users.users", Integer.class)).isEqualTo(beforeUsers);
+            assertThat(tenantUsers(fixture.tenant())).isEqualTo(beforeUsers);
             assertThat(jdbc.queryForObject("SELECT count(*) FROM access_control.staff_provisioning_role_events WHERE intent_id = ?",
                     Integer.class, fixture.issued().intentId())).isZero();
             assertThat(jdbc.queryForObject("SELECT count(*) FROM users.tenant_memberships WHERE tenant_id = ?",
@@ -181,7 +185,7 @@ class StaffProvisioningProductionIntegrationTest {
                 var secondOriginal = fixture();
                 var secondFixture = new Fixture(secondOriginal.tenant(), secondOriginal.actor(), secondOriginal.targetRole(),
                         secondOriginal.correlation(), firstFixture.subject(), secondOriginal.issued());
-                var beforeUsers = jdbc.queryForObject("SELECT count(*) FROM users.users", Integer.class);
+                var beforeUsers = tenantUsers(firstFixture.tenant(), secondFixture.tenant());
                 var ready = new CountDownLatch(2);
                 var start = new CountDownLatch(1);
                 java.util.concurrent.Callable<UUID> firstWork = () -> {
@@ -203,7 +207,7 @@ class StaffProvisioningProductionIntegrationTest {
                 var firstUser = jdbc.queryForObject("SELECT user_id FROM workforce.staff_profiles WHERE staff_id = ?", UUID.class, firstStaff);
                 var secondUser = jdbc.queryForObject("SELECT user_id FROM workforce.staff_profiles WHERE staff_id = ?", UUID.class, secondStaff);
                 assertThat(firstUser).isEqualTo(secondUser);
-                assertThat(jdbc.queryForObject("SELECT count(*) FROM users.users", Integer.class)).isEqualTo(beforeUsers + 1);
+                assertThat(tenantUsers(firstFixture.tenant(), secondFixture.tenant())).isEqualTo(beforeUsers + 1);
                 assertThat(jdbc.queryForObject("SELECT count(*) FROM users.external_identity_bindings WHERE issuer = ? AND subject = ?",
                         Integer.class, identity(firstFixture).issuer(), firstFixture.subject())).isEqualTo(1);
             }
@@ -348,8 +352,7 @@ class StaffProvisioningProductionIntegrationTest {
         var issued = (StaffProvisioningIssuance.Issued) administration.issue(command);
         var replay = administration.issue(command);
         assertThat(replay).isEqualTo(new StaffProvisioningIssuance.Replay(issued.intentId()));
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM workforce.provisioning_events WHERE intent_id = ? AND action = 'ISSUED'",
-                Integer.class, issued.intentId())).isEqualTo(1);
+        assertThat(provisioningEvidence(issued.intentId())).containsExactly("ISSUED:" + command.issuedByUserId() + ":-:-");
     }
 
     @Test
@@ -517,4 +520,18 @@ class StaffProvisioningProductionIntegrationTest {
     }
 
     private record Fixture(UUID tenant, UUID actor, UUID targetRole, UUID correlation, String subject, StaffProvisioningIssuance.Issued issued) {}
+    /** Evidence of one intent as {@code action:actor:subject:staff}, oldest first. */
+    private java.util.List<String> provisioningEvidence(UUID intent) {
+        return jdbc.queryForList("""
+                SELECT action || ':' || actor_user_id || ':' || coalesce(subject_user_id::text, '-') || ':' || coalesce(staff_id::text, '-')
+                FROM workforce.provisioning_events WHERE intent_id = ? ORDER BY occurred_at, event_id
+                """, String.class, intent);
+    }
+
+    /** Counts the users that belong to the given Tenants, so a test never depends on rows of other tests. */
+    private int tenantUsers(UUID... tenants) {
+        var marks = String.join(", ", java.util.Collections.nCopies(tenants.length, "?"));
+        return jdbc.queryForObject("SELECT count(DISTINCT user_id) FROM users.tenant_memberships WHERE tenant_id IN (" + marks + ")",
+                Integer.class, (Object[]) tenants);
+    }
 }

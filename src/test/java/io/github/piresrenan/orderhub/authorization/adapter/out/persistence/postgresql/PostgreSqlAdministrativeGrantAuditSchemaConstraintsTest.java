@@ -1,15 +1,14 @@
 package io.github.piresrenan.orderhub.authorization.adapter.out.persistence.postgresql;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.piresrenan.orderhub.support.ConstraintViolations;
 import java.util.UUID;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.junit.jupiter.Container;
@@ -83,16 +82,14 @@ class PostgreSqlAdministrativeGrantAuditSchemaConstraintsTest {
         var auditId =
                 insertValidPlatformGrantAudit();
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_authorization_administrative_grant_audit_append_only", () ->
                 jdbcTemplate.update(
                         """
                         UPDATE access_control.administrative_grant_audit_events
                         SET outcome = 'NO_CHANGE'
                         WHERE audit_event_id = ?
                         """,
-                        auditId))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        auditId));
     }
 
     @Test
@@ -101,21 +98,19 @@ class PostgreSqlAdministrativeGrantAuditSchemaConstraintsTest {
         var auditId =
                 insertValidPlatformGrantAudit();
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_authorization_administrative_grant_audit_append_only", () ->
                 jdbcTemplate.update(
                         """
                         DELETE FROM access_control.administrative_grant_audit_events
                         WHERE audit_event_id = ?
                         """,
-                        auditId))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        auditId));
     }
 
     @Test
     void platformScopeRejectsScopedIdentity() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_authorization_administrative_grant_audit_scope_shape", () ->
                 insertAudit(
                         "PLATFORM",
                         UUID.randomUUID(),
@@ -123,15 +118,13 @@ class PostgreSqlAdministrativeGrantAuditSchemaConstraintsTest {
                         "GRANT_PERMISSION",
                         "APPLIED",
                         false,
-                        true))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        true));
     }
 
     @Test
     void organizationScopeRequiresScopedIdentity() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_authorization_administrative_grant_audit_scope_shape", () ->
                 insertAudit(
                         "ORGANIZATION",
                         null,
@@ -139,15 +132,13 @@ class PostgreSqlAdministrativeGrantAuditSchemaConstraintsTest {
                         "GRANT_PERMISSION",
                         "APPLIED",
                         false,
-                        true))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        true));
     }
 
     @Test
     void permissionMustMatchAdministrativeScope() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_authorization_administrative_grant_audit_permission_scope", () ->
                 insertAudit(
                         "ORGANIZATION",
                         UUID.randomUUID(),
@@ -155,15 +146,13 @@ class PostgreSqlAdministrativeGrantAuditSchemaConstraintsTest {
                         "GRANT_PERMISSION",
                         "APPLIED",
                         false,
-                        true))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        true));
     }
 
     @Test
     void tenantBusinessPermissionIsRejectedFromAdministrativeAudit() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_authorization_administrative_grant_audit_permission", () ->
                 insertAudit(
                         "PLATFORM",
                         null,
@@ -171,15 +160,13 @@ class PostgreSqlAdministrativeGrantAuditSchemaConstraintsTest {
                         "GRANT_PERMISSION",
                         "APPLIED",
                         false,
-                        true))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        true));
     }
 
     @Test
     void unknownActionIsRejected() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_authorization_administrative_grant_audit_action", () ->
                 insertAudit(
                         "PLATFORM",
                         null,
@@ -187,15 +174,13 @@ class PostgreSqlAdministrativeGrantAuditSchemaConstraintsTest {
                         "UNKNOWN_ACTION",
                         "APPLIED",
                         false,
-                        true))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        true));
     }
 
     @Test
     void actionMustMatchAfterState() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_authorization_administrative_grant_audit_action_state", () ->
                 insertAudit(
                         "PLATFORM",
                         null,
@@ -203,15 +188,13 @@ class PostgreSqlAdministrativeGrantAuditSchemaConstraintsTest {
                         "GRANT_PERMISSION",
                         "APPLIED",
                         true,
-                        false))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        false));
     }
 
     @Test
     void outcomeMustDescribeWhetherStateChanged() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_authorization_administrative_grant_audit_outcome_state", () ->
                 insertAudit(
                         "PLATFORM",
                         null,
@@ -219,11 +202,9 @@ class PostgreSqlAdministrativeGrantAuditSchemaConstraintsTest {
                         "GRANT_PERMISSION",
                         "APPLIED",
                         true,
-                        true))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        true));
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_authorization_administrative_grant_audit_outcome_state", () ->
                 insertAudit(
                         "PLATFORM",
                         null,
@@ -231,9 +212,7 @@ class PostgreSqlAdministrativeGrantAuditSchemaConstraintsTest {
                         "GRANT_PERMISSION",
                         "NO_CHANGE",
                         false,
-                        true))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        true));
     }
 
     @Test

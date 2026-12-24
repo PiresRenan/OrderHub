@@ -2,6 +2,7 @@ package io.github.piresrenan.orderhub.authorization.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import io.github.piresrenan.orderhub.support.ConstraintViolations;
 import java.time.Duration;
 import java.util.UUID;
 import java.util.List;
@@ -13,7 +14,6 @@ import java.util.concurrent.TimeUnit;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -58,12 +58,9 @@ class StaffProvisioningAuthorizationPersistenceTest {
                     (event_id, actor_user_id, tenant_id, target_user_id, role_code, intent_id, correlation_id, changed)
                 VALUES (?, ?, ?, ?, 'SYNTHETIC', ?, ?, true)
                 """, event, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
-        assertThatThrownBy(() -> jdbc.update("UPDATE access_control.staff_provisioning_role_events SET changed = false WHERE event_id = ?", event))
-                .isInstanceOf(DataAccessException.class);
-        assertThatThrownBy(() -> jdbc.update("DELETE FROM access_control.staff_provisioning_role_events WHERE event_id = ?", event))
-                .isInstanceOf(DataAccessException.class);
-        assertThatThrownBy(() -> jdbc.execute("TRUNCATE access_control.staff_provisioning_role_events"))
-                .isInstanceOf(DataAccessException.class);
+        ConstraintViolations.assertViolates("ck_staff_provisioning_role_event_append_only", () -> jdbc.update("UPDATE access_control.staff_provisioning_role_events SET changed = false WHERE event_id = ?", event));
+        ConstraintViolations.assertViolates("ck_staff_provisioning_role_event_append_only", () -> jdbc.update("DELETE FROM access_control.staff_provisioning_role_events WHERE event_id = ?", event));
+        ConstraintViolations.assertViolates("ck_staff_provisioning_role_event_append_only", () -> jdbc.execute("TRUNCATE access_control.staff_provisioning_role_events"));
     }
 
     @Test

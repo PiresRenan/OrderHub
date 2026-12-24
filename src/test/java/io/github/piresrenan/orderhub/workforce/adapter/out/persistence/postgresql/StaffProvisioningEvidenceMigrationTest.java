@@ -1,13 +1,12 @@
 package io.github.piresrenan.orderhub.workforce.adapter.out.persistence.postgresql;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.piresrenan.orderhub.support.ConstraintViolations;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.junit.jupiter.Container;
@@ -51,22 +50,18 @@ class StaffProvisioningEvidenceMigrationTest {
     void cannotRewriteOrEraseProvisioningEvidence() {
         var intent = UUID.randomUUID();
         append(intent, "ISSUED", null, null);
-        assertThatThrownBy(() -> jdbc.update("UPDATE workforce.provisioning_events SET action = 'CANCELLED' WHERE intent_id = ?", intent))
-                .isInstanceOf(DataAccessException.class);
-        assertThatThrownBy(() -> jdbc.update("DELETE FROM workforce.provisioning_events WHERE intent_id = ?", intent))
-                .isInstanceOf(DataAccessException.class);
-        assertThatThrownBy(() -> jdbc.execute("TRUNCATE workforce.provisioning_events"))
-                .isInstanceOf(DataAccessException.class);
+        ConstraintViolations.assertViolates("ck_provisioning_event_append_only", () -> jdbc.update("UPDATE workforce.provisioning_events SET action = 'CANCELLED' WHERE intent_id = ?", intent));
+        ConstraintViolations.assertViolates("ck_provisioning_event_append_only", () -> jdbc.update("DELETE FROM workforce.provisioning_events WHERE intent_id = ?", intent));
+        ConstraintViolations.assertViolates("ck_provisioning_event_append_only", () -> jdbc.execute("TRUNCATE workforce.provisioning_events"));
     }
 
     @Test
     void rejectsFalseConsumptionAndConflictingIssuanceModes() {
         var intent = UUID.randomUUID();
         append(intent, "ISSUED", null, null);
-        assertThatThrownBy(() -> append(intent, "COLD_START_ISSUED", null, null)).isInstanceOf(DataAccessException.class);
-        assertThatThrownBy(() -> append(UUID.randomUUID(), "CONSUMED", null, null)).isInstanceOf(DataAccessException.class);
-        assertThatThrownBy(() -> append(UUID.randomUUID(), "ISSUED", UUID.randomUUID(), UUID.randomUUID()))
-                .isInstanceOf(DataAccessException.class);
+        ConstraintViolations.assertViolates("uq_provisioning_event_issuance", () -> append(intent, "COLD_START_ISSUED", null, null));
+        ConstraintViolations.assertViolates("ck_provisioning_event_result", () -> append(UUID.randomUUID(), "CONSUMED", null, null));
+        ConstraintViolations.assertViolates("ck_provisioning_event_result", () -> append(UUID.randomUUID(), "ISSUED", UUID.randomUUID(), UUID.randomUUID()));
     }
 
     private void append(UUID intent, String action, UUID user, UUID staff) {

@@ -185,8 +185,13 @@ class ReleaseQualificationJourneyTest {
             call(app, "DELETE", "/platform/tenants/" + tenant + "/suspension", platform, null, null, 204);
             call(app, "GET", orderPath, customer, tenant, null, 200);
             assertThat(read(createOrder(app, customer, tenant, orderBody, idempotencyKey), 201)).isEqualTo(first);
-            assertThat(jdbc.queryForList("SELECT action_type FROM tenants.administrative_audit_events WHERE tenant_id = ? ORDER BY occurred_at, audit_event_id",
-                    String.class, tenantId)).containsExactly("CREATE_TENANT", "SUSPEND_TENANT", "RECOVER_TENANT");
+            var platformUser = identities.resolve(new ResolveExternalIdentityQuery(issuer, DevelopmentIssuer.subject("platform")))
+                    .orElseThrow().userId();
+            assertThat(jdbc.queryForList("""
+                    SELECT action_type || ':' || actor_user_id || ':' || outcome FROM tenants.administrative_audit_events
+                    WHERE tenant_id = ? ORDER BY occurred_at, audit_event_id
+                    """, String.class, tenantId)).containsExactly("CREATE_TENANT:" + platformUser + ":APPLIED",
+                    "SUSPEND_TENANT:" + platformUser + ":APPLIED", "RECOVER_TENANT:" + platformUser + ":APPLIED");
             assertThat(count(jdbc, "SELECT count(*) FROM catalog.administrative_audit_events WHERE tenant_id = ?", tenantId)).isGreaterThanOrEqualTo(7);
             assertThat(count(jdbc, "SELECT count(*) FROM inventory.policy_changes WHERE tenant_id = ?", tenantId)).isEqualTo(2);
             assertThat(count(jdbc, "SELECT count(*) FROM orders.orders WHERE tenant_id = ?", tenantId)).isEqualTo(1);
