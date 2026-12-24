@@ -6,6 +6,11 @@ The project follows Semantic Versioning.
 
 ## [Unreleased]
 
+### Database failures keep their cause (#72)
+
+- A transient database failure keeps its cause through every translation, so it is answered with a retryable `503` at
+  any step of a request, never with `500` or a denial. A test guards the `catch` blocks.
+
 ### Administrative read model and retry-safe creation (#62)
 
 - Thirteen additive operations for the administration console: list, read and create Tenants and Organizations,

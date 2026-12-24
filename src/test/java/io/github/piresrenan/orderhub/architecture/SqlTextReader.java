@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.regex.Pattern;
 import javax.tools.ToolProvider;
 
@@ -62,11 +63,14 @@ final class SqlTextReader {
      * @throws IOException when a source cannot be read
      */
     static List<SqlText> read(Path sourceRoot) throws IOException {
-        List<Path> files;
+        return readFiles(sources(sourceRoot));
+    }
+
+    /** The Java sources under a root, in path order. */
+    static List<Path> sources(Path sourceRoot) throws IOException {
         try (var walk = Files.walk(sourceRoot)) {
-            files = walk.filter(path -> path.toString().endsWith(".java")).sorted().toList();
+            return walk.filter(path -> path.toString().endsWith(".java")).sorted().toList();
         }
-        return readFiles(files);
     }
 
     /**
@@ -77,17 +81,28 @@ final class SqlTextReader {
      * @throws IOException when a source cannot be parsed
      */
     static List<SqlText> readFiles(List<Path> files) throws IOException {
-        var compiler = ToolProvider.getSystemJavaCompiler();
         var found = new ArrayList<SqlText>();
+        parse(files, (unit, trees) -> scan(unit, trees, found));
+        return found;
+    }
+
+    /**
+     * Parses sources without compiling them and hands each one to the reader of the caller.
+     *
+     * @param files  Java source files
+     * @param reader receives every parsed source
+     * @throws IOException when a source cannot be parsed
+     */
+    static void parse(List<Path> files, BiConsumer<CompilationUnitTree, Trees> reader) throws IOException {
+        var compiler = ToolProvider.getSystemJavaCompiler();
         try (var manager = compiler.getStandardFileManager(null, null, StandardCharsets.UTF_8)) {
             var task = (JavacTask) compiler.getTask(null, manager, null, List.of("-proc:none"), null,
                     manager.getJavaFileObjectsFromPaths(files));
             var trees = Trees.instance(task);
             for (var unit : task.parse()) {
-                scan(unit, trees, found);
+                reader.accept(unit, trees);
             }
         }
-        return found;
     }
 
     private static void scan(CompilationUnitTree unit, Trees trees, List<SqlText> found) {
