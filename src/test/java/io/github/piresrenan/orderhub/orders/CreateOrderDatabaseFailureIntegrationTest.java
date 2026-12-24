@@ -38,6 +38,7 @@ import io.github.piresrenan.orderhub.security.application.model.TrustedTenantCon
 import io.github.piresrenan.orderhub.security.application.port.in.ResolveTrustedTenantContextQuery;
 import io.github.piresrenan.orderhub.security.application.port.in.ResolveTrustedTenantContextUseCase;
 import io.github.piresrenan.orderhub.support.PostgreSqlTestConfiguration;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Verifies the external HTTP contract when durable order persistence becomes
@@ -60,6 +61,7 @@ import io.github.piresrenan.orderhub.support.PostgreSqlTestConfiguration;
 @TestPropertySource(properties = {"orderhub.security.jwt.token-profile=GENERIC", "orderhub.security.jwt.algorithms=RS256"})
 class CreateOrderDatabaseFailureIntegrationTest {
 
+    private static final ObjectMapper JSON = new ObjectMapper();
     /** Boot keeps the format of the first context of the JVM in this property. */
     private static final String CONSOLE_FORMAT = "CONSOLE_LOG_STRUCTURED_FORMAT";
 
@@ -248,5 +250,11 @@ class CreateOrderDatabaseFailureIntegrationTest {
                         "Failed to obtain JDBC Connection",
                         "request timed out",
                         "jdbc:postgresql://");
+        assertThat(outageOutput.lines().filter(line -> line.contains("transient_failure")).map(JSON::readTree))
+                .isNotEmpty()
+                .allSatisfy(line -> {
+                    assertThat(line.at("/error/type").asString()).endsWith("Exception");
+                    assertThat(line.at("/error/message").isMissingNode()).as("no exception message").isTrue();
+                });
     }
 }
