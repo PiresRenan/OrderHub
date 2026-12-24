@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Test;
 
 class InventoryPositionTest {
 
+    private static final long LIMIT = 9_007_199_254_740_991L;
+
     private static final UUID TENANT_ID =
             UUID.fromString(
                     "11111111-1111-1111-1111-111111111111");
@@ -504,7 +506,7 @@ class InventoryPositionTest {
                         VARIANT_ID,
                         0,
                         0,
-                        Long.MAX_VALUE,
+                        LIMIT,
                         0);
 
         assertThatThrownBy(() ->
@@ -548,5 +550,75 @@ class InventoryPositionTest {
 
         assertThat(original.safetyStock())
                 .isEqualTo(1);
+    }
+
+    @Test
+    void acceptsEveryQuantityAtTheLargestExactJsonInteger() {
+
+        var limit = LIMIT;
+
+        var position =
+                InventoryPosition.create(
+                        TENANT_ID,
+                        VARIANT_ID,
+                        limit,
+                        limit,
+                        limit,
+                        limit);
+
+        assertThat(limit).isEqualTo(9_007_199_254_740_991L);
+        assertThat(position.onHand()).isEqualTo(limit);
+        assertThat(position.committed()).isEqualTo(limit);
+        assertThat(position.backordered()).isEqualTo(limit);
+        assertThat(position.safetyStock()).isEqualTo(limit);
+    }
+
+    @Test
+    void rejectsEachQuantityAboveTheLargestExactJsonInteger() {
+
+        var over = LIMIT + 1;
+
+        assertThatThrownBy(() ->
+                InventoryPosition.create(TENANT_ID, VARIANT_ID, over, 0, 0, 0))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Inventory on-hand quantity must not exceed the largest exact JSON integer");
+
+        assertThatThrownBy(() ->
+                InventoryPosition.create(TENANT_ID, VARIANT_ID, over, over, 0, 0))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        assertThatThrownBy(() ->
+                InventoryPosition.create(TENANT_ID, VARIANT_ID, 0, 0, over, 0))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Inventory backordered quantity must not exceed the largest exact JSON integer");
+
+        assertThatThrownBy(() ->
+                InventoryPosition.create(TENANT_ID, VARIANT_ID, 0, 0, 0, over))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Inventory safety stock must not exceed the largest exact JSON integer");
+    }
+
+    @Test
+    void backorderSumAboveTheLimitFailsLikeAnArithmeticOverflow() {
+
+        var position =
+                InventoryPosition.create(
+                        TENANT_ID,
+                        VARIANT_ID,
+                        0,
+                        0,
+                        LIMIT - 1,
+                        0);
+
+        assertThatThrownBy(() ->
+                position.commit(2, InventoryPolicy.ALLOW_BACKORDER))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Inventory backordered quantity exceeds supported range");
+
+        assertThat(
+                position.commit(1, InventoryPolicy.ALLOW_BACKORDER)
+                        .position()
+                        .backordered())
+                .isEqualTo(LIMIT);
     }
 }

@@ -110,7 +110,7 @@ class PostgreSqlCatalogManagementExpansionTest {
         var product=UUID.randomUUID(); var variant=UUID.randomUUID();
         products.createProduct(actor,product,new CatalogProductMetadata("P","pp",null,null));
         products.createVariant(actor,product,variant,new CatalogVariantMetadata("SKU",null,null,null,List.of()));
-        long exact=9007199254740993L;
+        long exact=9007199254740990L;
         assertThat(prices.set(actor,variant,"BRL",0,exact).value().minorUnits()).isEqualTo(exact);
         assertThat(prices.set(actor,variant,"BRL",1,exact+1).revision()).isEqualTo(2);
         assertThatThrownBy(()->prices.set(actor,variant,"BRL",1,1)).isInstanceOf(CatalogAdminConflictException.class);

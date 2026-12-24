@@ -1,7 +1,7 @@
 # Database installation and upgrades
 
 Flyway owns the PostgreSQL schema, including the Spring Modulith publication registry.
-Spring Boot 4.1.1 resolves Flyway **12.4.0**. PostgreSQL **18.6** is the pinned development
+Spring Boot 4.2.1 resolves Flyway **12.11.0**. PostgreSQL **18.6** is the pinned development
 and test engine. The accepted history contains **42 versioned scripts**, V1 through V44;
 V19 and V20 are deliberately absent and must not be reused.
 

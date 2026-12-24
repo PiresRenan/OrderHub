@@ -141,6 +141,15 @@ class PostgreSqlInventoryMovementAcceptanceTest {
         assertThat(onHand()).isEqualTo(Long.MAX_VALUE);
         assertThat(count("movements")).isZero();
     }
+    @Test void receiptBeyondTheLargestExactJsonIntegerConflictsAndRollsBackMovement() {
+        position(9_007_199_254_740_990L, 0, 0, 0);
+        assertThatThrownBy(() -> service.record(receipt(2))).isInstanceOfSatisfying(InventoryAdministrationException.class,
+                ex -> assertThat(ex.reason()).isEqualTo(InventoryAdministrationException.Reason.QUANTITY_CONFLICT));
+        assertThat(onHand()).isEqualTo(9_007_199_254_740_990L);
+        assertThat(count("movements")).isZero();
+        service.record(receipt(1));
+        assertThat(onHand()).isEqualTo(9_007_199_254_740_991L);
+    }
     @Test void failureAfterPositionMutationRollsBackMovementAndNewPosition() {
         var failing = new InventoryMovementRepository() {
             public Optional<InventoryMovement> acquire(InventoryMovement m, String f) { return repository.acquire(m, f); }

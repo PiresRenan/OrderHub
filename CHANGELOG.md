@@ -6,6 +6,54 @@ The project follows Semantic Versioning.
 
 ## [Unreleased]
 
+### Build rules and support policy (#77)
+
+- The Maven build enforces dependency convergence, a JDK in `[25,26)`, bytecode for Java 25, Maven
+  `[3.9.16,4)` and no repeated dependency version in the POM. `docs/ROADMAP.md` states the Spring
+  Boot version policy.
+
+### Spring Boot 4.2.1 and Java 25 (#67)
+
+- The application moves to Spring Boot 4.2.1 (Spring Modulith 2.2.0, ArchUnit 1.5.1, springdoc
+  3.3.0) and Java 25, with Tomcat 11.0.30, Jackson 3.1.9 (Jackson 2 leaves the application), Flyway
+  12.11.0, PostgreSQL driver 42.7.15, HikariCP 7.1.0 and JUnit 6.1.3. This closes 5 CRITICAL and 5
+  HIGH CVEs of the previous dependency set, in Tomcat and Jackson. The image uses Eclipse Temurin 25
+  on Ubuntu 26.04 with the operating system packages taken from a fixed archive date and without the
+  unused `pebble` program of that base, and CI uses the JDK extracted from the image build stage.
+  The HTTP contract is unchanged. Mockito is attached as an agent at test startup.
+
+### Breaking-change check and compatibility policy (#75)
+
+- `scripts/check-contract-breaking-changes.sh` runs the pinned `oasdiff` between the contract
+  copy at the latest `vMAJOR.MINOR.PATCH` tag and the generated document in CI; without a tag it
+  says there is nothing to compare with. `docs/api/compatibility.md` states the 1.x policy.
+
+### Image vulnerability gate and weekly scan (#77)
+
+- Platform CI scans the image with the pinned Trivy and fails on a fixable HIGH or CRITICAL
+  vulnerability; findings without a fix are listed in the job summary. Exceptions
+  (`security/scan-exceptions.txt`) expire within 30 days. A weekly workflow scans the image and lists
+  the findings of its base images, and all workflows run on `ubuntu-26.04`.
+
+### Dependency updates and review (#77)
+
+- Dependabot proposes Maven, Docker and GitHub Actions updates monthly, grouped, with a 7-day
+  cooldown; each pull request is a notice. The branch policy accepts `dependabot/...` branches
+  only from `dependabot[bot]`, and a dependency review fails pull requests that add a HIGH or
+  CRITICAL advisory.
+
+### Committed contract copy and digest (#75)
+
+- `docs/api/openapi.snapshot.json` is the canonical copy of the generated OpenAPI document and
+  `OpenApiSnapshotTest` fails, naming the changed paths, when the document drifts from it.
+  `info.x-contract-digest` publishes its SHA-384, kept in `contract/openapi.digest`.
+
+### Exact JSON integer bound for prices and stock (#75)
+
+- A price (`minorUnits`) or a stock quantity above 9007199254740991 (2^53 - 1) is now
+  refused with `400` and nothing is stored; the OpenAPI schemas declare the `maximum`.
+  A receipt or adjustment that would take stock beyond the limit conflicts with `409`.
+
 ### Base image security update (OH-029, security)
 
 - Both `eclipse-temurin` base images (build and runtime) move from `21.0.12_8` to the

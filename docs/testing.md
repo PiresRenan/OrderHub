@@ -1,6 +1,6 @@
 # Verification and delivery gates
 
-Use Java 21 and the checked-in Maven Wrapper. Start Docker with Linux containers;
+Use Java 25 and the checked-in Maven Wrapper. Start Docker with Linux containers;
 PostgreSQL acceptance is not replaced by H2. Tests own synthetic, disposable
 databases and ephemeral signing keys. No developer `.env` or real issuer is
 required by the suite.

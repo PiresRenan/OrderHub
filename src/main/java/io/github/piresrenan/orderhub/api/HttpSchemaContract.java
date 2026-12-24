@@ -79,8 +79,8 @@ final class HttpSchemaContract {
         strictText(value, 256);
         value.setDescription("Nonblank value, at most 256 Unicode code points; no surrounding whitespace or control characters.");
         var delta = property(schemas, "InventoryMovement", "delta");
-        delta.setMinimum(BigDecimal.valueOf(Long.MIN_VALUE + 1));
-        delta.setMaximum(BigDecimal.valueOf(Long.MAX_VALUE));
+        delta.setMinimum(BigDecimal.valueOf(-9_007_199_254_740_991L));
+        delta.setMaximum(BigDecimal.valueOf(9_007_199_254_740_991L));
         delta.setNot(new Schema<>()._const(0));
         delta.setDescription("Signed exact stock delta; nonzero, positive for RECEIPT. ADJUSTMENT may be negative within stock invariants.");
         property(schemas, "InventoryAdjustmentRequest", "delta").setNot(new Schema<>()._const(0));

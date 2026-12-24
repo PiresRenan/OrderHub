@@ -10,6 +10,11 @@ public record Money(
         String currencyCode,
         long minorUnits) {
 
+    /**
+     * Largest integer (2^53 - 1) that every JSON client reads back exactly.
+     */
+    public static final long MAX_EXACT_JSON_INTEGER = 9_007_199_254_740_991L;
+
     public Money {
 
         if (currencyCode == null) {
@@ -37,6 +42,11 @@ public record Money(
         if (minorUnits < 0) {
             throw new IllegalArgumentException(
                     "Money minor units must not be negative");
+        }
+
+        if (minorUnits > MAX_EXACT_JSON_INTEGER) {
+            throw new IllegalArgumentException(
+                    "Money minor units must not exceed the largest exact JSON integer");
         }
     }
 

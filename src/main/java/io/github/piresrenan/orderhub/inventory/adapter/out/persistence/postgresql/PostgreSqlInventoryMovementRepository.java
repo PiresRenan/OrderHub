@@ -13,6 +13,7 @@ import io.github.piresrenan.orderhub.inventory.application.port.in.InventoryAdmi
 import io.github.piresrenan.orderhub.inventory.application.port.out.InventoryMovementRepository;
 import io.github.piresrenan.orderhub.inventory.domain.model.InventoryMovement;
 import io.github.piresrenan.orderhub.inventory.domain.model.InventoryMovementType;
+import io.github.piresrenan.orderhub.inventory.domain.model.InventoryPosition;
 
 /** PostgreSQL owns operation uniqueness and arithmetic under independent transactions. */
 public final class PostgreSqlInventoryMovementRepository implements InventoryMovementRepository {
@@ -55,7 +56,7 @@ public final class PostgreSqlInventoryMovementRepository implements InventoryMov
                 changed=jdbc.update("""
                         UPDATE inventory.inventory_positions SET on_hand=on_hand+?
                         WHERE tenant_id=? AND variant_id=? AND on_hand<=?
-                        """,movement.delta(),movement.tenantId(),movement.variantId(),Long.MAX_VALUE-movement.delta());
+                        """,movement.delta(),movement.tenantId(),movement.variantId(),InventoryPosition.MAX_EXACT_JSON_INTEGER-movement.delta());
             } else {
                 changed=jdbc.update("""
                         UPDATE inventory.inventory_positions SET on_hand=on_hand+?

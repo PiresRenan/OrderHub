@@ -11,7 +11,7 @@ and a loopback JWT issuer:
 .\mvnw.cmd -B spring-boot:test-run "-Dspring-boot.run.main-class=io.github.piresrenan.orderhub.development.LocalDevelopmentApplication"
 ```
 
-Java 21 and a running Docker Linux engine are required. Maven Wrapper downloads
+Java 25 and a running Docker Linux engine are required. Maven Wrapper downloads
 its pinned distribution and dependencies; Testcontainers downloads the pinned
 PostgreSQL image when absent. Ports 8080 and 9090 must be available. No `.env`,
 Compose stack, installed database or external identity provider is needed.

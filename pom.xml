@@ -15,7 +15,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.1.1</version>
+        <version>4.2.1</version>
         <!-- Empty relativePath forces resolution from the repository instead
              of walking up the local directory tree. -->
         <relativePath/>
@@ -38,19 +38,19 @@
          ================================================================== -->
     <properties>
         <!-- Language level and bytecode target for compilation and tests. -->
-        <java.version>21</java.version>
+        <java.version>25</java.version>
 
         <!-- Spring Modulith release train; must stay aligned with the
              Spring Boot generation declared in <parent>. -->
-        <spring-modulith.version>2.1.1</spring-modulith.version>
+        <spring-modulith.version>2.2.0</spring-modulith.version>
 
         <!-- ArchUnit is not managed by the Spring Boot parent or the
              Spring Modulith BOM. Pin the version currently resolved
              through spring-modulith-core so the architecture test does
              not silently depend on a transitive runtime artifact. -->
-        <archunit.version>1.4.2</archunit.version>
-        <!-- Boot 4.1 compatible, including the 3.1.1 Swagger/UI security fixes. -->
-        <springdoc.version>3.1.1</springdoc.version>
+        <archunit.version>1.5.1</archunit.version>
+        <!-- Boot 4.2 compatible. -->
+        <springdoc.version>3.3.0</springdoc.version>
     </properties>
 
     <!-- ==================================================================
@@ -208,12 +208,12 @@
             <scope>test</scope>
         </dependency>
         <!-- ==============================================================
-             5. TEST â€” CORE
+             5. TEST — CORE
              Base assertion, mocking and Spring context test infrastructure.
              ============================================================== -->
 
         <!--
-            Core test stack: JUnit 5, AssertJ, Mockito, Awaitility, JSONassert
+            Core test stack: JUnit, AssertJ, Mockito, Awaitility, JSONassert
             and Spring Boot's test context support (@SpringBootTest).
         -->
         <dependency>
@@ -223,7 +223,7 @@
         </dependency>
 
         <!-- ==============================================================
-             6. TEST â€” SLICES
+             6. TEST — SLICES
              Narrow-scope tests for individual layers.
              ============================================================== -->
 
@@ -264,7 +264,7 @@
         </dependency>
 
         <!-- ==============================================================
-             7. TEST â€” INTEGRATION INFRASTRUCTURE
+             7. TEST — INTEGRATION INFRASTRUCTURE
              Disposable real dependencies for integration tests.
              ============================================================== -->
 
@@ -307,6 +307,75 @@
          ================================================================== -->
     <build>
         <plugins>
+            <!--
+                Build rules checked in the validate phase, with the plugin
+                version managed by the Spring Boot parent. A convergence
+                conflict is resolved by managing the higher version in
+                dependencyManagement with the reason written next to it,
+                never by excluding the rule.
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>enforce-build-rules</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <dependencyConvergence/>
+                                <requireJavaVersion>
+                                    <version>[25,26)</version>
+                                </requireJavaVersion>
+                                <!-- The rule above is about the JDK that runs Maven; this one, about the bytecode. -->
+                                <requireProperty>
+                                    <property>maven.compiler.release</property>
+                                    <regex>25</regex>
+                                    <regexMessage>The application is compiled for Java 25: java.version must be 25.</regexMessage>
+                                </requireProperty>
+                                <requireMavenVersion>
+                                    <version>[3.9.16,4)</version>
+                                </requireMavenVersion>
+                                <banDuplicatePomDependencyVersions/>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!--
+                Exposes each dependency's jar path as a property so Surefire
+                can declare the Mockito agent explicitly.
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>resolve-test-agent-paths</id>
+                        <goals>
+                            <goal>properties</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!--
+                Mockito is attached as a Java agent at startup. Loading an
+                agent into a running JVM is disabled so it fails instead of
+                printing a warning.
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <argLine>"-javaagent:${org.mockito:mockito-core:jar}" -XX:-EnableDynamicAgentLoading</argLine>
+                </configuration>
+            </plugin>
+
             <!--
                 Repackages the artifact into an executable fat jar and
                 provides the spring-boot:run and spring-boot:build-image

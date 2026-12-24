@@ -212,8 +212,8 @@ The five committed logger overrides are **policy**:
 
 OrderHub does not override Hikari pool sizing, Tomcat thread/connection sizing
 or Nimbus key-fetch transport. The following are **resolved dependency
-defaults**, verified from HikariCP 7.0.2 `HikariConfig`, Spring Boot 4.1.1 Tomcat
-configuration metadata, and Spring Security 7.1.1
+defaults**, verified from HikariCP 7.1.0 `HikariConfig`, Spring Boot 4.2.1 Tomcat
+configuration metadata, and Spring Security 7.2.1
 `NimbusJwtDecoder`/`JwtDecoderProviderConfigurationUtils`. They are not committed
 OrderHub tuning or tested production capacity.
 

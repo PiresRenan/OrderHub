@@ -1,6 +1,6 @@
 # Release experiment
 
-Run separately from other builds/tests or workloads. Java 21, Docker Linux
+Run separately from other builds/tests or workloads. Java 25, Docker Linux
 containers and a successfully verified test classpath are required. The probe
 creates its own disposable application, issuer and PostgreSQL database; it does
 not read `.env`, attach an operator database, or mutate unrelated containers.

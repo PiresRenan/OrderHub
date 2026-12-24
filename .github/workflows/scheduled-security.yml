@@ -1,0 +1,69 @@
+# Weekly scan of the image and of its base images against newly published vulnerability data, without waiting for a
+# code change. Scheduled workflows run only from the default branch, so this one starts to run once the default
+# branch carries it. The manual start (workflow_dispatch) is offered only once the file is on the default branch too.
+name: Scheduled security
+
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scheduled-security
+  cancel-in-progress: false
+
+jobs:
+  image:
+    name: image-and-bases
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Trivy
+        run: echo "TRIVY=$(scripts/install-trivy.sh)" >> "${GITHUB_ENV}"
+
+      # Both bases are read from the Dockerfile. The runtime base must be pinned by digest.
+      - name: Read the base images
+        run: |
+          runtime_base="$(sed -n 's/^FROM \(.*\) AS runtime$/\1/p' Dockerfile)"
+          build_base="$(sed -n 's/^FROM \(.*\) AS build$/\1/p' Dockerfile)"
+          if [[ -z "${runtime_base}" || "${runtime_base}" != *@sha256:* ]]; then
+            echo "::error::the runtime base of the Dockerfile must be pinned by @sha256: digest"
+            exit 1
+          fi
+          {
+            echo "RUNTIME_BASE=${runtime_base}"
+            echo "BUILD_BASE=${build_base}"
+          } >> "${GITHUB_ENV}"
+
+      - name: Build the image without cache
+        run: docker build --no-cache --pull --tag orderhub:scan .
+
+      # Fails on a fixable HIGH or CRITICAL vulnerability, or on an exception that is over-long.
+      - name: Scan the image
+        run: bash scripts/scan-image.sh orderhub:scan
+
+      # What ships is the image scanned above. The build base never reaches it, and what the runtime base brings is
+      # upgraded or removed in the Dockerfile, so the bases are reported without failing the run.
+      - name: List the findings of the two bases (reported, not failing)
+        run: |
+          for base in "${RUNTIME_BASE}" "${BUILD_BASE}"; do
+            docker pull --quiet "${base}"
+            "${TRIVY}" image --scanners vuln --severity HIGH,CRITICAL --format table --no-progress \
+              --output "${RUNNER_TEMP}/base.txt" "${base}"
+            {
+              echo "### ${base%%@*}: HIGH and CRITICAL findings, reported without failing"
+              echo
+              echo '```'
+              cat "${RUNNER_TEMP}/base.txt"
+              echo '```'
+            } >> "${GITHUB_STEP_SUMMARY}"
+          done

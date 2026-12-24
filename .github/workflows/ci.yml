@@ -13,6 +13,13 @@ on:
 permissions:
   contents: read
 
+env:
+  # oasdiff is pinned by release version and by the SHA-256 of the Linux AMD64
+  # archive and of the program inside it.
+  OASDIFF_VERSION: v1.46.0
+  OASDIFF_LINUX_AMD64_ARCHIVE_SHA256: f426537c8798109d096d2b72e63b02bfcc1de03f3b732c215032b872f76b39c9
+  OASDIFF_LINUX_AMD64_PROGRAM_SHA256: 94c8b508a5eefec0295328fe5231b270876ef8de1a1fa3b35122a7e5589f26f7
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -20,24 +27,35 @@ concurrency:
 jobs:
   build:
     name: ci-build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
 
     steps:
       # Full history is required because pull request hygiene checks compare
-      # the proposed integration state against the exact base commit.
+      # the proposed integration state against the exact base commit. Tags are
+      # required to find the last release the contract is compared with.
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
           fetch-depth: 0
+          fetch-tags: true
+
+      # The JDK is the one in the image's build stage, so CI compiles and tests
+      # with the JDK the image is built with.
+      - name: Test the image JDK extraction
+        run: bash scripts/test-extract-image-jdk.sh
+
+      - name: Extract the JDK of the image build stage
+        run: bash scripts/extract-image-jdk.sh "$RUNNER_TEMP/jdk.tar.gz"
 
       # Pinned to actions/setup-java v6.0.0.
       - name: Configure Java
         uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c
         with:
-          distribution: temurin
-          java-version: "21"
+          distribution: jdkfile
+          jdkFile: ${{ runner.temp }}/jdk.tar.gz
+          java-version: "25"
           cache: maven
 
       - name: Verify pull request whitespace
@@ -64,6 +82,41 @@ jobs:
 
       - name: Verify generated text contracts in ECMAScript
         run: node scripts/verify-openapi-text.mjs
+
+      - name: Install pinned oasdiff
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          curl \
+            --fail \
+            --location \
+            --silent \
+            --show-error \
+            --retry 5 \
+            --output /tmp/oasdiff.tar.gz \
+            "https://github.com/oasdiff/oasdiff/releases/download/${OASDIFF_VERSION}/oasdiff_${OASDIFF_VERSION#v}_linux_amd64.tar.gz"
+
+          echo "${OASDIFF_LINUX_AMD64_ARCHIVE_SHA256}  /tmp/oasdiff.tar.gz" |
+            sha256sum --check
+
+          mkdir /tmp/oasdiff
+          tar --extract --gzip --file /tmp/oasdiff.tar.gz --directory /tmp/oasdiff oasdiff
+
+          echo "${OASDIFF_LINUX_AMD64_PROGRAM_SHA256}  /tmp/oasdiff/oasdiff" |
+            sha256sum --check
+
+          sudo install \
+            --mode 0755 \
+            /tmp/oasdiff/oasdiff \
+            /usr/local/bin/oasdiff
+
+      # Compares the generated contract with the copy committed at the latest
+      # vMAJOR.MINOR.PATCH tag; before the first release it only says so.
+      - name: Check contract breaking changes against the last release
+        run: |
+          node --test scripts/check-contract-breaking-changes.test.mjs
+          bash scripts/check-contract-breaking-changes.sh target/contracts/openapi.json
 
       - name: Preserve generated API qualification contract
         # Pinned to actions/upload-artifact v7.0.1 (Node 24).

@@ -4,7 +4,7 @@ OrderHub is a B2B multi-tenant order backend. It combines controlled catalog and
 inventory administration with Customer-owned order creation, durable retry
 protection, scoped Staff authority and account lifecycle operations.
 
-It is a Java 21 / Spring Boot 4.1.1 modular monolith backed by PostgreSQL 18.6.
+It is a Java 25 / Spring Boot 4.2.1 modular monolith backed by PostgreSQL 18.6.
 Spring Modulith verifies module boundaries and persists the one implemented
 asynchronous analytics publication. JDBC and explicit application transactions
 keep stock commitments, order creation and idempotency outcomes atomic.
@@ -26,6 +26,7 @@ alone is not release approval.
 | Integrate or use Swagger | [API guide](docs/api/README.md) |
 | Connect a Cognito SPA/mobile client or evaluate backend integration | [Client integration](docs/integration/README.md) |
 | Understand identities, Tenants and permissions | [Security](docs/security/README.md) |
+| Understand what is scanned for vulnerabilities and how exceptions work | [Supply chain](docs/security/supply-chain.md) |
 | Supply runtime configuration | [Configuration reference](docs/operations/configuration.md) |
 | Operate, diagnose and recover | [Operations runbook](docs/operations/README.md) |
 | Install/upgrade a database | [Migrations](docs/operations/migrations.md) |
@@ -34,7 +35,7 @@ alone is not release approval.
 
 ## Run the demonstrable development environment
 
-Install a Java 21 JDK and Docker with Linux containers. Maven comes from the
+Install a Java 25 JDK and Docker with Linux containers. Maven comes from the
 checked-in Wrapper. From the repository root:
 
 ```powershell

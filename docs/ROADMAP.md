@@ -63,6 +63,13 @@ fulfillment, advanced pricing and new infrastructure are explicitly excluded
 from OH-022 absent a demonstrated release-blocking defect. The future direction
 sections below are not unfinished release features.
 
+## Spring Boot version policy
+
+OrderHub stays on a Spring Boot minor version that is open for support, and at most one minor version behind the
+latest. The move to a newer minor version happens before the open support of the one in use ends. Spring Boot 4.2 is
+supported in the open until 2027-12-31 (source: `https://api.spring.io/projects/spring-boot/generations`, read on
+2026-12-23).
+
 ## Decision standard
 
 OrderHub optimizes for defensible engineering decisions rather than minimum code
