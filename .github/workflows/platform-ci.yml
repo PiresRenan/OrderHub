@@ -397,8 +397,77 @@ jobs:
             "${ORDERHUB_IMAGE}" \
             --name orderhub-dev
 
-          kubectl apply \
-            -f infra/kubernetes/overlays/local/namespace.yaml
+          # Every overlay, with its migration Job, is validated by the API server
+          # of the supported version (schema, admission and the restricted
+          # profile, whose warnings fail the command) and then by the rules of
+          # the project. The rehearsal overlays run the image built above, which
+          # has no registry digest.
+          validate() {
+            kubectl apply \
+              --dry-run=server \
+              --validate=strict \
+              --warnings-as-errors \
+              --output json \
+              "$@"
+          }
+
+          for overlay in local scale staging production; do
+            kubectl apply \
+              -f "infra/kubernetes/overlays/${overlay}/namespace.yaml"
+          done
+
+          for overlay in local scale; do
+            validate -k "infra/kubernetes/overlays/${overlay}" \
+              > "/tmp/orderhub-${overlay}.json"
+            validate --namespace "orderhub-${overlay}" -k infra/kubernetes/migration \
+              > "/tmp/orderhub-${overlay}-migration.json"
+            node scripts/check-production-manifests.mjs \
+              --local-image="${ORDERHUB_IMAGE}" \
+              "/tmp/orderhub-${overlay}.json" \
+              "/tmp/orderhub-${overlay}-migration.json"
+          done
+
+          for overlay in staging production; do
+            validate -k "infra/kubernetes/overlays/${overlay}" \
+              > "/tmp/orderhub-${overlay}.json"
+            validate -k "infra/kubernetes/overlays/${overlay}/migration" \
+              > "/tmp/orderhub-${overlay}-migration.json"
+            node scripts/check-production-manifests.mjs \
+              "/tmp/orderhub-${overlay}.json" \
+              "/tmp/orderhub-${overlay}-migration.json"
+          done
+
+          # The unfilled digest must not pass as a release.
+          if node scripts/check-production-manifests.mjs --release \
+            /tmp/orderhub-production.json \
+            /tmp/orderhub-production-migration.json \
+            2> /tmp/orderhub-release.err
+          then
+            echo "The placeholder digest passed the release check."
+            exit 1
+          fi
+
+          grep --quiet 'image-placeholder' /tmp/orderhub-release.err
+
+          if validate --namespace orderhub-local \
+            -f infra/kubernetes/ci/invalid-manifest.yaml \
+            > /dev/null 2> /tmp/orderhub-invalid.err
+          then
+            echo "The server accepted an unknown field."
+            exit 1
+          fi
+
+          grep --quiet 'unknown field "spec.selecter"' /tmp/orderhub-invalid.err
+
+          if validate --namespace orderhub-local \
+            -f infra/kubernetes/ci/unrestricted-manifest.yaml \
+            > /dev/null 2> /tmp/orderhub-unrestricted.err
+          then
+            echo "A workload outside the restricted profile passed."
+            exit 1
+          fi
+
+          grep --quiet 'would violate PodSecurity' /tmp/orderhub-unrestricted.err
 
           # The application owns only the database connectivity contract.
           # CI supplies a synthetic Secret and disposable PostgreSQL fixture
@@ -852,6 +921,175 @@ jobs:
 
           test "${disruptions_allowed}" = "1"
 
+      # The network policies are proven with connections, not read. A blocked
+      # connection is one that times out, and each negative follows a positive
+      # one from the same pod. Then requests keep arriving while every replica
+      # is replaced.
+      - name: Verify network policy and requests during a rollout
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          namespace=orderhub-local
+          work="$(mktemp -d)"
+          trap 'rm -rf "${work:?}"' EXIT
+          chmod 0755 "${work}"
+
+          # Compiled with the JDK of the image's build stage: the runtime image
+          # has neither a compiler nor curl.
+          jdk_image="$(awk '$1 == "FROM" && $4 == "build" { print $2 }' Dockerfile)"
+          docker run \
+            --rm \
+            --network none \
+            --user "$(id -u):$(id -g)" \
+            --volume "${PWD}/infra/kubernetes/ci:/source:ro" \
+            --volume "${work}:/out" \
+            "${jdk_image}" \
+            javac -d /out /source/NetworkProbe.java
+          cp /tmp/orderhub-tls/ca.crt "${work}/ca.crt"
+
+          kubectl create configmap orderhub-network-probe \
+            --namespace "${namespace}" \
+            --from-file="${work}"
+
+          kubectl apply \
+            --namespace "${namespace}" \
+            --filename infra/kubernetes/ci/network-probe.yaml
+
+          kubectl wait \
+            --namespace "${namespace}" \
+            --for=condition=ready \
+            --timeout 120s \
+            pod/orderhub-probe-client \
+            pod/orderhub-probe-listener
+
+          listener="$(
+            kubectl get pod orderhub-probe-listener \
+              --namespace "${namespace}" \
+              --output jsonpath='{.status.podIP}'
+          )"
+
+          # expect <open|blocked> <pod> <classpath> <host> <port>. A change of
+          # labels takes a moment to reach the node, so the expected answer is
+          # awaited for a bounded time and must then repeat.
+          connect() {
+            kubectl exec --namespace "${namespace}" "$1" \
+              -- java -Xmx32m -cp "$2" NetworkProbe connect "$3" "$4"
+          }
+          expect() {
+            local result=
+            for attempt in $(seq 1 10); do
+              result="$(connect "$2" "$3" "$4" "$5")"
+              [ "${result}" = "$1" ] && break
+              sleep 1
+            done
+            echo "$2 -> $4:$5 expected=$1 observed=${result}"
+            test "${result}" = "$1"
+            test "$(connect "$2" "$3" "$4" "$5")" = "$1"
+          }
+          client() {
+            expect "$1" orderhub-probe-client /probe "$2" "$3"
+          }
+          relabel() {
+            echo "labels of the probe client: $*"
+            kubectl label pod orderhub-probe-client \
+              --namespace "${namespace}" \
+              --overwrite "$@"
+          }
+
+          # As the BFF: the application answers; the database does not accept it.
+          client open "${listener}" 8443
+          client open "${listener}" 8444
+          client open orderhub 8443
+          client blocked orderhub-postgres-fixture 5432
+
+          # The same pod without the label is refused by the application, and
+          # accepted again once the label is back.
+          relabel app.kubernetes.io/name-
+          client open "${listener}" 8443
+          client blocked orderhub 8443
+          relabel app.kubernetes.io/name=orderhub-bff
+          client open orderhub 8443
+
+          # As the migration Job, under the product policies only: DNS and the
+          # database, not even the issuer.
+          relabel app.kubernetes.io/name=orderhub \
+            app.kubernetes.io/component=migration \
+            orderhub.io/ci-probe-
+          client open orderhub-postgres-fixture 5432
+          client blocked "${listener}" 8443
+          client blocked orderhub 8443
+
+          relabel app.kubernetes.io/name=orderhub-bff \
+            app.kubernetes.io/component- \
+            orderhub.io/ci-probe=client
+
+          # An application pod reaches the database and the issuer's port, and
+          # not the other port of the same destination.
+          application="$(
+            kubectl get pods \
+              --namespace "${namespace}" \
+              --selector app.kubernetes.io/name=orderhub,app.kubernetes.io/component=api \
+              --output jsonpath='{.items[0].metadata.name}'
+          )"
+          kubectl exec --namespace "${namespace}" --stdin "${application}" \
+            -- sh -c 'cat > /tmp/NetworkProbe.class' < "${work}/NetworkProbe.class"
+          expect open "${application}" /tmp orderhub-postgres-fixture 5432
+          expect open "${application}" /tmp "${listener}" 8443
+          expect blocked "${application}" /tmp "${listener}" 8444
+
+          # Every replica is replaced under continuous requests to the Service.
+          kubectl exec --namespace "${namespace}" orderhub-probe-client \
+            -- java -Xmx64m -Djdk.tls.namedGroups=MLKEM1024,SecP384r1MLKEM1024 \
+              -cp /probe NetworkProbe load \
+              "https://orderhub.${namespace}.svc:8443/readyz" /probe/ca.crt /tmp/stop \
+              > "${work}/load.log" 2>&1 &
+          load=$!
+
+          for attempt in $(seq 1 30); do
+            grep --quiet '^started$' "${work}/load.log" && break
+            sleep 1
+          done
+          grep --quiet '^started$' "${work}/load.log" || { cat "${work}/load.log"; exit 1; }
+
+          replaced="$(
+            kubectl get pods \
+              --namespace "${namespace}" \
+              --selector app.kubernetes.io/name=orderhub,app.kubernetes.io/component=api \
+              --output name
+          )"
+
+          kubectl rollout restart \
+            deployment/orderhub \
+            --namespace "${namespace}"
+
+          kubectl rollout status \
+            deployment/orderhub \
+            --namespace "${namespace}" \
+            --timeout 180s
+
+          # The rollout is reported before the old pods are gone.
+          # shellcheck disable=SC2086
+          kubectl wait \
+            --namespace "${namespace}" \
+            --for=delete \
+            --timeout 60s \
+            ${replaced}
+
+          kubectl exec --namespace "${namespace}" orderhub-probe-client \
+            -- touch /tmp/stop
+
+          status=0
+          wait "${load}" || status=$?
+          cat "${work}/load.log"
+          test "${status}" -eq 0
+
+          kubectl delete \
+            --namespace "${namespace}" \
+            --filename infra/kubernetes/ci/network-probe.yaml
+          kubectl delete configmap orderhub-network-probe \
+            --namespace "${namespace}"
+
       # Delete the small cluster before creating the three-node profile so both
       # environments never consume runner resources simultaneously.
       - name: Remove development Kubernetes profile
@@ -1037,10 +1275,37 @@ jobs:
             )" = "true"
           done <<< "${scheduled_nodes}"
 
-          kubectl get \
-            --raw \
-            '/api/v1/namespaces/orderhub-scale/services/https:orderhub:8443/proxy/readyz' |
+          # The API server proxy of another node is not an allowed client, so the
+          # readiness through the Service is asked with a port-forward, which
+          # also verifies the certificate.
+          kubectl port-forward \
+            --namespace orderhub-scale \
+            service/orderhub \
+            18443:8443 \
+            > /tmp/orderhub-scale-port-forward.log 2>&1 &
+          forward=$!
+
+          for attempt in $(seq 1 30); do
+            if curl --silent --output /dev/null \
+              --curves SecP384r1MLKEM1024 \
+              --cacert /tmp/orderhub-tls/ca.crt \
+              --resolve "orderhub.orderhub-scale.svc:18443:127.0.0.1" \
+              "https://orderhub.orderhub-scale.svc:18443/livez"
+            then
+              break
+            fi
+            sleep 1
+          done
+
+          curl --fail --silent --show-error \
+            --curves SecP384r1MLKEM1024 \
+            --cacert /tmp/orderhub-tls/ca.crt \
+            --resolve "orderhub.orderhub-scale.svc:18443:127.0.0.1" \
+            "https://orderhub.orderhub-scale.svc:18443/readyz" |
             grep --quiet '"status":"UP"'
+
+          kill "${forward}"
+          wait "${forward}" 2>/dev/null || true
 
           endpoint_count="$(
             kubectl get endpointslice \

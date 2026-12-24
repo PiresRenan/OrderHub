@@ -1,0 +1,17 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orderhub
+spec:
+  template:
+    spec:
+      # In addition to the spread across nodes of the base. Soft, so a cluster
+      # with a single zone, or a zone outage, does not block scheduling.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: orderhub
+              app.kubernetes.io/component: api

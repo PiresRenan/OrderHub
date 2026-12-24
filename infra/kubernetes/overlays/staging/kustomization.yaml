@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: orderhub-staging
+
+resources:
+  - ../../base
+  - namespace.yaml
+
+components:
+  - ../../components/zone-spread
+  - image
+
+replicas:
+  - name: orderhub
+    count: 2

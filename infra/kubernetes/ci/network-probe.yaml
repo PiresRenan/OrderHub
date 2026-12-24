@@ -1,0 +1,185 @@
+# Pods and policies that exist only to prove the network policies on the
+# validation cluster. The client stands where the BFF would be; the listener
+# stands where the token issuer would be, with one port more than is allowed.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: orderhub-probe-client
+  labels:
+    app.kubernetes.io/name: orderhub-bff
+    app.kubernetes.io/part-of: orderhub-platform-validation
+    orderhub.io/ci-probe: client
+spec:
+  serviceAccountName: orderhub
+  automountServiceAccountToken: false
+  terminationGracePeriodSeconds: 0
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: probe
+      image: orderhub:1.0.0
+      imagePullPolicy: IfNotPresent
+      command:
+        - sleep
+        - "3600"
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop:
+            - ALL
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+        limits:
+          cpu: 500m
+          memory: 256Mi
+      volumeMounts:
+        - name: probe
+          mountPath: /probe
+          readOnly: true
+        - name: tmp
+          mountPath: /tmp
+  volumes:
+    - name: probe
+      configMap:
+        name: orderhub-network-probe
+    - name: tmp
+      emptyDir:
+        sizeLimit: 16Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: orderhub-probe-listener
+  labels:
+    app.kubernetes.io/name: orderhub-identity
+    app.kubernetes.io/part-of: orderhub-platform-validation
+    orderhub.io/ci-probe: listener
+spec:
+  serviceAccountName: orderhub
+  automountServiceAccountToken: false
+  terminationGracePeriodSeconds: 0
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: probe
+      image: orderhub:1.0.0
+      imagePullPolicy: IfNotPresent
+      command:
+        - java
+        - -cp
+        - /probe
+        - NetworkProbe
+        - listen
+        - "8443"
+        - "8444"
+      readinessProbe:
+        tcpSocket:
+          port: 8444
+        periodSeconds: 1
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop:
+            - ALL
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+        limits:
+          cpu: 500m
+          memory: 256Mi
+      volumeMounts:
+        - name: probe
+          mountPath: /probe
+          readOnly: true
+        - name: tmp
+          mountPath: /tmp
+  volumes:
+    - name: probe
+      configMap:
+        name: orderhub-network-probe
+    - name: tmp
+      emptyDir:
+        sizeLimit: 16Mi
+
+---
+# What the client may reach is wider than the product needs, on purpose: a
+# blocked connection then proves the rule of the destination.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: orderhub-probe-client
+spec:
+  podSelector:
+    matchLabels:
+      orderhub.io/ci-probe: client
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: orderhub
+              app.kubernetes.io/component: api
+        - podSelector:
+            matchLabels:
+              orderhub.io/role: database
+        - podSelector:
+            matchLabels:
+              orderhub.io/ci-probe: listener
+      ports:
+        - protocol: TCP
+          port: 8443
+        - protocol: TCP
+          port: 8444
+        - protocol: TCP
+          port: 5432
+
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: orderhub-probe-listener
+spec:
+  podSelector:
+    matchLabels:
+      orderhub.io/ci-probe: listener
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/part-of: orderhub
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/part-of: orderhub-platform-validation
+      ports:
+        - protocol: TCP
+          port: 8443
+        - protocol: TCP
+          port: 8444

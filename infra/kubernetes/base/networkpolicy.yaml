@@ -1,0 +1,110 @@
+# The network of the namespace is closed by default; every flow below is an
+# explicit allow. Whatever calls OrderHub from the same namespace therefore
+# needs an egress policy of its own, owned by its own manifests.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  labels:
+    app.kubernetes.io/part-of: orderhub
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+
+---
+# Cluster DNS, for the application and the migration Job.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: orderhub-dns
+  labels:
+    app.kubernetes.io/name: orderhub
+    app.kubernetes.io/part-of: orderhub
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: orderhub
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+
+---
+# The database, for the application and the migration Job. A database outside
+# the cluster is not a pod: the deployment adds the rule for its addresses.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: orderhub-database
+  labels:
+    app.kubernetes.io/name: orderhub
+    app.kubernetes.io/part-of: orderhub
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: orderhub
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              orderhub.io/role: database
+      ports:
+        - protocol: TCP
+          port: 5432
+
+---
+# The application only, never the migration Job: requests from the BFF, and
+# calls to the token issuer and to the telemetry collector.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: orderhub-api
+  labels:
+    app.kubernetes.io/name: orderhub
+    app.kubernetes.io/part-of: orderhub
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: orderhub
+      app.kubernetes.io/component: api
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: orderhub-bff
+      ports:
+        - protocol: TCP
+          port: 8443
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: orderhub-identity
+      ports:
+        - protocol: TCP
+          port: 8443
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: otel-collector
+      ports:
+        - protocol: TCP
+          port: 4318
