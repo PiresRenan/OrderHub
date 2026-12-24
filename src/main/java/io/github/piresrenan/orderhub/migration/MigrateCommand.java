@@ -3,6 +3,7 @@ package io.github.piresrenan.orderhub.migration;
 import java.io.PrintStream;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.springframework.boot.Banner;
 import org.springframework.boot.SpringApplication;
@@ -24,6 +25,11 @@ import org.springframework.core.env.MapPropertySource;
  * migrations while the context starts, closes the context and returns a stable result. Its only output is one line,
  * {@code MIGRATE: <RESULT>}. Logging is replaced by a configuration that discards every event, so neither a
  * connection URL, a user name nor a password can reach the output, and a failure is never rendered.</p>
+ *
+ * <p>A failure line carries only closed fields, never free text: {@code MIGRATE: FAILED stage=<stage>
+ * [version=<version>] [sqlstate=<SQLSTATE>]}, where the stage is {@code connect}, {@code validate} or
+ * {@code migrate}, the version is that of the migration involved and the SQLSTATE is the five-character code of the
+ * database error, each only when known. {@link MigrationFailureClassifier} builds it.</p>
  *
  * <p>Deployments run it as a Job with the schema owner credential; the application itself never migrates.</p>
  */
@@ -78,13 +84,14 @@ public final class MigrateCommand {
      */
     public static Result run(String[] args, PrintStream out) {
         Objects.requireNonNull(out, "out");
-        var result = execute(args == null ? new String[0] : args);
-        out.println(OUTPUT_PREFIX + result.name());
+        var failure = new AtomicReference<String>();
+        var result = execute(args == null ? new String[0] : args, failure);
+        out.println(OUTPUT_PREFIX + result.name() + (failure.get() == null ? "" : " " + failure.get()));
         out.flush();
         return result;
     }
 
-    private static Result execute(String[] args) {
+    private static Result execute(String[] args, AtomicReference<String> failure) {
         var application = new SpringApplication(MigrationContext.class);
         application.setWebApplicationType(WebApplicationType.NONE);
         application.setBannerMode(Banner.Mode.OFF);
@@ -93,7 +100,9 @@ public final class MigrateCommand {
         try (var context = application.run(args)) {
             return Result.MIGRATED;
         } catch (RuntimeException exception) {
-            // The cause is deliberately not rendered; it can carry connection details or SQL.
+            // The cause is deliberately not rendered; it can carry connection details or SQL. Only the closed
+            // fields of the classification leave this method.
+            failure.set(MigrationFailureClassifier.describe(exception));
             return Result.FAILED;
         }
     }

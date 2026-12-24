@@ -62,7 +62,9 @@ Order for Kubernetes, in the application namespace:
 4. Apply the application (`kubectl apply -k <overlay>`).
 
 The Job stops after five minutes, makes one attempt and removes itself after an hour. Its only output is
-`MIGRATE: MIGRATED` or `MIGRATE: FAILED`; the cause is read from the database, never from a log line.
+`MIGRATE: MIGRATED` or, on failure, `MIGRATE: FAILED stage=<connect|validate|migrate> [version=<n>] [sqlstate=<code>]`,
+for example `MIGRATE: FAILED stage=migrate version=48 sqlstate=55P03`. The line never carries a message, a URL, a user name
+or SQL; [Migrations](migrations.md) explains each stage and code.
 
 ## Startup, readiness and shutdown
 

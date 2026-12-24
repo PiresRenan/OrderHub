@@ -4,12 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.junit.jupiter.Container;
@@ -65,7 +67,7 @@ class MigrateCommandTest {
 
         var result = launch(args);
 
-        assertThat(result.output().strip()).isEqualTo("MIGRATE: FAILED");
+        assertThat(result.output().strip()).isEqualTo("MIGRATE: FAILED stage=connect sqlstate=08001");
         assertThat(result.exitCode()).isEqualTo(1);
         assertThat(result.output()).doesNotContain(HIDDEN, "secret_user_77", "127.0.0.1", "unreachable", "jdbc:",
                 "Exception", "\tat ", "Hikari", "Flyway", "APPLICATION FAILED", "ERROR", "WARN");
@@ -77,9 +79,41 @@ class MigrateCommandTest {
 
         var result = launch(arguments(url(database), DatabaseAccounts.OWNER, HIDDEN));
 
-        assertThat(result.output().strip()).isEqualTo("MIGRATE: FAILED");
+        assertThat(result.output().strip()).isEqualTo("MIGRATE: FAILED stage=connect sqlstate=28P01");
         assertThat(result.exitCode()).isEqualTo(1);
         assertThat(result.output()).doesNotContain(HIDDEN, DatabaseAccounts.OWNER);
+    }
+
+    @Test
+    void aChangedAppliedMigrationFailsValidationNamingItsVersion(@TempDir Path directory) throws Exception {
+        var database = database();
+        Files.writeString(directory.resolve("V1__first.sql"), "CREATE TABLE public.guard_probe (id integer);\n");
+        var args = arguments(url(database), DatabaseAccounts.OWNER, DatabaseAccounts.OWNER_PASSWORD);
+        args.add("--spring.flyway.locations=filesystem:" + directory);
+        assertThat(launch(args).output().strip()).isEqualTo("MIGRATE: MIGRATED");
+
+        Files.writeString(directory.resolve("V1__first.sql"), "CREATE TABLE public.guard_probe (id bigint);\n");
+        var result = launch(args);
+
+        assertThat(result.output().strip()).isEqualTo("MIGRATE: FAILED stage=validate version=1");
+        assertThat(result.exitCode()).isEqualTo(1);
+        assertThat(result.output()).doesNotContain("checksum", "guard_probe", HIDDEN);
+    }
+
+    @Test
+    void aMigrationThatFailsHalfWayReportsItsVersionAndSqlState(@TempDir Path directory) throws Exception {
+        var database = database();
+        Files.writeString(directory.resolve("V1__first.sql"), "CREATE TABLE public.guard_probe (id integer);\n");
+        Files.writeString(directory.resolve("V2__fails.sql"),
+                "INSERT INTO public.guard_probe VALUES (1);\nSELECT 1 / 0;\n");
+        var args = arguments(url(database), DatabaseAccounts.OWNER, DatabaseAccounts.OWNER_PASSWORD);
+        args.add("--spring.flyway.locations=filesystem:" + directory);
+
+        var result = launch(args);
+
+        assertThat(result.output().strip()).isEqualTo("MIGRATE: FAILED stage=migrate version=2 sqlstate=22012");
+        assertThat(result.exitCode()).isEqualTo(1);
+        assertThat(result.output()).doesNotContain("division", "guard_probe", "INSERT", "SELECT");
     }
 
     private static String database() {
