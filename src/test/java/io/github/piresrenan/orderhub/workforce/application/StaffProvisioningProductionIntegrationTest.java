@@ -15,6 +15,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.test.context.TestPropertySource;
+import io.github.piresrenan.orderhub.support.LockWaitHarness;
 import io.github.piresrenan.orderhub.support.PostgreSqlTestConfiguration;
 import io.github.piresrenan.orderhub.users.application.port.in.*;
 import io.github.piresrenan.orderhub.workforce.application.port.in.*;
@@ -438,6 +439,20 @@ class StaffProvisioningProductionIntegrationTest {
         return jdbc.queryForObject("SELECT department_id, position_id, initial_role_code FROM workforce.staff_provisioning_intents WHERE intent_id = ?",
                 (row, index) -> new IssueStaffProvisioningIntentCommand(fixture.tenant(), fixture.actor(), row.getObject("department_id", UUID.class),
                         row.getObject("position_id", UUID.class), row.getString("initial_role_code"), operationId, fixture.correlation()), fixture.issued().intentId());
+    }
+
+    /** Why: the conditional spend of an intent must wait for a rival spender and refuse the credential afterwards. */
+    @Test
+    void consumptionWaitsForAConcurrentSpendOfTheSameIntentAndIsRefusedAfterIt() {
+        var fixture = fixture();
+        assertThatThrownBy(() -> LockWaitHarness.runWhileHeld(jdbc.getDataSource(), holder -> {
+            try (var statement = holder.prepareStatement("UPDATE workforce.staff_provisioning_intents SET consumed_at = clock_timestamp() WHERE intent_id = ?")) {
+                statement.setObject(1, fixture.issued().intentId()); statement.executeUpdate();
+            }
+        }, () -> consume(fixture))).isInstanceOf(StaffProvisioningUnavailableException.class);
+        assertThat(resolver.resolve(identity(fixture))).isEmpty();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM workforce.staff_profiles WHERE tenant_id = ?",
+                Integer.class, fixture.tenant())).isEqualTo(1);
     }
 
     private void assertPendingWithoutTarget(Fixture fixture) {

@@ -10,6 +10,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
+import io.github.piresrenan.orderhub.support.LockWaitHarness;
 import io.github.piresrenan.orderhub.support.PostgreSqlTestConfiguration;
 import io.github.piresrenan.orderhub.users.application.port.in.ResolveExternalIdentityQuery;
 import io.github.piresrenan.orderhub.users.application.port.in.ResolveOrCreateExternalUserUseCase;
@@ -296,6 +297,18 @@ class CustomerAccountLinkingProductionTest {
                 assertThat(jdbc.queryForObject("SELECT count(*) FROM customers.account_link_events WHERE subject_user_id = ? AND action = 'CONSUMED'", Integer.class, user)).isEqualTo(2);
             }
         } finally { executor.shutdownNow(); assertThat(executor.awaitTermination(20, java.util.concurrent.TimeUnit.SECONDS)).isTrue(); }
+    }
+
+    /** Why: the conditional spend of a proof must wait for a rival spender and refuse the credential afterwards. */
+    @Test void consumptionWaitsForAConcurrentSpendOfTheSameProofAndIsRefusedAfterIt() {
+        var f = fixture(); var issued = issue(f); var user = user();
+        assertThatThrownBy(() -> LockWaitHarness.runWhileHeld(jdbc.getDataSource(), holder -> {
+            try (var statement = holder.prepareStatement("UPDATE customers.account_link_proofs SET consumed_at = clock_timestamp() WHERE proof_id = ?")) {
+                statement.setObject(1, issued.proofId()); statement.executeUpdate();
+            }
+        }, () -> api.consume(user, f.tenant(), issued.credential()))).isInstanceOf(CustomerLinkUnavailableException.class);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM customers.customer_account_bindings WHERE user_id = ?", Integer.class, user)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM users.tenant_memberships WHERE user_id = ?", Integer.class, user)).isZero();
     }
 
     private CustomerLinkIssuance.Issued issue(Fixture f) {

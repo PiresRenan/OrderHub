@@ -9,6 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
+import io.github.piresrenan.orderhub.support.LockWaitHarness;
 import io.github.piresrenan.orderhub.support.PostgreSqlTestConfiguration;
 import io.github.piresrenan.orderhub.users.application.port.in.ResolveExternalIdentityQuery;
 import io.github.piresrenan.orderhub.users.application.port.in.ResolveOrCreateExternalUserUseCase;
@@ -160,37 +161,55 @@ class TenantMembershipAdministrationProductionTest {
         assertThat(status(fixture, fixture.manager())).isEqualTo("ACTIVE");
         assertThat(status(fixture, other)).isEqualTo("TERMINATED");
     }
-    @Test void concurrentRecoveryAndTerminationNeverResurrectTerminalMembership() throws Exception {
-        var fixture = fixture(); var executor = java.util.concurrent.Executors.newFixedThreadPool(2);
-        try {
-            for (int round = 0; round < 32; round++) {
-                var target = member(fixture); administration.suspend(fixture.manager(), fixture.tenant(), target, UUID.randomUUID());
-                var barrier = new java.util.concurrent.CyclicBarrier(2);
-                var first = executor.submit(() -> race("recover", fixture.manager(), fixture.tenant(), target, barrier));
-                var second = executor.submit(() -> race("terminate", fixture.manager(), fixture.tenant(), target, barrier));
-                first.get(20, java.util.concurrent.TimeUnit.SECONDS); assertThat(second.get(20, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
-                assertThat(status(fixture, target)).isEqualTo("TERMINATED");
-            }
-        } finally { executor.shutdownNow(); assertThat(executor.awaitTermination(20, java.util.concurrent.TimeUnit.SECONDS)).isTrue(); }
+    @Test void recoveryAndTerminationWaitForTheTenantLockAndNeverResurrectTerminalMembership() throws Exception {
+        var fixture = fixture();
+        for (int round = 0; round < 8; round++) {
+            var target = member(fixture); administration.suspend(fixture.manager(), fixture.tenant(), target, UUID.randomUUID());
+            var outcomes = LockWaitHarness.runWhileHeld(jdbc.getDataSource(), holder -> holdTenantLock(holder, fixture.tenant()), 2,
+                    () -> raced(new Attempt("recover", fixture.manager(), fixture.tenant(), target),
+                            new Attempt("terminate", fixture.manager(), fixture.tenant(), target)));
+            assertThat(outcomes.get(1)).isTrue();
+            assertThat(status(fixture, target)).isEqualTo("TERMINATED");
+        }
     }
-    @Test void concurrentGovernanceActorsCannotDisableEachOther() throws Exception {
+    @Test void mutualTerminationWaitsForTheTenantLockAndLeavesOneGovernor() throws Exception {
+        for (int round = 0; round < 8; round++) {
+            var fixture = fixture(); var other = secondGovernor(fixture);
+            var outcomes = LockWaitHarness.runWhileHeld(jdbc.getDataSource(), holder -> holdTenantLock(holder, fixture.tenant()), 2,
+                    () -> raced(new Attempt("terminate", fixture.manager(), fixture.tenant(), other),
+                            new Attempt("terminate", other, fixture.tenant(), fixture.manager())));
+            assertThat(outcomes.stream().filter(done -> done).count()).isEqualTo(1);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM users.tenant_memberships WHERE tenant_id = ? AND status = 'ACTIVE'", Integer.class, fixture.tenant())).isEqualTo(1);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM workforce.staff_profiles WHERE tenant_id = ?", Integer.class, fixture.tenant())).isEqualTo(2);
+        }
+    }
+    @Test void suspensionWaitsForTheMembershipRowLockAndSeesTheCommittedState() throws Exception {
+        var fixture = fixture(); var target = member(fixture);
+        // The holder changes the row without evidence; only a locking read in the second operation sees the new state.
+        var changed = LockWaitHarness.runWhileHeld(jdbc.getDataSource(), holder -> {
+            try (var statement = holder.prepareStatement("UPDATE users.tenant_memberships SET status = 'SUSPENDED' WHERE tenant_id = ? AND user_id = ?")) {
+                statement.setObject(1, fixture.tenant()); statement.setObject(2, target); statement.executeUpdate();
+            }
+        }, () -> invoke(api(), "suspend", fixture.manager(), fixture.tenant(), target));
+        assertThat(changed).isFalse();
+        assertThat(status(fixture, target)).isEqualTo("SUSPENDED");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM users.tenant_membership_events WHERE tenant_id = ? AND subject_user_id = ?", Integer.class, fixture.tenant(), target)).isZero();
+    }
+    private void holdTenantLock(java.sql.Connection holder, UUID tenant) throws java.sql.SQLException {
+        try (var statement = holder.prepareStatement("SELECT workforce.acquire_governance_tenant_lock(?)")) {
+            statement.setObject(1, tenant); statement.execute();
+        }
+    }
+    private record Attempt(String action, UUID actor, UUID tenant, UUID subject) {}
+    private java.util.List<Boolean> raced(Attempt first, Attempt second) throws Exception {
         var executor = java.util.concurrent.Executors.newFixedThreadPool(2);
         try {
-            for (int round = 0; round < 32; round++) {
-                var fixture = fixture(); var other = secondGovernor(fixture);
-                var barrier = new java.util.concurrent.CyclicBarrier(2);
-                var first = executor.submit(() -> race("terminate", fixture.manager(), fixture.tenant(), other, barrier));
-                var second = executor.submit(() -> race("terminate", other, fixture.tenant(), fixture.manager(), barrier));
-                var a = first.get(20, java.util.concurrent.TimeUnit.SECONDS); var b = second.get(20, java.util.concurrent.TimeUnit.SECONDS);
-                assertThat((a ? 1 : 0) + (b ? 1 : 0)).isEqualTo(1);
-                assertThat(jdbc.queryForObject("SELECT count(*) FROM users.tenant_memberships WHERE tenant_id = ? AND status = 'ACTIVE'", Integer.class, fixture.tenant())).isEqualTo(1);
-                assertThat(jdbc.queryForObject("SELECT count(*) FROM workforce.staff_profiles WHERE tenant_id = ?", Integer.class, fixture.tenant())).isEqualTo(2);
-            }
-        } finally { executor.shutdownNow(); assertThat(executor.awaitTermination(20, java.util.concurrent.TimeUnit.SECONDS)).isTrue(); }
+            var a = executor.submit(() -> attempt(first)); var b = executor.submit(() -> attempt(second));
+            return java.util.List.of(a.get(20, java.util.concurrent.TimeUnit.SECONDS), b.get(20, java.util.concurrent.TimeUnit.SECONDS));
+        } finally { executor.shutdownNow(); }
     }
-    private boolean race(String action, UUID actor, UUID tenant, UUID subject, java.util.concurrent.CyclicBarrier barrier) throws Exception {
-        barrier.await(10, java.util.concurrent.TimeUnit.SECONDS);
-        try { return invoke(api(), action, actor, tenant, subject); }
+    private boolean attempt(Attempt attempt) {
+        try { return invoke(api(), attempt.action(), attempt.actor(), attempt.tenant(), attempt.subject()); }
         catch (io.github.piresrenan.orderhub.workforce.application.port.in.TenantMembershipAdministrationUnavailableException exception) { return false; }
     }
     private UUID secondGovernor(Fixture fixture) {
