@@ -5,6 +5,7 @@ import javax.sql.DataSource;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.boot.health.contributor.HealthIndicator;
+import org.springframework.boot.jdbc.DataSourceUnwrapper;
 import org.springframework.boot.jdbc.health.DataSourceHealthIndicator;
 import org.springframework.context.EnvironmentAware;
 import org.springframework.context.annotation.Bean;
@@ -12,6 +13,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
+import com.zaxxer.hikari.HikariConfigMXBean;
 import com.zaxxer.hikari.HikariDataSource;
 
 /**
@@ -36,12 +38,17 @@ class DatabaseConfiguration {
 
     @Bean(name = READINESS, defaultCandidate = false)
     @Qualifier(READINESS)
-    HikariDataSource readinessDataSource(HikariDataSource applicationDataSource) {
+    HikariDataSource readinessDataSource(DataSource applicationDataSource) {
+        // The application pool may be wrapped, for example to observe it.
+        var application = DataSourceUnwrapper.unwrap(applicationDataSource, HikariConfigMXBean.class, HikariDataSource.class);
+        if (application == null) {
+            throw new IllegalStateException("The application database pool is not a HikariCP pool");
+        }
         var pool = new HikariDataSource();
         pool.setPoolName("orderhub-readiness");
-        pool.setJdbcUrl(applicationDataSource.getJdbcUrl());
-        pool.setUsername(applicationDataSource.getUsername());
-        pool.setPassword(applicationDataSource.getPassword());
+        pool.setJdbcUrl(application.getJdbcUrl());
+        pool.setUsername(application.getUsername());
+        pool.setPassword(application.getPassword());
         pool.setMaximumPoolSize(1);
         pool.setMinimumIdle(1);
         pool.setConnectionTimeout(READINESS_WAIT_MILLIS);

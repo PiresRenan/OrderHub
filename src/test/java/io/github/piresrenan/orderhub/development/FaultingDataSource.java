@@ -60,7 +60,6 @@ public class FaultingDataSource {
                     return bean;
                 }
                 var factory = new ProxyFactory(bean);
-                factory.setProxyTargetClass(true);
                 factory.addAdvice((MethodInterceptor) call -> {
                     if (!"getConnection".equals(call.getMethod().getName()) || !onRequestThread()) {
                         return call.proceed();
