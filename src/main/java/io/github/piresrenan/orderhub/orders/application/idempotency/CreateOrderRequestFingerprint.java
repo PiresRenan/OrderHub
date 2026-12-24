@@ -21,7 +21,7 @@ import io.github.piresrenan.orderhub.orders.application.port.in.CreateOrderComma
  *
  * <p>
  * Version 1 preserves Order item sequence and multiplicity and hashes a
- * deterministic binary representation with SHA-256.
+ * deterministic binary representation with SHA-384.
  * </p>
  */
 public final class CreateOrderRequestFingerprint {
@@ -59,7 +59,7 @@ public final class CreateOrderRequestFingerprint {
      * </p>
      *
      * @param command create-Order business command
-     * @return immutable SHA-256 request fingerprint
+     * @return immutable SHA-384 request fingerprint
      */
     public static CreateOrderRequestFingerprint from(
             CreateOrderCommand command) {
@@ -81,13 +81,13 @@ public final class CreateOrderRequestFingerprint {
                 "command.items");
 
         return new CreateOrderRequestFingerprint(
-                sha256(
+                sha384(
                         canonicalBytes(
                                 command)));
     }
 
     /**
-     * Returns an independent copy of the 32-byte SHA-256 fingerprint.
+     * Returns an independent copy of the 48-byte SHA-384 fingerprint.
      *
      * @return defensive copy of fingerprint bytes
      */
@@ -195,21 +195,21 @@ public final class CreateOrderRequestFingerprint {
                 value.getLeastSignificantBits());
     }
 
-    private static byte[] sha256(
+    private static byte[] sha384(
             byte[] canonical) {
 
         try {
 
             return MessageDigest
                     .getInstance(
-                            "SHA-256")
+                            "SHA-384")
                     .digest(
                             canonical);
 
         } catch (NoSuchAlgorithmException exception) {
 
             throw new IllegalStateException(
-                    "SHA-256 digest algorithm is unavailable",
+                    "SHA-384 digest algorithm is unavailable",
                     exception);
         }
     }

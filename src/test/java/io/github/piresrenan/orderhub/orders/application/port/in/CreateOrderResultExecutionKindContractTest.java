@@ -101,7 +101,7 @@ class CreateOrderResultExecutionKindContractTest {
                                 VARIANT_ID,
                                 1)),
                 CreateOrderIdempotencyKeyDigest.of(
-                        new byte[32]));
+                        new byte[48]));
     }
 
     private static Order order() {

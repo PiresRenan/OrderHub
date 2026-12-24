@@ -79,7 +79,7 @@ class CreateOrderAllocationOutcomeTest {
                                         new CreateOrderCommand.Item(
                                                 variantId,
                                                 2)),
-                                CreateOrderIdempotencyKeyDigest.of(new byte[32])));
+                                CreateOrderIdempotencyKeyDigest.of(new byte[48])));
 
         assertThat(result.order().id())
                 .isEqualTo(orderId);

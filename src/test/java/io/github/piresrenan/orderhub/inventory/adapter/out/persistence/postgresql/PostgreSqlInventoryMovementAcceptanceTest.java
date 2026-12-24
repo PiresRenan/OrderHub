@@ -81,6 +81,8 @@ class PostgreSqlInventoryMovementAcceptanceTest {
         assertThat(onHand()).isEqualTo(10);
         assertThat(count("movements")).isEqualTo(1);
         assertThat(count("tenant_policies")).isZero();
+        assertThat(jdbc.queryForMap("SELECT fingerprint_version, length(fingerprint) AS size FROM inventory.movements WHERE tenant_id = ?",
+                tenant)).containsEntry("fingerprint_version", 2).containsEntry("size", 96);
     }
     @Test void lostResponseReplayDoesNotRepeatReceiptOrChangeOriginalEvidence() {
         var request = receipt(10);

@@ -117,7 +117,7 @@ select additional authority.
 | Customer account link | Fixed `15m`, PostgreSQL time | Current authorized Staff issues for an existing Customer. An already authenticated internal User consumes it; knowledge of Customer UUID alone is not proof. |
 | External identity link | Fixed `15m`, PostgreSQL time | An authenticated User issues a proof. An independently verified external identity consumes it and links to that same User. |
 
-Proofs use 256 bits of cryptographic entropy. Persistence retains a SHA-256
+Proofs use 256 bits of cryptographic entropy. Persistence retains a SHA-384
 digest, not the raw credential. New issuance returns the raw credential once;
 matching replay returns only the existing proof/intent identifier, never another
 credential. If that successful response is lost, use the operation's authorized

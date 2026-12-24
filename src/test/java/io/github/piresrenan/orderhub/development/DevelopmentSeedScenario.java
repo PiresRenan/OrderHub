@@ -185,7 +185,7 @@ final class DevelopmentSeedScenario {
                 }
                 var key = DevelopmentSeedCatalog.idempotencyKey(order.key());
                 var result = boundaries.orders().create(users.get(order.persona()), new CreateOrderCommand(tenantIds.get(tenant),
-                        DevelopmentSeedCatalog.id(tenant, "customer", order.customer()), items, CreateOrderIdempotencyKeyDigest.of(sha256(key))));
+                        DevelopmentSeedCatalog.id(tenant, "customer", order.customer()), items, CreateOrderIdempotencyKeyDigest.of(sha384(key))));
                 orders.add(entry("key", order.key(), "tenant", tenant, "persona", order.persona(), "customer", order.customer(),
                         "orderId", result.order().id(), "idempotencyKey", key, "items", described,
                         "allocation", result.allocationOutcome().name()));
@@ -369,11 +369,11 @@ final class DevelopmentSeedScenario {
         return map;
     }
 
-    private static byte[] sha256(String value) {
+    private static byte[] sha384(String value) {
         try {
-            return MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+            return MessageDigest.getInstance("SHA-384").digest(value.getBytes(StandardCharsets.UTF_8));
         } catch (java.security.NoSuchAlgorithmException failure) {
-            throw new IllegalStateException("SHA-256 is unavailable", failure);
+            throw new IllegalStateException("SHA-384 is unavailable", failure);
         }
     }
 }

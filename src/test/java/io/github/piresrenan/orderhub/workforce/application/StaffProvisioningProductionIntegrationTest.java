@@ -46,6 +46,22 @@ class StaffProvisioningProductionIntegrationTest {
     @Autowired private io.github.piresrenan.orderhub.workforce.application.port.out.StaffProvisioningIntentRepository intentRepository;
     @Autowired private io.github.piresrenan.orderhub.workforce.application.port.out.StaffProvisioningCompletion completion;
 
+    /** Why: an intent stored with the retired SHA-256 digest must not be recognized; it fails exactly like an unknown secret. */
+    @Test
+    void aSecretStoredWithASha256DigestIsRefusedLikeAnUnknownSecret() throws Exception {
+        var fixture = fixture();
+        jdbc.update("UPDATE workforce.staff_provisioning_intents SET secret_digest = ? WHERE intent_id = ?",
+                java.security.MessageDigest.getInstance("SHA-256").digest(java.util.Base64.getUrlDecoder().decode(fixture.issued().credential())),
+                fixture.issued().intentId());
+        var unknown = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(new byte[32]);
+        var asUnknown = org.assertj.core.api.Assertions.catchThrowable(
+                () -> consumption.consume(unknown, identity(fixture).issuer(), fixture.subject()));
+        var asStored = org.assertj.core.api.Assertions.catchThrowable(() -> consume(fixture));
+        assertThat(asUnknown).isInstanceOf(StaffProvisioningUnavailableException.class);
+        assertThat(asStored).isInstanceOf(asUnknown.getClass()).hasMessage(asUnknown.getMessage());
+        assertPendingWithoutTarget(fixture);
+    }
+
     @Test
     void completeRuntimeCreatesExactlyOneAuthorizedAuditedStaff() {
         var fixture = fixture();
@@ -377,7 +393,7 @@ class StaffProvisioningProductionIntegrationTest {
         var operation = jdbc.queryForObject("SELECT operation_id FROM workforce.staff_provisioning_intents WHERE intent_id = ?",
                 UUID.class, fixture.issued().intentId());
         var command = issuanceCommand(fixture, operation);
-        var digest = java.security.MessageDigest.getInstance("SHA-256").digest(java.util.Base64.getUrlDecoder().decode(fixture.issued().credential()));
+        var digest = java.security.MessageDigest.getInstance("SHA-384").digest(java.util.Base64.getUrlDecoder().decode(fixture.issued().credential()));
         var executor = Executors.newFixedThreadPool(2);
         var ownsIntent = new CountDownLatch(1);
         var proceed = new CountDownLatch(1);

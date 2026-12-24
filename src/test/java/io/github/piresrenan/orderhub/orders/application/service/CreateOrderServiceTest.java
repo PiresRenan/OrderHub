@@ -82,7 +82,7 @@ class CreateOrderServiceTest {
                                         new CreateOrderCommand.Item(
                                                 variantId,
                                                 2)),
-                                CreateOrderIdempotencyKeyDigest.of(new byte[32])));
+                                CreateOrderIdempotencyKeyDigest.of(new byte[48])));
 
         assertThat(result.order().id())
                 .isEqualTo(
@@ -166,7 +166,7 @@ class CreateOrderServiceTest {
                                 new CreateOrderCommand.Item(
                                         variantId,
                                         3)),
-                        CreateOrderIdempotencyKeyDigest.of(new byte[32])));
+                        CreateOrderIdempotencyKeyDigest.of(new byte[48])));
 
         assertThat(catalog.command.variantIds())
                 .containsExactly(
@@ -226,7 +226,7 @@ class CreateOrderServiceTest {
                                         new CreateOrderCommand.Item(
                                                 UUID.randomUUID(),
                                                 1)),
-                                CreateOrderIdempotencyKeyDigest.of(new byte[32])));
+                                CreateOrderIdempotencyKeyDigest.of(new byte[48])));
 
         assertThat(calls)
                 .hasValue(1);
@@ -271,7 +271,7 @@ class CreateOrderServiceTest {
                                 UUID.randomUUID(),
                                 UUID.randomUUID(),
                                 List.of(),
-                                CreateOrderIdempotencyKeyDigest.of(new byte[32]))))
+                                CreateOrderIdempotencyKeyDigest.of(new byte[48]))))
                 .isInstanceOf(
                         IllegalArgumentException.class)
                 .hasMessage(
@@ -337,7 +337,7 @@ class CreateOrderServiceTest {
                                         new CreateOrderCommand.Item(
                                                 UUID.randomUUID(),
                                                 1)),
-                                CreateOrderIdempotencyKeyDigest.of(new byte[32]))))
+                                CreateOrderIdempotencyKeyDigest.of(new byte[48]))))
                 .isSameAs(
                         rejection);
 
@@ -403,7 +403,7 @@ class CreateOrderServiceTest {
                                         new CreateOrderCommand.Item(
                                                 UUID.randomUUID(),
                                                 1)),
-                                CreateOrderIdempotencyKeyDigest.of(new byte[32]))))
+                                CreateOrderIdempotencyKeyDigest.of(new byte[48]))))
                 .isSameAs(
                         rejection);
 

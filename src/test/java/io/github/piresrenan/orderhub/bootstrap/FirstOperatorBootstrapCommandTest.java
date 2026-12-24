@@ -88,7 +88,7 @@ class FirstOperatorBootstrapCommandTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM users.users", Long.class)).isEqualTo(1);
         assertThat(jdbc.queryForList("SELECT permission_code FROM access_control.administrative_grants", String.class))
                 .containsExactly("PLATFORM_TENANTS_MANAGE");
-        assertThat(history(jdbc)).containsExactly("44", "45", "46");
+        assertThat(history(jdbc)).containsExactly("44", "45", "46", "47", "48", "49");
     }
 
     @Test
@@ -208,8 +208,9 @@ class FirstOperatorBootstrapCommandTest {
         var name = "command_case_" + DATABASES.incrementAndGet();
         new JdbcTemplate(new DriverManagerDataSource(POSTGRES.getJdbcUrl(), USERNAME, PASSWORD)).execute("CREATE DATABASE " + name);
         var flyway = Flyway.configure().dataSource(url(name), USERNAME, PASSWORD).locations("classpath:db/migration", "classpath:db/baseline");
-        // Pinned: later forward migrations are qualified by their own tests.
-        flyway.target(target == null ? "46" : target);
+        // Pinned to the version that accepts the SHA-384 ceremony fingerprint (V48, validated by V49);
+        // later forward migrations are qualified by their own tests.
+        flyway.target(target == null ? "49" : target);
         flyway.load().migrate();
         return name;
     }

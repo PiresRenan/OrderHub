@@ -126,7 +126,7 @@ class StaffProvisioningIssuanceServiceTest {
 
         assertThat(persisted.secretDigest())
                 .containsExactly(
-                        sha256(
+                        sha384(
                                 rawSecret));
 
         assertThat(persisted.requestFingerprint())
@@ -443,7 +443,7 @@ class StaffProvisioningIssuanceServiceTest {
             IssueStaffProvisioningIntentCommand command) {
 
         var digest =
-                sha256Digest();
+                sha384Digest();
 
         updateLengthPrefixed(
                 digest,
@@ -525,25 +525,25 @@ class StaffProvisioningIssuanceServiceTest {
                 value);
     }
 
-    private byte[] sha256(
+    private byte[] sha384(
             byte[] value) {
 
-        return sha256Digest()
+        return sha384Digest()
                 .digest(
                         value);
     }
 
-    private MessageDigest sha256Digest() {
+    private MessageDigest sha384Digest() {
 
         try {
 
             return MessageDigest.getInstance(
-                    "SHA-256");
+                    "SHA-384");
 
         } catch (NoSuchAlgorithmException exception) {
 
             throw new AssertionError(
-                    "SHA-256 must be available in the Java runtime",
+                    "SHA-384 must be available in the Java runtime",
                     exception);
         }
     }

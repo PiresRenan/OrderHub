@@ -104,9 +104,9 @@ class CreateOrderRequestFingerprintContractTest {
 
         assertThat(actual)
                 .as(
-                        "Fingerprint must be SHA-256 of the versioned canonical binary command representation")
+                        "Fingerprint must be SHA-384 of the versioned canonical binary command representation")
                 .hasSize(
-                        32)
+                        48)
                 .containsExactly(
                         expected);
 
@@ -321,7 +321,7 @@ class CreateOrderRequestFingerprintContractTest {
 
         return MessageDigest
                 .getInstance(
-                        "SHA-256")
+                        "SHA-384")
                 .digest(
                         canonical.toByteArray());
     }
@@ -362,7 +362,7 @@ class CreateOrderRequestFingerprintContractTest {
             byte marker) {
 
         var bytes =
-                new byte[32];
+                new byte[48];
 
         bytes[0] =
                 marker;

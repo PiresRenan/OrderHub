@@ -44,14 +44,14 @@ class OrderIdempotencyKeyApplicationBoundaryTest {
         var expectedDigest =
                 MessageDigest
                         .getInstance(
-                                "SHA-256")
+                                "SHA-384")
                         .digest(
                                 rawKey.getBytes(
                                         StandardCharsets.UTF_8));
 
         assertThat(expectedDigest)
                 .hasSize(
-                        32);
+                        48);
 
         var capturedCommand =
                 new AtomicReference<CreateOrderCommand>();
@@ -173,13 +173,13 @@ class OrderIdempotencyKeyApplicationBoundaryTest {
 
         assertThat(actualDigest)
                 .as(
-                        "SHA-256 digest must contain exactly 32 bytes")
+                        "SHA-384 digest must contain exactly 48 bytes")
                 .hasSize(
-                        32);
+                        48);
 
         assertThat(actualDigest)
                 .as(
-                        "Application identity must equal SHA-256(UTF-8(Idempotency-Key))")
+                        "Application identity must equal SHA-384(UTF-8(Idempotency-Key))")
                 .containsExactly(
                         expectedDigest);
 

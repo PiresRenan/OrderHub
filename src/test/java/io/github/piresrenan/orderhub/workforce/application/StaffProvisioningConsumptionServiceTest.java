@@ -42,7 +42,7 @@ class StaffProvisioningConsumptionServiceTest {
         var staffId = UUID.randomUUID();
         when(intents.consumePending(any(), any())).thenAnswer(call -> {
             assertThat(withinTransaction).isTrue();
-            assertThat((byte[]) call.getArgument(0)).isEqualTo(MessageDigest.getInstance("SHA-256").digest(new byte[32]));
+            assertThat((byte[]) call.getArgument(0)).isEqualTo(MessageDigest.getInstance("SHA-384").digest(new byte[32]));
             return Optional.of(intent);
         });
         when(users.resolveOrCreate(any())).thenReturn(new ResolvedUserIdentity(userId));

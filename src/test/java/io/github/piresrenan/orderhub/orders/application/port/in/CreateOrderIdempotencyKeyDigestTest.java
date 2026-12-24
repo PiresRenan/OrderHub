@@ -11,7 +11,7 @@ class CreateOrderIdempotencyKeyDigestTest {
     void defensivelyCopiesInputAndOutputBytes() {
 
         var source =
-                new byte[32];
+                new byte[48];
 
         source[0] =
                 1;
@@ -42,7 +42,7 @@ class CreateOrderIdempotencyKeyDigestTest {
     void comparesDigestIdentitiesByByteContent() {
 
         var firstBytes =
-                new byte[32];
+                new byte[48];
 
         firstBytes[31] =
                 42;
@@ -68,19 +68,25 @@ class CreateOrderIdempotencyKeyDigestTest {
     }
 
     @Test
-    void rejectsValuesThatAreNotExactlySha256Width() {
+    void rejectsValuesThatAreNotExactlySha384Width() {
 
         assertThatThrownBy(() ->
                 CreateOrderIdempotencyKeyDigest.of(
-                        new byte[31]))
+                        new byte[32]))
                 .isInstanceOf(
                         IllegalArgumentException.class)
                 .hasMessage(
-                        "Create-order idempotency key digest must contain exactly 32 bytes");
+                        "Create-order idempotency key digest must contain exactly 48 bytes");
 
         assertThatThrownBy(() ->
                 CreateOrderIdempotencyKeyDigest.of(
-                        new byte[33]))
+                        new byte[47]))
+                .isInstanceOf(
+                        IllegalArgumentException.class);
+
+        assertThatThrownBy(() ->
+                CreateOrderIdempotencyKeyDigest.of(
+                        new byte[49]))
                 .isInstanceOf(
                         IllegalArgumentException.class);
 
@@ -95,7 +101,7 @@ class CreateOrderIdempotencyKeyDigestTest {
     void redactsDigestFromDiagnosticRepresentation() {
 
         var bytes =
-                new byte[32];
+                new byte[48];
 
         bytes[0] =
                 99;

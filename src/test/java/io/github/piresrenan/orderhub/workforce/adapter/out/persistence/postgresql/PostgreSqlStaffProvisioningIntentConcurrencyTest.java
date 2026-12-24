@@ -585,7 +585,7 @@ class PostgreSqlStaffProvisioningIntentConcurrencyTest {
             int attempt) {
 
         var bytes =
-                new byte[32];
+                new byte[48];
 
         Arrays.fill(
                 bytes,

@@ -149,7 +149,7 @@ class SecurityRealJwtIdentityLifecycleAcceptanceTest {
         mvc.perform(post("/administration/tenants/" + fixture.tenant() + "/staff-provisioning").header("Authorization", bearer(fixture.platform())).contentType("application/json").content(body))
                 .andExpect(status().isForbidden());
         var proof = coldProof();
-        var digest = java.security.MessageDigest.getInstance("SHA-256").digest(java.util.Base64.getUrlDecoder().decode(proof));
+        var digest = java.security.MessageDigest.getInstance("SHA-384").digest(java.util.Base64.getUrlDecoder().decode(proof));
         jdbc.update("DELETE FROM access_control.administrative_grants WHERE user_id = (SELECT issued_by_user_id FROM workforce.staff_provisioning_intents WHERE secret_digest = ?)", digest);
         mvc.perform(post("/identity/bootstrap/staff").header("Authorization", bearer(UUID.randomUUID().toString())).contentType("application/json").content(proofBody(proof)))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("identity-lifecycle-unavailable"));

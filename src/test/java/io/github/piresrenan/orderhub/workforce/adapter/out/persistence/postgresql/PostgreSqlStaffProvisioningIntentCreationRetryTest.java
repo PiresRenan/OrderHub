@@ -445,7 +445,7 @@ class PostgreSqlStaffProvisioningIntentCreationRetryTest {
             byte value) {
 
         var bytes =
-                new byte[32];
+                new byte[48];
 
         Arrays.fill(
                 bytes,

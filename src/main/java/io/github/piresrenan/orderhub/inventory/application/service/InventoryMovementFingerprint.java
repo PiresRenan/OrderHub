@@ -7,9 +7,10 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import io.github.piresrenan.orderhub.inventory.application.port.out.InventoryMovementRepository;
 import io.github.piresrenan.orderhub.inventory.domain.model.InventoryMovement;
 
-/** Version-one business intent; request correlation and server time are not retry identity. */
+/** Version-two business intent (SHA-384); request correlation and server time are not retry identity. */
 public final class InventoryMovementFingerprint {
     /** Prevents instantiation of the canonical encoding utility. */
     private InventoryMovementFingerprint() { }
@@ -19,7 +20,7 @@ public final class InventoryMovementFingerprint {
         try {
             var bytes = new ByteArrayOutputStream();
             var output = new DataOutputStream(bytes);
-            output.writeInt(1);
+            output.writeInt(InventoryMovementRepository.FINGERPRINT_VERSION);
             for (var id : new java.util.UUID[]{movement.tenantId(), movement.actorUserId(), movement.variantId()}) {
                 output.writeLong(id.getMostSignificantBits());
                 output.writeLong(id.getLeastSignificantBits());
@@ -29,7 +30,7 @@ public final class InventoryMovementFingerprint {
             var reason = movement.reason().getBytes(StandardCharsets.UTF_8);
             output.writeInt(reason.length);
             output.write(reason);
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes.toByteArray()));
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-384").digest(bytes.toByteArray()));
         } catch (IOException | NoSuchAlgorithmException exception) {
             throw new IllegalStateException("Inventory fingerprint could not be computed", exception);
         }

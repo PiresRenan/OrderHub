@@ -2,8 +2,8 @@
 
 Flyway owns the PostgreSQL schema, including the Spring Modulith publication registry.
 Spring Boot 4.2.1 resolves Flyway **12.11.0**. PostgreSQL **18.6** is the pinned development
-and test engine. The accepted history contains **44 versioned scripts** up to V46, plus V47 for the audit
-tables; V19 and V20 are deliberately absent and must not be reused. Where this page says
+and test engine. The accepted history contains **44 versioned scripts** up to V46, plus V47 (audit
+tables), V48 and V49 (SHA-384 digests); V19 and V20 are deliberately absent and must not be reused. Where this page says
 "the application", it means the retained application: it never migrates, a Job does
 ([ADR-0025](../adr/ADR-0025-production-database-access-and-migration-execution.md)).
 
@@ -153,6 +153,27 @@ OH-021's migration behavior; release promotion and production approval remain OH
    it again; do not bypass validation or manually mark a migration successful.
 
 Never run Flyway `clean` against a retained database.
+
+### Upgrade note: SHA-384 digests
+
+V48 and V49 widen the eight digest and fingerprint checks to accept 32 or 48 bytes (64 or 96
+hexadecimal characters), without changing a row: V48 adds the checks `NOT VALID`, V49 validates
+them. From this version the application writes and looks up only SHA-384. What stops being
+recognized, and why:
+
+- a link or provisioning credential issued before the upgrade and not yet used is refused like an
+  unknown credential, because its stored digest was computed with the previous algorithm: issue it
+  again, and cancel the old one if it must not stay open;
+- an Idempotency-Key used for an Order before the upgrade no longer matches its stored row, so
+  repeating the request creates a new Order;
+- an inventory movement operation recorded with fingerprint version 1 conflicts if its operation id
+  is repeated;
+- repeating the first-operator command after a ceremony that completed before the upgrade is no longer
+  recognized as the same operation: it reports that the ceremony is already completed, which is
+  what any other request gets.
+
+This is acceptable because no version has been published yet. The previous application version keeps
+writing the old size during a rollout, and the checks accept it.
 
 ## Online migrations
 

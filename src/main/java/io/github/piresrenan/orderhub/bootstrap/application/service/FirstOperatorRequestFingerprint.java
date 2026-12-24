@@ -28,10 +28,10 @@ final class FirstOperatorRequestFingerprint {
     }
 
     /**
-     * Derives the lowercase hex SHA-256 fingerprint of an exact request.
+     * Derives the lowercase hex SHA-384 fingerprint of an exact request.
      *
      * @param request exact issuer, subject and operation id
-     * @return 64 lowercase hexadecimal characters
+     * @return 96 lowercase hexadecimal characters
      */
     static String of(FirstOperatorBootstrapRequest request) {
         try {
@@ -43,7 +43,7 @@ final class FirstOperatorRequestFingerprint {
             canonical.writeLong(request.operationId().getLeastSignificantBits());
             writeLengthPrefixed(canonical, request.issuer());
             writeLengthPrefixed(canonical, request.subject());
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(material.toByteArray()));
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-384").digest(material.toByteArray()));
         } catch (IOException | NoSuchAlgorithmException exception) {
             throw new IllegalStateException("Bootstrap request fingerprint could not be derived", exception);
         }

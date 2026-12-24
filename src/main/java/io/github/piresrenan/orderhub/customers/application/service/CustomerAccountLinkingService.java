@@ -53,7 +53,7 @@ public final class CustomerAccountLinkingService implements CustomerAccountLinki
             requireManager(actor, tenant);
             var entropy = new byte[32];
             random.nextBytes(entropy);
-            var digest = sha256(entropy);
+            var digest = sha384(entropy);
             try {
                 var result = proofs.create(actor, tenant, customer, operation, correlation, digest);
                 if (!result.created()) { return new CustomerLinkIssuance.Replay(result.proof().proofId()); }
@@ -116,13 +116,13 @@ public final class CustomerAccountLinkingService implements CustomerAccountLinki
             if (decoded.length != 32 || !Base64.getUrlEncoder().withoutPadding().encodeToString(decoded).equals(value)) {
                 throw new CustomerLinkUnavailableException();
             }
-            return sha256(decoded);
+            return sha384(decoded);
         } finally { Arrays.fill(decoded, (byte) 0); }
     }
 
-    /** Hashes canonical bytes with the required SHA-256 algorithm. */
-    private static byte[] sha256(byte[] value) {
-        try { return MessageDigest.getInstance("SHA-256").digest(value); }
-        catch (NoSuchAlgorithmException exception) { throw new IllegalStateException("SHA-256 is unavailable", exception); }
+    /** Hashes canonical bytes with the required SHA-384 algorithm. */
+    private static byte[] sha384(byte[] value) {
+        try { return MessageDigest.getInstance("SHA-384").digest(value); }
+        catch (NoSuchAlgorithmException exception) { throw new IllegalStateException("SHA-384 is unavailable", exception); }
     }
 }

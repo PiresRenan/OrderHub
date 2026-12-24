@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.Objects;
 
 /**
- * Immutable SHA-256 identity of a create-Order idempotency key.
+ * Immutable SHA-384 identity of a create-Order idempotency key.
  *
  * <p>
  * Raw client-provided idempotency keys must not cross the application boundary.
@@ -15,7 +15,7 @@ import java.util.Objects;
 public final class CreateOrderIdempotencyKeyDigest {
 
     private static final int LENGTH_BYTES =
-            32;
+            48;
 
     private final byte[] bytes;
 
@@ -27,9 +27,9 @@ public final class CreateOrderIdempotencyKeyDigest {
     }
 
     /**
-     * Creates a digest identity from exactly one SHA-256-sized byte sequence.
+     * Creates a digest identity from exactly one SHA-384-sized byte sequence.
      *
-     * @param bytes 32-byte digest
+     * @param bytes 48-byte digest
      * @return immutable digest identity
      */
     public static CreateOrderIdempotencyKeyDigest of(
@@ -41,7 +41,7 @@ public final class CreateOrderIdempotencyKeyDigest {
 
         if (bytes.length != LENGTH_BYTES) {
             throw new IllegalArgumentException(
-                    "Create-order idempotency key digest must contain exactly 32 bytes");
+                    "Create-order idempotency key digest must contain exactly 48 bytes");
         }
 
         return new CreateOrderIdempotencyKeyDigest(
@@ -51,7 +51,7 @@ public final class CreateOrderIdempotencyKeyDigest {
     /**
      * Returns a defensive copy of the digest bytes.
      *
-     * @return independent 32-byte copy
+     * @return independent 48-byte copy
      */
     public byte[] bytes() {
 

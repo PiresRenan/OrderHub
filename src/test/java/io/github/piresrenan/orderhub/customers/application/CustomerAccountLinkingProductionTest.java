@@ -2,6 +2,7 @@ package io.github.piresrenan.orderhub.customers.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,6 +51,21 @@ class CustomerAccountLinkingProductionTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM customers.account_link_events WHERE tenant_id = ?", Integer.class, f.tenant())).isEqualTo(2);
         assertThatThrownBy(() -> api.consume(user, f.tenant(), credential)).isInstanceOf(CustomerLinkUnavailableException.class);
         assertThat(issued.toString()).doesNotContain(credential);
+    }
+
+    /** Why: a proof stored with the retired SHA-256 digest must not be recognized; it fails exactly like an unknown credential. */
+    @Test void aProofStoredWithASha256DigestIsRefusedLikeAnUnknownCredential() throws Exception {
+        var f = fixture();
+        var issued = issue(f);
+        var decoded = java.util.Base64.getUrlDecoder().decode(issued.credential());
+        jdbc.update("UPDATE customers.account_link_proofs SET credential_digest = ? WHERE proof_id = ?",
+                java.security.MessageDigest.getInstance("SHA-256").digest(decoded), issued.proofId());
+        var unknown = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(new byte[32]);
+        var asUnknown = catchThrowable(() -> api.consume(user(), f.tenant(), unknown));
+        var asStored = catchThrowable(() -> api.consume(user(), f.tenant(), issued.credential()));
+        assertThat(asUnknown).isInstanceOf(CustomerLinkUnavailableException.class);
+        assertThat(asStored).isInstanceOf(asUnknown.getClass()).hasMessage(asUnknown.getMessage());
+        assertPending(issued);
     }
 
     @Test void uuidKnowledgeAndAuthorityInAnotherTenantCannotIssueOrConsume() {
@@ -259,7 +275,7 @@ class CustomerAccountLinkingProductionTest {
                 var replay = (CustomerLinkIssuance.Replay) results.stream().filter(CustomerLinkIssuance.Replay.class::isInstance).findFirst().orElseThrow();
                 assertThat(replay.proofId()).isEqualTo(issued.proofId());
                 assertThat(jdbc.queryForObject("SELECT credential_digest FROM customers.account_link_proofs WHERE proof_id = ?", byte[].class, issued.proofId()))
-                        .isEqualTo(java.security.MessageDigest.getInstance("SHA-256").digest(java.util.Base64.getUrlDecoder().decode(issued.credential())));
+                        .isEqualTo(java.security.MessageDigest.getInstance("SHA-384").digest(java.util.Base64.getUrlDecoder().decode(issued.credential())));
                 assertThat(jdbc.queryForObject("SELECT count(*) FROM customers.account_link_events WHERE proof_id = ?", Integer.class, issued.proofId())).isEqualTo(1);
             }
         } finally { executor.shutdownNow(); assertThat(executor.awaitTermination(20, java.util.concurrent.TimeUnit.SECONDS)).isTrue(); }

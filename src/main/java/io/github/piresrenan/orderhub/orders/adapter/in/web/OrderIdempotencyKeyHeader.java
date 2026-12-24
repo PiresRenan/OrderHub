@@ -14,7 +14,7 @@ import io.github.piresrenan.orderhub.orders.application.port.in.CreateOrderIdemp
  *
  * <p>
  * The raw header value remains confined to this HTTP adapter. Once syntax is
- * accepted, it is immediately translated into a SHA-256 digest identity before
+ * accepted, it is immediately translated into a SHA-384 digest identity before
  * crossing into the application boundary.
  * </p>
  */
@@ -44,7 +44,7 @@ final class OrderIdempotencyKeyHeader {
      * into the application-safe cryptographic identity.
      *
      * @param headers HTTP request headers
-     * @return SHA-256 identity of the accepted opaque key
+     * @return SHA-384 identity of the accepted opaque key
      * @throws OrderIdempotencyKeyInvalidException when the header contract is
      *         violated
      */
@@ -68,7 +68,7 @@ final class OrderIdempotencyKeyHeader {
         }
 
         return CreateOrderIdempotencyKeyDigest.of(
-                sha256(
+                sha384(
                         value));
     }
 
@@ -100,14 +100,14 @@ final class OrderIdempotencyKeyHeader {
         return true;
     }
 
-    private static byte[] sha256(
+    private static byte[] sha384(
             String value) {
 
         try {
 
             return MessageDigest
                     .getInstance(
-                            "SHA-256")
+                            "SHA-384")
                     .digest(
                             value.getBytes(
                                     StandardCharsets.UTF_8));
@@ -115,7 +115,7 @@ final class OrderIdempotencyKeyHeader {
         } catch (NoSuchAlgorithmException exception) {
 
             throw new IllegalStateException(
-                    "SHA-256 digest algorithm is unavailable",
+                    "SHA-384 digest algorithm is unavailable",
                     exception);
         }
     }

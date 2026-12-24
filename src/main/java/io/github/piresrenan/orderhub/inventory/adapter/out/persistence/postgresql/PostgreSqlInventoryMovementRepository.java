@@ -27,14 +27,14 @@ public final class PostgreSqlInventoryMovementRepository implements InventoryMov
             var inserted=jdbc.update("""
                     INSERT INTO inventory.movements(tenant_id,operation_id,actor_user_id,variant_id,movement_type,
                         delta,reason,correlation_id,occurred_at,fingerprint_version,fingerprint)
-                    VALUES (?,?,?,?,?,?,?,?,?,1,?) ON CONFLICT (tenant_id,operation_id) DO NOTHING
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT (tenant_id,operation_id) DO NOTHING
                     """,movement.tenantId(),movement.operationId(),movement.actorUserId(),movement.variantId(),
                     movement.type().name(),movement.delta(),movement.reason(),movement.correlationId(),
-                    Timestamp.from(movement.occurredAt()),fingerprint);
+                    Timestamp.from(movement.occurredAt()),FINGERPRINT_VERSION,fingerprint);
             if(inserted==1) return Optional.empty();
             var previous=jdbc.query("SELECT * FROM inventory.movements WHERE tenant_id=? AND operation_id=?",
                     (row,n)-> {
-                        if(row.getInt("fingerprint_version")!=1 || !fingerprint.equals(row.getString("fingerprint")))
+                        if(row.getInt("fingerprint_version")!=FINGERPRINT_VERSION || !fingerprint.equals(row.getString("fingerprint")))
                             throw new InventoryAdministrationException(Reason.CONFLICT);
                         return map(row);
                     },movement.tenantId(),movement.operationId());
