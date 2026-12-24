@@ -102,8 +102,28 @@ failure; use focused tests while iterating.
 `verify` writes the report to `target/site/jacoco` (execution data in `target/jacoco.exec`); CI keeps it for 14 days.
 There is no minimum: the report is a measurement, not a gate. Surefire's `argLine` starts with `@{argLine}`, which
 is where JaCoCo puts its agent, so the Mockito agent and the TLS `-D` properties stay in place.
-The coverage baseline comes from a complete `clean verify` and is not recorded here until one is run on a
-candidate.
+
+Starting measurements, 2026-12-24, commit `884de253` (a complete `clean verify`, 1927 tests):
+
+| Module | Lines | Branches |
+| --- | --- | --- |
+| (application) | 9% of 11 | 0% of 6 |
+| administration | 99% of 97 | 86% of 14 |
+| analytics | 90% of 364 | 81% of 154 |
+| api | 96% of 253 | 84% of 122 |
+| authorization | 88% of 1129 | 68% of 500 |
+| bootstrap | 92% of 171 | 84% of 50 |
+| catalog | 97% of 1001 | 84% of 379 |
+| customers | 98% of 131 | 89% of 38 |
+| inventory | 98% of 574 | 89% of 200 |
+| migration | 35% of 111 | 32% of 76 |
+| orders | 94% of 859 | 78% of 184 |
+| organizations | 93% of 430 | 86% of 104 |
+| security | 92% of 911 | 86% of 470 |
+| tenants | 96% of 263 | 91% of 54 |
+| users | 98% of 499 | 89% of 131 |
+| workforce | 89% of 1359 | 68% of 448 |
+| **all** | 92% of 8163 | 78% of 2930 |
 
 ### Mutation testing (PIT 1.31.0)
 
