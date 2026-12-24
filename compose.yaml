@@ -6,14 +6,14 @@ services:
     image: postgres:18.6-trixie@sha256:4ef4dbc939d61acea57712655ddb4b4ab27419c913f94cca0cd57cb3ea3c2280
 
     environment:
-      POSTGRES_DB: ${ORDERHUB_DB_NAME:?ORDERHUB_DB_NAME is required: set it in .env, see .env.example}
-      POSTGRES_USER: ${ORDERHUB_DB_USER:?ORDERHUB_DB_USER is required: set it in .env, see .env.example}
-      POSTGRES_PASSWORD: ${ORDERHUB_DB_PASSWORD:?ORDERHUB_DB_PASSWORD is required: set it in .env, see .env.example}
+      POSTGRES_DB: "${ORDERHUB_DB_NAME:?ORDERHUB_DB_NAME is required: set it in .env, see .env.example}"
+      POSTGRES_USER: "${ORDERHUB_DB_USER:?ORDERHUB_DB_USER is required: set it in .env, see .env.example}"
+      POSTGRES_PASSWORD: "${ORDERHUB_DB_PASSWORD:?ORDERHUB_DB_PASSWORD is required: set it in .env, see .env.example}"
 
       # Passwords of the two application accounts. roles.sql, mounted below, reads
       # them from the environment on the first start of an empty data directory.
-      ORDERHUB_OWNER_PASSWORD: ${ORDERHUB_DB_OWNER_PASSWORD:?ORDERHUB_DB_OWNER_PASSWORD is required: set it in .env, see .env.example}
-      ORDERHUB_APP_PASSWORD: ${ORDERHUB_DB_APP_PASSWORD:?ORDERHUB_DB_APP_PASSWORD is required: set it in .env, see .env.example}
+      ORDERHUB_OWNER_PASSWORD: "${ORDERHUB_DB_OWNER_PASSWORD:?ORDERHUB_DB_OWNER_PASSWORD is required: set it in .env, see .env.example}"
+      ORDERHUB_APP_PASSWORD: "${ORDERHUB_DB_APP_PASSWORD:?ORDERHUB_DB_APP_PASSWORD is required: set it in .env, see .env.example}"
 
     # Creates orderhub_owner (migrations) and orderhub_app (the application) once,
     # when the database is first initialised. An existing Compose database keeps
@@ -52,9 +52,9 @@ services:
         condition: service_healthy
 
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${ORDERHUB_DB_NAME:?ORDERHUB_DB_NAME is required: set it in .env, see .env.example}
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/${ORDERHUB_DB_NAME:?ORDERHUB_DB_NAME is required: set it in .env, see .env.example}"
       SPRING_DATASOURCE_USERNAME: orderhub_owner
-      SPRING_DATASOURCE_PASSWORD: ${ORDERHUB_DB_OWNER_PASSWORD:?ORDERHUB_DB_OWNER_PASSWORD is required: set it in .env, see .env.example}
+      SPRING_DATASOURCE_PASSWORD: "${ORDERHUB_DB_OWNER_PASSWORD:?ORDERHUB_DB_OWNER_PASSWORD is required: set it in .env, see .env.example}"
 
     user: "10001:10001"
     read_only: true
@@ -91,9 +91,9 @@ services:
     # environment. No credentials or environment-specific addresses are baked
     # into application.properties or the OCI image.
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${ORDERHUB_DB_NAME:?ORDERHUB_DB_NAME is required: set it in .env, see .env.example}
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/${ORDERHUB_DB_NAME:?ORDERHUB_DB_NAME is required: set it in .env, see .env.example}"
       SPRING_DATASOURCE_USERNAME: orderhub_app
-      SPRING_DATASOURCE_PASSWORD: ${ORDERHUB_DB_APP_PASSWORD:?ORDERHUB_DB_APP_PASSWORD is required: set it in .env, see .env.example}
+      SPRING_DATASOURCE_PASSWORD: "${ORDERHUB_DB_APP_PASSWORD:?ORDERHUB_DB_APP_PASSWORD is required: set it in .env, see .env.example}"
 
       # The application never migrates: the migrate service above does. At start
       # it only checks that the schema is not behind it.
