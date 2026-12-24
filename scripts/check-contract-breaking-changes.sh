@@ -83,12 +83,17 @@ echo "Comparing the contract with the copy committed at $latest."
 status=0
 "$oasdiff" breaking "$(native "$previous")" "$(native "$candidate")" --fail-on ERR --allow-external-refs=false || status=$?
 
+# Exit status 1 is "breaking changes found"; any other one means that oasdiff could not compare.
+if [ "$status" -gt 1 ]; then
+  echo "oasdiff could not compare the contract with $latest (exit status $status)." >&2
+  exit 1
+fi
 if [ "$status" -ne 0 ]; then
   if [ "$candidate_major" -gt "$latest_major" ]; then
     echo "Breaking changes against $latest are allowed: the candidate is version $candidate_version, a new major version." >&2
     exit 0
   fi
-  echo "Breaking changes against $latest (oasdiff exit status $status). A 1.x release only adds to the contract; see docs/api/compatibility.md." >&2
+  echo "Breaking changes against $latest. A 1.x release only adds to the contract; see docs/api/compatibility.md." >&2
   exit 1
 fi
 

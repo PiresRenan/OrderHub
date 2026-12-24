@@ -5,11 +5,11 @@
 #           build stage, or a stage without the Ubuntu archive date must never be accepted silently.
 # Scenario: small Dockerfiles written to a temporary directory; no Docker daemon is needed because every case is
 #           refused before the image is used, or runs with a stand-in for the docker command.
-# Covers:   base without @sha256; no stage named build; the shape of the archive; build stage using apt without
-#           --snapshot; the repository Dockerfile passes the static checks.
+# Covers:   base without @sha256; no stage named build; the shape of the archive; each apt-get command of the
+#           Dockerfile without the archive date, one at a time; the repository Dockerfile passes.
 # Expected: each refusal exits non-zero with its message; the archive has the JDK in one top-level folder, which is
-#           what actions/setup-java takes as the JDK home; the repository Dockerfile has a digest and a snapshot on
-#           every apt-get update.
+#           what actions/setup-java takes as the JDK home; the repository Dockerfile has a digest and the archive
+#           date on every apt-get command.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -60,31 +60,37 @@ else
   failed=$((failed + 1))
   echo "FAIL the archive does not have the JDK in one top-level folder: status ${status}" >&2
   sed 's/^/     /' "${work}/output" >&2
-  sed 's/^/     /' <<< "$entries" >&2
+  printf '     %s\n' "$entries" >&2
 fi
 
-# The repository Dockerfile: every apt-get update names the archive date.
-if grep -nE 'apt-get[^|&]* update' Dockerfile | grep -v -- '--snapshot "\${UBUNTU_SNAPSHOT}"' > "${work}/output"; then
-  failed=$((failed + 1))
-  echo "FAIL apt-get update without --snapshot in Dockerfile" >&2
-  sed 's/^/     /' "${work}/output" >&2
-else
-  echo "ok   Dockerfile: every apt-get update uses the archive date"
-fi
-if grep -c 'apt-get --snapshot "${UBUNTU_SNAPSHOT}" update' Dockerfile | grep -qx 2; then
-  echo "ok   Dockerfile: both stages update from the archive date"
+# The repository Dockerfile: every apt-get command names the archive date, and both stages upgrade from it.
+# undated <Dockerfile>: prints the apt-get lines that do not name the date.
+undated() {
+  grep -nE '^[^#]*apt-get ' "$1" | grep -vE 'apt-get --snapshot "\$\{UBUNTU_SNAPSHOT\}" (update|upgrade|install)' || true
+}
+if [ -z "$(undated Dockerfile)" ] && [ "$(grep -cE '^[^#]*apt-get .* upgrade --yes' Dockerfile)" -eq 2 ]; then
+  echo "ok   Dockerfile: every apt-get command uses the archive date, in both stages"
 else
   failed=$((failed + 1))
-  echo "FAIL Dockerfile: expected the archive date in both stages" >&2
+  echo "FAIL Dockerfile: an apt-get command without the archive date, or a stage without its upgrade" >&2
+  undated Dockerfile >&2
 fi
 
-# A Dockerfile whose build stage lacks the archive date is refused by the same static check.
-sed 's/ --snapshot "\${UBUNTU_SNAPSHOT}" update/ update/' Dockerfile > "${work}/Dockerfile.nosnapshot"
-if grep -nE 'apt-get[^|&]* update' "${work}/Dockerfile.nosnapshot" | grep -v -- '--snapshot "\${UBUNTU_SNAPSHOT}"' > /dev/null; then
-  echo "ok   refused  Dockerfile without the archive date"
-else
+# Without the date in a single command, whichever it is, the same check refuses the file.
+commands=0
+while IFS=: read -r line _; do
+  commands=$((commands + 1))
+  sed "${line}s/ --snapshot \"\${UBUNTU_SNAPSHOT}\"//" Dockerfile > "${work}/Dockerfile.undated"
+  if [ "$(undated "${work}/Dockerfile.undated" | grep -c .)" -eq 1 ]; then
+    echo "ok   refused  the apt-get command of line ${line} without the archive date"
+  else
+    failed=$((failed + 1))
+    echo "FAIL the apt-get command of line ${line} was accepted without the archive date" >&2
+  fi
+done < <(grep -nE '^[^#]*apt-get ' Dockerfile)
+if [ "$commands" -lt 5 ]; then
   failed=$((failed + 1))
-  echo "FAIL a Dockerfile without the archive date was accepted" >&2
+  echo "FAIL expected at least 5 apt-get commands in the Dockerfile, found ${commands}" >&2
 fi
 
 if [ "$failed" -ne 0 ]; then

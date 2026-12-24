@@ -265,6 +265,24 @@ test('a higher major version shows the breaking changes and still passes', () =>
     assert.match(result.stderr, /new major version/);
 });
 
+test('a comparison that did not run fails, also for a new major version', () => {
+    const directory = repository();
+    write(directory, SNAPSHOT, contract());
+    commit(directory, 'release');
+    git(directory, 'tag', 'v1.4.0');
+    const next = contract();
+    next.info.version = '2.0.0';
+    next.paths['/items'].get.responses[200].content['application/json'].schema = {
+        $ref: '#/components/schemas/Missing',
+    };
+
+    const result = run(directory, next);
+
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /could not compare/);
+    assert.doesNotMatch(result.stderr, /allowed/);
+});
+
 test('a breaking change in a 1.x candidate still fails', () => {
     const directory = repository();
     write(directory, SNAPSHOT, contract());

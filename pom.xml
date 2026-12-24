@@ -330,6 +330,12 @@
                                 <requireJavaVersion>
                                     <version>[25,26)</version>
                                 </requireJavaVersion>
+                                <!-- The rule above is about the JDK that runs Maven; this one, about the bytecode. -->
+                                <requireProperty>
+                                    <property>maven.compiler.release</property>
+                                    <regex>25</regex>
+                                    <regexMessage>The application is compiled for Java 25: java.version must be 25.</regexMessage>
+                                </requireProperty>
                                 <requireMavenVersion>
                                     <version>[3.9.16,4)</version>
                                 </requireMavenVersion>
@@ -366,7 +372,7 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
-                    <argLine>-javaagent:${org.mockito:mockito-core:jar} -XX:-EnableDynamicAgentLoading</argLine>
+                    <argLine>"-javaagent:${org.mockito:mockito-core:jar}" -XX:-EnableDynamicAgentLoading</argLine>
                 </configuration>
             </plugin>
 

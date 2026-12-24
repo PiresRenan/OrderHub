@@ -13,9 +13,9 @@ not when it is exploited.
 | The image and its base images, without a code change | Weekly workflow (`.github/workflows/scheduled-security.yml`) | Same rule for the image; the two bases are only reported |
 
 The Maven build also enforces, in the `validate` phase, with the Maven Enforcer plugin (version managed by Spring Boot):
-dependency convergence, Java `[25,26)`, Maven `[3.9.16,4)` and no repeated dependency version in the POM. A convergence
-conflict is resolved by managing the higher version in `dependencyManagement` with the reason written next to it, never
-by excluding the rule.
+dependency convergence, a JDK in `[25,26)`, bytecode for Java 25, Maven `[3.9.16,4)` and no repeated dependency version
+in the POM. A convergence conflict is resolved by managing the higher version in `dependencyManagement` with the reason
+written next to it, never by excluding the rule.
 
 Vulnerabilities that have no fix yet cannot be acted on, so they never fail a scan. They are listed in the log and in
 the job summary of the run, to be read.

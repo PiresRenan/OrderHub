@@ -8,18 +8,19 @@ The project follows Semantic Versioning.
 
 ### Build rules and support policy (#77)
 
-- The Maven build enforces dependency convergence, Java `[25,26)`, Maven `[3.9.16,4)` and no repeated
-  dependency version in the POM. `docs/ROADMAP.md` states the Spring Boot version policy.
+- The Maven build enforces dependency convergence, a JDK in `[25,26)`, bytecode for Java 25, Maven
+  `[3.9.16,4)` and no repeated dependency version in the POM. `docs/ROADMAP.md` states the Spring
+  Boot version policy.
 
 ### Spring Boot 4.2.1 and Java 25 (#67)
 
 - The application moves to Spring Boot 4.2.1 (Spring Modulith 2.2.0, ArchUnit 1.5.1, springdoc
   3.3.0) and Java 25, with Tomcat 11.0.30, Jackson 3.1.9 (Jackson 2 leaves the application), Flyway
-  12.11.0, PostgreSQL driver 42.7.15, HikariCP 7.1.0 and JUnit 6.1.3. This closes 5 CRITICAL and 10
-  HIGH vulnerabilities of the previous dependency set. The image uses Eclipse Temurin 25 on Ubuntu
-  26.04 with the operating system packages taken from a fixed archive date and without the unused
-  `pebble` program of that base, and CI uses the JDK extracted from the image build stage. The HTTP
-  contract is unchanged. Mockito is attached as an agent at test startup.
+  12.11.0, PostgreSQL driver 42.7.15, HikariCP 7.1.0 and JUnit 6.1.3. This closes 5 CRITICAL and 5
+  HIGH CVEs of the previous dependency set, in Tomcat and Jackson. The image uses Eclipse Temurin 25
+  on Ubuntu 26.04 with the operating system packages taken from a fixed archive date and without the
+  unused `pebble` program of that base, and CI uses the JDK extracted from the image build stage.
+  The HTTP contract is unchanged. Mockito is attached as an agent at test startup.
 
 ### Breaking-change check and compatibility policy (#75)
 
