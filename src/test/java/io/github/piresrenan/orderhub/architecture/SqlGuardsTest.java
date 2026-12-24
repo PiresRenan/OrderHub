@@ -70,7 +70,7 @@ class SqlGuardsTest {
     @BeforeAll
     static void readSchema() {
         var source = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
-        Flyway.configure().dataSource(source).locations("classpath:db/migration").load().migrate();
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(source).locations("classpath:db/migration").load().migrate();
         tenantTables = new TreeSet<>(new JdbcTemplate(source).queryForList("""
                 SELECT table_schema || '.' || table_name FROM information_schema.columns c
                 WHERE column_name = 'tenant_id' AND table_schema NOT IN ('pg_catalog', 'information_schema', 'public')

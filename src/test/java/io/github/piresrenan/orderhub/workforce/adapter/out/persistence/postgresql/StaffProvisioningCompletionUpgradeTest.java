@@ -31,7 +31,7 @@ class StaffProvisioningCompletionUpgradeTest {
     @Test
     void publishedIntentAndMigrationHistorySurviveCompletionUpgrade() {
         var dataSource = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
-        Flyway.configure().dataSource(dataSource).locations("classpath:db/migration").target("37").load().migrate();
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(dataSource).locations("classpath:db/migration").target("37").load().migrate();
         var jdbc = new JdbcTemplate(dataSource);
         var tenant = UUID.randomUUID();
         var department = UUID.randomUUID();
@@ -48,7 +48,7 @@ class StaffProvisioningCompletionUpgradeTest {
                 """, intent, tenant, UUID.randomUUID(), department, position, UUID.randomUUID(), UUID.randomUUID());
         var acceptedHistory = jdbc.queryForList("SELECT version, checksum FROM flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank");
         var proof = jdbc.queryForMap("SELECT intent_id, tenant_id, created_at, expires_at, consumed_at, cancelled_at, encode(secret_digest, 'hex') AS digest FROM workforce.staff_provisioning_intents WHERE intent_id = ?", intent);
-        var latest = Flyway.configure().dataSource(dataSource).locations("classpath:db/migration").load();
+        var latest = Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(dataSource).locations("classpath:db/migration").load();
         latest.migrate();
         latest.validate();
         assertThat(jdbc.queryForList("SELECT version, checksum FROM flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank"))

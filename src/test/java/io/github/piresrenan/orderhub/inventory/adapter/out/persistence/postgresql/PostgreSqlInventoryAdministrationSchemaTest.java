@@ -27,7 +27,7 @@ class PostgreSqlInventoryAdministrationSchemaTest {
     static void migrate() {
         var source = new DriverManagerDataSource(POSTGRES.getJdbcUrl(),
                 POSTGRES.getUsername(), POSTGRES.getPassword());
-        Flyway.configure().dataSource(source).load().migrate();
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(source).load().migrate();
         jdbc = new JdbcTemplate(source);
     }
 

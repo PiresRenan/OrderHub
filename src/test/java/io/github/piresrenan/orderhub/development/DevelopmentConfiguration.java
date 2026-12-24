@@ -19,6 +19,7 @@ import io.github.piresrenan.orderhub.inventory.application.service.InventoryAdmi
 import io.github.piresrenan.orderhub.inventory.application.service.InventoryPolicyAdministrationService;
 import io.github.piresrenan.orderhub.orders.application.port.in.CreateCustomerOrderUseCase;
 import io.github.piresrenan.orderhub.support.DatabaseAccounts;
+import io.github.piresrenan.orderhub.support.StatementCountingDataSource;
 import io.github.piresrenan.orderhub.organizations.application.port.in.administration.OrganizationAdministrationUseCase;
 import io.github.piresrenan.orderhub.organizations.application.port.in.administration.PlatformOrganizationUseCase;
 import io.github.piresrenan.orderhub.tenants.application.port.in.administration.PlatformTenantUseCase;
@@ -44,6 +45,21 @@ public class DevelopmentConfiguration {
         source.setUsername(DatabaseAccounts.APP);
         source.setPassword(DatabaseAccounts.APP_PASSWORD);
         return source;
+    }
+
+    /**
+     * Counts the statements of every request the application serves, for the bounded-work proofs. The counting
+     * wrapper replaces the pool bean after creation, so the pool itself stays the one this class owns.
+     */
+    @Bean
+    static org.springframework.beans.factory.config.BeanPostProcessor statementCountingPostProcessor() {
+        return new org.springframework.beans.factory.config.BeanPostProcessor() {
+            @Override
+            public Object postProcessAfterInitialization(Object bean, String name) {
+                return "developmentDataSource".equals(name) && bean instanceof DataSource source
+                        ? new StatementCountingDataSource(source) : bean;
+            }
+        };
     }
 
     /** Seeds once per fresh owned database; a failure aborts startup and disposes the whole fixture. */

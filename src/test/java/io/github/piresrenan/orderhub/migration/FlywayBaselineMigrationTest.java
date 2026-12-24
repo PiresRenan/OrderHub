@@ -88,7 +88,7 @@ class FlywayBaselineMigrationTest {
                 """);
         try (var pool = new HikariDataSource(config)) {
             // Callbacks need a third connection that this two-connection pool cannot give; none applies at 44.
-            assertThat(Flyway.configure().dataSource(pool).locations(HISTORY_LOCATION, BASELINE_LOCATION)
+            assertThat(Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(pool).locations(HISTORY_LOCATION, BASELINE_LOCATION)
                     .skipDefaultCallbacks(true).target("44").load().migrate().migrationsExecuted).isEqualTo(1);
             // Borrow both at the same time so a fresh untouched connection cannot
             // hide altered session state on Flyway's returned pooled connection.
@@ -154,7 +154,7 @@ class FlywayBaselineMigrationTest {
     @Test
     void existingV42DatabaseKeepsEveryHistoryRowAndBusinessValue() {
         var source = database("baseline_upgrade");
-        Flyway.configure().dataSource(source).locations(HISTORY_LOCATION).target("42").load().migrate();
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(source).locations(HISTORY_LOCATION).target("42").load().migrate();
         var jdbc = new JdbcTemplate(source);
         var user = UUID.fromString("10000000-0000-0000-0000-000000000001");
         var tenant = UUID.fromString("20000000-0000-0000-0000-000000000001");
@@ -211,10 +211,10 @@ class FlywayBaselineMigrationTest {
                 """, StandardCharsets.UTF_8);
         var fresh = database("baseline_later_fresh");
         var historical = database("baseline_later_history");
-        Flyway.configure().dataSource(historical).locations(HISTORY_LOCATION).target("44").load().migrate();
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(historical).locations(HISTORY_LOCATION).target("44").load().migrate();
 
         for (var source : List.of(fresh, historical)) {
-            var flyway = Flyway.configure().dataSource(source)
+            var flyway = Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(source)
                     .locations(BASELINE_LOCATION, "filesystem:" + laterMigrations.toAbsolutePath())
                     .load();
             assertThat(flyway.migrate().migrationsExecuted).isEqualTo(source == fresh ? 2 : 1);
@@ -248,7 +248,7 @@ class FlywayBaselineMigrationTest {
     }
 
     private static Flyway latest(DriverManagerDataSource source, String... locations) {
-        return Flyway.configure().dataSource(source).locations(locations).load();
+        return Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(source).locations(locations).load();
     }
 
     /** Versions of the migrations that exist in the history location, found by reading its files. */
@@ -262,7 +262,7 @@ class FlywayBaselineMigrationTest {
     }
 
     private static Flyway current(DriverManagerDataSource source) {
-        return Flyway.configure().dataSource(source).locations(HISTORY_LOCATION, BASELINE_LOCATION).target("44").load();
+        return Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(source).locations(HISTORY_LOCATION, BASELINE_LOCATION).target("44").load();
     }
 
     private static DriverManagerDataSource database(String name) {

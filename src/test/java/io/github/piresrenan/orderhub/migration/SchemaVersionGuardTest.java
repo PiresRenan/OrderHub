@@ -68,7 +68,7 @@ class SchemaVersionGuardTest {
 
         assertThatThrownBy(() -> SchemaVersionGuard.verify(app(database), LOCATIONS))
                 .isInstanceOf(SchemaVersionGuard.SchemaNotReadyException.class)
-                .hasMessageContaining("Missing migrations: 47, 48, 49.")
+                .hasMessageContaining("Missing migrations: 47, 48, 49, 50, 51, 52.")
                 .hasMessageNotContaining("Failed migrations");
     }
 
@@ -81,7 +81,7 @@ class SchemaVersionGuardTest {
         // The owner reads the empty history; the baseline is a shortcut for the migrator, so the versions after it stay pending.
         assertThatThrownBy(() -> SchemaVersionGuard.verify(owner(name), LOCATIONS))
                 .isInstanceOf(SchemaVersionGuard.SchemaNotReadyException.class)
-                .hasMessageContaining("Missing migrations: 45, 46, 47, 48, 49.");
+                .hasMessageContaining("Missing migrations: 45, 46, 47, 48, 49, 50, 51, 52.");
     }
 
     @Test
@@ -106,7 +106,7 @@ class SchemaVersionGuardTest {
         var database = database(null);
         var newer = directory.resolve("V9999__newer_than_this_version.sql");
         Files.writeString(newer, "CREATE TABLE public.newer_probe (id integer PRIMARY KEY);\n");
-        Flyway.configure().dataSource(owner(database))
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(owner(database))
                 .locations(LOCATIONS[0], LOCATIONS[1], "filesystem:" + directory.toAbsolutePath()).load().migrate();
         assertThat(new JdbcTemplate(admin(database)).queryForObject(
                 "SELECT max(version::int) FROM public.flyway_schema_history", Integer.class)).isEqualTo(9999);
@@ -174,7 +174,7 @@ class SchemaVersionGuardTest {
         new JdbcTemplate(new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()))
                 .execute("CREATE DATABASE " + name);
         DatabaseAccounts.install(POSTGRES, name);
-        var flyway = Flyway.configure().dataSource(owner(name)).locations(locations);
+        var flyway = Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(owner(name)).locations(locations);
         if (target != null) {
             flyway.target(target);
         }

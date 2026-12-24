@@ -28,14 +28,14 @@ class CustomerLinkUpgradeTest {
 
     @Test void publishedCustomersAndMigrationChecksumsSurviveUpgrade() {
         var source = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
-        Flyway.configure().dataSource(source).locations("classpath:db/migration").target("40").load().migrate();
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(source).locations("classpath:db/migration").target("40").load().migrate();
         var jdbc = new JdbcTemplate(source);
         var tenant = UUID.randomUUID(); var customer = UUID.randomUUID(); var user = UUID.randomUUID();
         jdbc.update("INSERT INTO customers.customer_profiles VALUES (?, ?)", tenant, customer);
         jdbc.update("INSERT INTO customers.customer_account_bindings VALUES (?, ?, ?)", tenant, customer, user);
         var original = jdbc.queryForList("SELECT * FROM customers.customer_account_bindings");
         var checksums = jdbc.queryForList("SELECT version, checksum FROM flyway_schema_history WHERE version IS NOT NULL");
-        Flyway.configure().dataSource(source).locations("classpath:db/migration").load().migrate();
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(source).locations("classpath:db/migration").load().migrate();
         assertThat(jdbc.queryForList("SELECT * FROM customers.customer_account_bindings")).isEqualTo(original);
         assertThat(jdbc.queryForList("SELECT version, checksum FROM flyway_schema_history WHERE version IS NOT NULL")).containsAll(checksums);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM customers.account_link_proofs", Integer.class)).isZero();

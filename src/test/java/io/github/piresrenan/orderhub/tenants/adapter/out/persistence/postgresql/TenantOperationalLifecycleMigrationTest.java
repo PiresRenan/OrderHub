@@ -42,7 +42,7 @@ class TenantOperationalLifecycleMigrationTest {
                         POSTGRES.getUsername(),
                         POSTGRES.getPassword());
 
-        Flyway.configure()
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false"))
                 .dataSource(dataSource)
                 .locations("classpath:db/migration")
                 .target(MigrationVersion.fromVersion("23"))
@@ -67,7 +67,7 @@ class TenantOperationalLifecycleMigrationTest {
                 tenantId,
                 "Existing Tenant");
 
-        Flyway.configure()
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false"))
                 .dataSource(dataSource)
                 .locations("classpath:db/migration")
                 .load()

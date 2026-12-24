@@ -40,7 +40,7 @@ class AdministrativeAuthorizationMigrationTest {
                         POSTGRES.getUsername(),
                         POSTGRES.getPassword());
 
-        Flyway.configure()
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false"))
                 .dataSource(dataSource)
                 .locations("classpath:db/migration")
                 .target(MigrationVersion.fromVersion("26"))
@@ -64,7 +64,7 @@ class AdministrativeAuthorizationMigrationTest {
                         "administrative_grants"))
                 .isZero();
 
-        Flyway.configure()
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false"))
                 .dataSource(dataSource)
                 .locations("classpath:db/migration")
                 .load()

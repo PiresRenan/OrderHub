@@ -3,7 +3,7 @@
 Flyway owns the PostgreSQL schema, including the Spring Modulith publication registry.
 Spring Boot 4.2.1 resolves Flyway **12.11.0**. PostgreSQL **18.6** is the pinned development
 and test engine. The accepted history contains **44 versioned scripts** up to V46, plus V47 (audit
-tables), V48 and V49 (SHA-384 digests); V19 and V20 are deliberately absent and must not be reused. Where this page says
+tables), V48 and V49 (SHA-384 digests) and V50 to V52 (the administrative read model); V19 and V20 are deliberately absent and must not be reused. Where this page says
 "the application", it means the retained application: it never migrates, a Job does
 ([ADR-0025](../adr/ADR-0025-production-database-access-and-migration-execution.md)).
 
@@ -153,6 +153,21 @@ OH-021's migration behavior; release promotion and production approval remain OH
    it again; do not bypass validation or manually mark a migration successful.
 
 Never run Flyway `clean` against a retained database.
+
+### Upgrade note: administrative read model
+
+V50 adds the nullable column `workforce.staff_profiles.created_at`, with a default for rows written
+from then on, and fills it for existing Staff from the `CONSUMED` provisioning evidence; a profile
+nobody can date stays `NULL`. V51 and V52 build the two indexes of ADR-0024 with `CREATE INDEX
+CONCURRENTLY`, each in a file of its own with `executeInTransaction=false`. The previous
+application version ignores the column and the indexes.
+
+Flyway's default lock is a transaction that stays open for the whole run, and a concurrent build waits for every
+older transaction, so the build would wait for the migrator itself until `lock_timeout` ended it
+(SQLSTATE `55P03`). Every path that migrates therefore sets
+`spring.flyway.postgresql.transactional-lock=false` (the Flyway property
+`flyway.postgresql.transactional.lock`): the migrator takes a session-level advisory lock instead, and
+two migrators started together still wait for each other.
 
 ### Upgrade note: SHA-384 digests
 

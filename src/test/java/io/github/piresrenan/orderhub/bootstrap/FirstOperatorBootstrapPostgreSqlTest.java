@@ -83,7 +83,7 @@ class FirstOperatorBootstrapPostgreSqlTest {
     static void migrateTemplate() {
         admin().execute("CREATE DATABASE " + TEMPLATE);
         var template = dataSource(TEMPLATE);
-        Flyway.configure().dataSource(template).locations("classpath:db/migration").load().migrate();
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(template).locations("classpath:db/migration").load().migrate();
     }
 
     @BeforeEach

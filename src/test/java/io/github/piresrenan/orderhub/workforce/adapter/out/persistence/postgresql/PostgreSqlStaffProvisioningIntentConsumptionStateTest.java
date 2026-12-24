@@ -57,7 +57,7 @@ class PostgreSqlStaffProvisioningIntentConsumptionStateTest {
                         POSTGRES.getUsername(),
                         POSTGRES.getPassword());
 
-        Flyway.configure()
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false"))
                 .dataSource(
                         dataSource)
                 .locations(

@@ -25,7 +25,7 @@ class BusinessAdministrationMigrationAcceptanceTest {
     @ParameterizedTest @ValueSource(strings={"32","34"})
     void upgradesAcceptedStateWithoutRewritingHistoricalFacts(String prior) {
         var source=new DriverManagerDataSource(postgres.getJdbcUrl(),postgres.getUsername(),postgres.getPassword());
-        Flyway.configure().dataSource(source).target(prior).load().migrate();
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(source).target(prior).load().migrate();
         var jdbc=new JdbcTemplate(source);
         var checksums=jdbc.queryForList("SELECT version,checksum FROM flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank");
         var tenant=UUID.randomUUID(); var product=UUID.randomUUID(); var variant=UUID.randomUUID(); var category=UUID.randomUUID();
@@ -42,7 +42,7 @@ class BusinessAdministrationMigrationAcceptanceTest {
                     VALUES (?,?,?,?,'PRODUCT_CREATED',0,1,'historical-evidence',CURRENT_TIMESTAMP)
                     """,UUID.randomUUID(),tenant,UUID.randomUUID(),product);
         }
-        var latest=Flyway.configure().dataSource(source).load(); latest.migrate(); latest.validate();
+        var latest=Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(source).load(); latest.migrate(); latest.validate();
         assertThat(jdbc.queryForList("SELECT version,checksum FROM flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank"))
                 .containsAll(checksums);
         assertThat(jdbc.queryForObject("SELECT revision FROM catalog.products WHERE tenant_id=? AND id=?",Long.class,tenant,product)).isEqualTo(1);

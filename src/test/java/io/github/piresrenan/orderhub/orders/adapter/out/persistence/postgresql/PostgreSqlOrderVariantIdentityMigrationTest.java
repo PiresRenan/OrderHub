@@ -71,7 +71,7 @@ class PostgreSqlOrderVariantIdentityMigrationTest {
         /*
          * Reconstruct the exact pre-V8 database shape.
          */
-        Flyway.configure()
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false"))
                 .dataSource(dataSource)
                 .locations("classpath:db/migration")
                 .target("7")
@@ -112,7 +112,7 @@ class PostgreSqlOrderVariantIdentityMigrationTest {
         /*
          * Apply V8 and every future migration available to this test run.
          */
-        Flyway.configure()
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false"))
                 .dataSource(dataSource)
                 .locations("classpath:db/migration")
                 .load()

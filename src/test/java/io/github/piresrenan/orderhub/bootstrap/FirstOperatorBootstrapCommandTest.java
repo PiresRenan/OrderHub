@@ -88,7 +88,7 @@ class FirstOperatorBootstrapCommandTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM users.users", Long.class)).isEqualTo(1);
         assertThat(jdbc.queryForList("SELECT permission_code FROM access_control.administrative_grants", String.class))
                 .containsExactly("PLATFORM_TENANTS_MANAGE");
-        assertThat(history(jdbc)).containsExactly("44", "45", "46", "47", "48", "49");
+        assertThat(history(jdbc)).containsExactly("44", "45", "46", "47", "48", "49", "50", "51", "52");
     }
 
     @Test
@@ -221,10 +221,10 @@ class FirstOperatorBootstrapCommandTest {
     private static String migratedDatabase(String target) {
         var name = "command_case_" + DATABASES.incrementAndGet();
         new JdbcTemplate(new DriverManagerDataSource(POSTGRES.getJdbcUrl(), USERNAME, PASSWORD)).execute("CREATE DATABASE " + name);
-        var flyway = Flyway.configure().dataSource(url(name), USERNAME, PASSWORD).locations("classpath:db/migration", "classpath:db/baseline");
-        // Pinned to the version that accepts the SHA-384 ceremony fingerprint (V48, validated by V49);
+        var flyway = Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(url(name), USERNAME, PASSWORD).locations("classpath:db/migration", "classpath:db/baseline");
+        // Pinned to the newest version this ceremony is qualified on (V50-V52 add the administrative read model);
         // later forward migrations are qualified by their own tests.
-        flyway.target(target == null ? "49" : target);
+        flyway.target(target == null ? "52" : target);
         flyway.load().migrate();
         return name;
     }

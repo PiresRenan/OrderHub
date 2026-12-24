@@ -23,7 +23,7 @@ class TenantMembershipEvidenceUpgradeTest {
 
     @Test void v42HistoricalLifecycleStateAndChecksumsSurvive() {
         var source = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
-        Flyway.configure().dataSource(source).target("42").load().migrate();
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(source).target("42").load().migrate();
         var jdbc = new JdbcTemplate(source);
         for (var state : new String[]{"ACTIVE", "SUSPENDED", "TERMINATED"}) {
             var user = UUID.randomUUID(); var tenant = UUID.randomUUID();
@@ -34,7 +34,7 @@ class TenantMembershipEvidenceUpgradeTest {
         var memberships = jdbc.queryForList("SELECT * FROM users.tenant_memberships ORDER BY user_id");
         var bindings = jdbc.queryForList("SELECT * FROM users.external_identity_bindings ORDER BY user_id");
         var checksums = jdbc.queryForList("SELECT version, checksum FROM flyway_schema_history WHERE version IS NOT NULL");
-        Flyway.configure().dataSource(source).load().migrate();
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(source).load().migrate();
         assertThat(jdbc.queryForList("SELECT * FROM users.tenant_memberships ORDER BY user_id")).isEqualTo(memberships);
         assertThat(jdbc.queryForList("SELECT * FROM users.external_identity_bindings ORDER BY user_id")).isEqualTo(bindings);
         assertThat(jdbc.queryForList("SELECT version, checksum FROM flyway_schema_history WHERE version IS NOT NULL")).containsAll(checksums);

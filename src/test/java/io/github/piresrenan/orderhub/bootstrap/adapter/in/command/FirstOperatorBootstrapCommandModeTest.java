@@ -66,7 +66,7 @@ class FirstOperatorBootstrapCommandModeTest {
     @Test
     void commandModeIsANonWebOneShotContextThatIsClosedBeforeReturning(CapturedOutput output) throws Exception {
         // Deployment owns migration; the command itself never migrates.
-        Flyway.configure().dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
                 .locations("classpath:db/migration", "classpath:db/baseline").load().migrate();
         var receipt = directory.resolve("receipt.json");
         Files.writeString(receipt, "{\"issuer\":\"https://identity.mode.test\",\"subject\":\"mode-subject\"}", StandardCharsets.UTF_8);

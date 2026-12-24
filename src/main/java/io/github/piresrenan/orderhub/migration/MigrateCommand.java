@@ -55,7 +55,8 @@ public final class MigrateCommand {
             "logging.level.root", "OFF",
             "spring.main.banner-mode", "off",
             "spring.main.log-startup-info", "false",
-            "spring.flyway.enabled", "true");
+            "spring.flyway.enabled", "true",
+            "spring.flyway.postgresql.transactional-lock", "false");
 
     private MigrateCommand() {
     }
