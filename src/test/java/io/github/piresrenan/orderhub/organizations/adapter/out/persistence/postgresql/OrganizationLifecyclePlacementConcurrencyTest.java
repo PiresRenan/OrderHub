@@ -3,7 +3,6 @@ package io.github.piresrenan.orderhub.organizations.adapter.out.persistence.post
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.UUID;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -25,6 +24,7 @@ import io.github.piresrenan.orderhub.organizations.application.port.out.Organiza
 import io.github.piresrenan.orderhub.organizations.application.port.out.OrganizationTenantPlacementResult;
 import io.github.piresrenan.orderhub.organizations.domain.model.Organization;
 import io.github.piresrenan.orderhub.organizations.domain.model.OrganizationStatus;
+import io.github.piresrenan.orderhub.support.LockWaitHarness;
 
 @Testcontainers
 class OrganizationLifecyclePlacementConcurrencyTest {
@@ -112,91 +112,35 @@ class OrganizationLifecyclePlacementConcurrencyTest {
                 seedOrganization(
                         "Shared Lock Organization");
 
-        var sharedLockAcquired =
-                new CountDownLatch(
-                        1);
+        var result =
+                LockWaitHarness.runWhileHeld(
+                        jdbcTemplate.getDataSource(),
+                        holder -> {
 
-        var releaseSharedLock =
-                new CountDownLatch(
-                        1);
-
-        var lifecycleWriterStarted =
-                new CountDownLatch(
-                        1);
-
-        try (var executor =
-                Executors.newFixedThreadPool(
-                        2)) {
-
-            var sharedLockFuture =
-                    executor.submit(() -> {
-
-                        transactionTemplate.executeWithoutResult(
-                                transactionStatus -> {
-
-                                    jdbcTemplate.queryForObject(
+                            try (var statement =
+                                    holder.prepareStatement(
                                             """
                                             SELECT status
                                             FROM organizations.organizations
                                             WHERE id = ?
                                             FOR SHARE
-                                            """,
-                                            String.class,
-                                            organization.id());
+                                            """)) {
 
-                                    sharedLockAcquired.countDown();
+                                statement.setObject(
+                                        1,
+                                        organization.id());
 
-                                    awaitLatch(
-                                            releaseSharedLock,
-                                            "shared placement lock release");
-                                });
-
-                        return null;
-                    });
-
-            awaitLatch(
-                    sharedLockAcquired,
-                    "shared placement lock acquisition");
-
-            var lifecycleFuture =
-                    executor.submit(() -> {
-
-                        lifecycleWriterStarted.countDown();
-
-                        return lifecycleRepository.setStatus(
+                                statement.execute();
+                            }
+                        },
+                        () -> lifecycleRepository.setStatus(
                                 organization.id(),
-                                OrganizationStatus.SUSPENDED);
-                    });
+                                OrganizationStatus.SUSPENDED));
 
-            awaitLatch(
-                    lifecycleWriterStarted,
-                    "lifecycle writer start");
-
-            try {
-                Thread.sleep(
-                        250);
-
-                assertThat(
-                        lifecycleFuture.isDone())
-                        .as(
-                                "lifecycle writer must wait for the placement-style FOR SHARE lock")
-                        .isFalse();
-
-            } finally {
-                releaseSharedLock.countDown();
-            }
-
-            assertThat(
-                    lifecycleFuture.get(
-                            10,
-                            TimeUnit.SECONDS))
-                    .isEqualTo(
-                            OrganizationLifecycleMutationResult.UPDATED);
-
-            sharedLockFuture.get(
-                    10,
-                    TimeUnit.SECONDS);
-        }
+        assertThat(
+                result)
+                .isEqualTo(
+                        OrganizationLifecycleMutationResult.UPDATED);
 
         assertThat(
                 organizationRepository.findById(
@@ -220,99 +164,34 @@ class OrganizationLifecyclePlacementConcurrencyTest {
         var tenantId =
                 UUID.randomUUID();
 
-        var lifecycleMutationReady =
-                new CountDownLatch(
-                        1);
+        var result =
+                LockWaitHarness.runWhileHeld(
+                        jdbcTemplate.getDataSource(),
+                        holder -> {
 
-        var releaseLifecycleMutation =
-                new CountDownLatch(
-                        1);
-
-        var placementStarted =
-                new CountDownLatch(
-                        1);
-
-        try (var executor =
-                Executors.newFixedThreadPool(
-                        2)) {
-
-            var lifecycleFuture =
-                    executor.submit(() -> {
-
-                        transactionTemplate.executeWithoutResult(
-                                transactionStatus -> {
-
-                                    jdbcTemplate.queryForObject(
-                                            """
-                                            SELECT status
-                                            FROM organizations.organizations
-                                            WHERE id = ?
-                                            FOR NO KEY UPDATE
-                                            """,
-                                            String.class,
-                                            organization.id());
-
-                                    jdbcTemplate.update(
+                            try (var statement =
+                                    holder.prepareStatement(
                                             """
                                             UPDATE organizations.organizations
                                             SET status = 'SUSPENDED'
                                             WHERE id = ?
-                                            """,
-                                            organization.id());
+                                            """)) {
 
-                                    lifecycleMutationReady.countDown();
+                                statement.setObject(
+                                        1,
+                                        organization.id());
 
-                                    awaitLatch(
-                                            releaseLifecycleMutation,
-                                            "lifecycle mutation release");
-                                });
-
-                        return null;
-                    });
-
-            awaitLatch(
-                    lifecycleMutationReady,
-                    "lifecycle mutation readiness");
-
-            var placementFuture =
-                    executor.submit(() -> {
-
-                        placementStarted.countDown();
-
-                        return placementRepository.attach(
+                                statement.executeUpdate();
+                            }
+                        },
+                        () -> placementRepository.attach(
                                 tenantId,
-                                organization.id());
-                    });
+                                organization.id()));
 
-            awaitLatch(
-                    placementStarted,
-                    "placement start");
-
-            try {
-                Thread.sleep(
-                        250);
-
-                assertThat(
-                        placementFuture.isDone())
-                        .as(
-                                "placement must wait while lifecycle holds FOR NO KEY UPDATE")
-                        .isFalse();
-
-            } finally {
-                releaseLifecycleMutation.countDown();
-            }
-
-            lifecycleFuture.get(
-                    10,
-                    TimeUnit.SECONDS);
-
-            assertThat(
-                    placementFuture.get(
-                            10,
-                            TimeUnit.SECONDS))
-                    .isEqualTo(
-                            OrganizationTenantPlacementResult.DESTINATION_SUSPENDED);
-        }
+        assertThat(
+                result)
+                .isEqualTo(
+                        OrganizationTenantPlacementResult.DESTINATION_SUSPENDED);
 
         assertThat(
                 placementRepository.findByTenantId(
@@ -433,31 +312,5 @@ class OrganizationLifecyclePlacementConcurrencyTest {
                 organization);
 
         return organization;
-    }
-
-    private static void awaitLatch(
-            CountDownLatch latch,
-            String description) {
-
-        try {
-            if (!latch.await(
-                    10,
-                    TimeUnit.SECONDS)) {
-
-                throw new AssertionError(
-                        "Timed out waiting for "
-                                + description);
-            }
-
-        } catch (InterruptedException exception) {
-
-            Thread.currentThread()
-                    .interrupt();
-
-            throw new AssertionError(
-                    "Interrupted while waiting for "
-                            + description,
-                    exception);
-        }
     }
 }

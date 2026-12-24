@@ -207,7 +207,7 @@ public final class ProductVariant {
                     "Product variant SKU is required");
         }
 
-        if (isUnicodeBlank(sku)) {
+        if (UnicodeText.isBlank(sku)) {
             throw new IllegalArgumentException(
                     "Product variant SKU must not be blank");
         }
@@ -235,7 +235,7 @@ public final class ProductVariant {
             return null;
         }
 
-        if (isUnicodeBlank(displayName)) {
+        if (UnicodeText.isBlank(displayName)) {
             throw new IllegalArgumentException(
                     "Product variant display name must not be blank");
         }
@@ -312,7 +312,7 @@ public final class ProductVariant {
             return null;
         }
 
-        if (isUnicodeBlank(mpn)) {
+        if (UnicodeText.isBlank(mpn)) {
             throw new IllegalArgumentException(
                     "Product variant MPN must not be blank");
         }
@@ -367,18 +367,11 @@ public final class ProductVariant {
         return List.copyOf(result);
     }
 
-    private static boolean isUnicodeBlank(
-            String value) {
-
-        return value.codePoints()
-                .allMatch(ProductVariant::isUnicodeWhitespace);
-    }
-
     private static boolean hasSurroundingUnicodeWhitespace(
             String value) {
 
-        return isUnicodeWhitespace(value.codePointAt(0))
-                || isUnicodeWhitespace(value.codePointBefore(value.length()));
+        return UnicodeText.isWhitespace(value.codePointAt(0))
+                || UnicodeText.isWhitespace(value.codePointBefore(value.length()));
     }
 
     private static String stripSurroundingUnicodeWhitespace(
@@ -390,7 +383,7 @@ public final class ProductVariant {
         while (start < end) {
             var codePoint = value.codePointAt(start);
 
-            if (!isUnicodeWhitespace(codePoint)) {
+            if (!UnicodeText.isWhitespace(codePoint)) {
                 break;
             }
 
@@ -400,7 +393,7 @@ public final class ProductVariant {
         while (end > start) {
             var codePoint = value.codePointBefore(end);
 
-            if (!isUnicodeWhitespace(codePoint)) {
+            if (!UnicodeText.isWhitespace(codePoint)) {
                 break;
             }
 
@@ -408,13 +401,6 @@ public final class ProductVariant {
         }
 
         return value.substring(start, end);
-    }
-
-    private static boolean isUnicodeWhitespace(
-            int codePoint) {
-
-        return Character.isWhitespace(codePoint)
-                || Character.isSpaceChar(codePoint);
     }
 
     private static boolean containsIsoControlCharacter(

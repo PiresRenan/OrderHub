@@ -7,6 +7,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
@@ -16,6 +17,7 @@ import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import io.github.piresrenan.orderhub.support.LockWaitHarness;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -347,16 +349,28 @@ class PostgreSqlCreateOrderIdempotencyRepositoryContractTest {
             await(
                     ownerAcquired);
 
+            var waiterPid =
+                    new CompletableFuture<Integer>();
+
             var waiter =
                     executor.submit(() ->
-                            transaction().execute(status ->
-                                    acquire(
-                                            repository,
-                                            TENANT_A,
-                                            (byte) 3,
-                                            2)));
+                            transaction().execute(status -> {
 
-            briefSchedulingWindow();
+                                waiterPid.complete(
+                                        backendPid());
+
+                                return acquire(
+                                        repository,
+                                        TENANT_A,
+                                        (byte) 3,
+                                        2);
+                            }));
+
+            LockWaitHarness.awaitBlocked(
+                    jdbcTemplate,
+                    waiterPid.get(
+                            5,
+                            TimeUnit.SECONDS));
 
             assertThat(waiter.isDone())
                     .as(
@@ -441,9 +455,15 @@ class PostgreSqlCreateOrderIdempotencyRepositoryContractTest {
             await(
                     ownerAcquired);
 
+            var waiterPid =
+                    new CompletableFuture<Integer>();
+
             var waiter =
                     executor.submit(() ->
                             transaction().execute(status -> {
+
+                                waiterPid.complete(
+                                        backendPid());
 
                                 var acquired =
                                         acquire(
@@ -466,7 +486,11 @@ class PostgreSqlCreateOrderIdempotencyRepositoryContractTest {
                                 return acquired;
                             }));
 
-            briefSchedulingWindow();
+            LockWaitHarness.awaitBlocked(
+                    jdbcTemplate,
+                    waiterPid.get(
+                            5,
+                            TimeUnit.SECONDS));
 
             assertThat(waiter.isDone())
                     .isFalse();
@@ -850,17 +874,10 @@ class PostgreSqlCreateOrderIdempotencyRepositoryContractTest {
         }
     }
 
-    private static void briefSchedulingWindow() {
+    private static Integer backendPid() {
 
-        try {
-            Thread.sleep(
-                    100);
-        } catch (InterruptedException exception) {
-            Thread.currentThread()
-                    .interrupt();
-
-            throw new AssertionError(
-                    exception);
-        }
+        return jdbcTemplate.queryForObject(
+                "SELECT pg_backend_pid()",
+                Integer.class);
     }
 }

@@ -637,6 +637,28 @@ Executable evidence satisfied by the reviewed implementation checkpoint includes
 - the subsequent documentation-only ADR promotion HEAD remains independently
   subject to fresh workflow, Codex and final merge gates.
 
+## State of exposure
+
+The workforce module has no controller in 1.0.0. Staff are created through provisioning (the cold-start ceremony
+and staff provisioning intents), and tenant membership is administered by the membership administration use case.
+Nothing else in this record is reachable over HTTP:
+
+- **Position changes** (`PrivilegedPositionChangeExecutionService`) have no route and no other caller.
+- **Audited workforce mutations** (`AuditedWorkforceMutationService`) have no route and no other caller.
+
+Both stay. They are the only origin of the `WorkforceAuthorityChangeAuditRecorded` event that the analytics module
+listens to, so the analytical facts of authority changes depend on them, and their tests prove the audit, the
+authorization binding and the fail-closed rules a route would rely on. A route is added when a product need
+appears; adding it must not change what these services record.
+
+Parts of this design that nothing used were removed in 1.0.0 and are not part of the contract: the promotion and
+demotion classification (`PositionChangePolicy`), the reporting-structure policy and relationship model
+(`ReportingStructurePolicy`, `ReportingRelationship`), the workforce permission ceiling for candidate roles
+(`WorkforcePermissionCeiling`, `BoundedWorkforceAuthorizationService`) and the effective-authority application
+port (`ResolveEffectiveWorkforceAuthorityUseCase`). The sections above describe the intent of that design. The
+tables for reporting relationships remain in the schema and keep their integrity rules. A later release that needs
+one of the removed parts adds it back together with its caller.
+
 ## Explicitly deferred
 
 OH-014 does not build:

@@ -1,15 +1,14 @@
 package io.github.piresrenan.orderhub.organizations.adapter.out.persistence.postgresql;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.piresrenan.orderhub.support.ConstraintViolations;
 import java.util.UUID;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.junit.jupiter.Container;
@@ -71,7 +70,7 @@ class OrganizationSchemaConstraintsTest {
     @Test
     void databaseRequiresOrganizationStatus() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("organizations.status", () ->
                 jdbcTemplate.update(
                         """
                         INSERT INTO organizations.organizations (
@@ -83,15 +82,13 @@ class OrganizationSchemaConstraintsTest {
                         """,
                         UUID.randomUUID(),
                         "Acme Group",
-                        null))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        null));
     }
 
     @Test
     void databaseRejectsUnknownOrganizationStatus() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_organizations_status", () ->
                 jdbcTemplate.update(
                         """
                         INSERT INTO organizations.organizations (
@@ -103,31 +100,25 @@ class OrganizationSchemaConstraintsTest {
                         """,
                         UUID.randomUUID(),
                         "Acme Group",
-                        "UNKNOWN"))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        "UNKNOWN"));
     }
 
     @Test
     void databaseRejectsBlankOrganizationName() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_organizations_name_normalized", () ->
                 insertOrganization(
                         "   ",
-                        "ACTIVE"))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        "ACTIVE"));
     }
 
     @Test
     void databaseRejectsNonCanonicalOrganizationName() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_organizations_name_normalized", () ->
                 insertOrganization(
                         " Acme Group ",
-                        "ACTIVE"))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        "ACTIVE"));
     }
 
     @Test
@@ -137,12 +128,10 @@ class OrganizationSchemaConstraintsTest {
                 "x".repeat(
                         121);
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_organizations_name_length", () ->
                 insertOrganization(
                         tooLongName,
-                        "ACTIVE"))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        "ACTIVE"));
     }
 
     @Test

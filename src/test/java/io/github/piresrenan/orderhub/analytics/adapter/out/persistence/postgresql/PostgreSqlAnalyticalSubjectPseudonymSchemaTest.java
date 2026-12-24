@@ -1,15 +1,14 @@
 package io.github.piresrenan.orderhub.analytics.adapter.out.persistence.postgresql;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.piresrenan.orderhub.support.ConstraintViolations;
 import java.util.UUID;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.junit.jupiter.Container;
@@ -154,13 +153,11 @@ class PostgreSqlAnalyticalSubjectPseudonymSchemaTest {
                         UUID.randomUUID()))
                 .isEqualTo(1);
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("pk_analytics_subject_pseudonyms", () ->
                 insertMapping(
                         tenantId,
                         operationalSubjectId,
-                        UUID.randomUUID()))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        UUID.randomUUID()));
     }
 
     @Test
@@ -182,13 +179,11 @@ class PostgreSqlAnalyticalSubjectPseudonymSchemaTest {
                         analyticalSubjectKey))
                 .isEqualTo(1);
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("uq_analytics_subject_pseudonym_key", () ->
                 insertMapping(
                         UUID.randomUUID(),
                         UUID.randomUUID(),
-                        analyticalSubjectKey))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        analyticalSubjectKey));
     }
 
     @Test
@@ -200,29 +195,23 @@ class PostgreSqlAnalyticalSubjectPseudonymSchemaTest {
         // Prevents: partially populated mapping rows that resolution would
         // later have to interpret.
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("subject_pseudonyms.tenant_id", () ->
                 insertMapping(
                         null,
                         UUID.randomUUID(),
-                        UUID.randomUUID()))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        UUID.randomUUID()));
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("subject_pseudonyms.operational_subject_id", () ->
                 insertMapping(
                         UUID.randomUUID(),
                         null,
-                        UUID.randomUUID()))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        UUID.randomUUID()));
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("subject_pseudonyms.analytical_subject_key", () ->
                 insertMapping(
                         UUID.randomUUID(),
                         UUID.randomUUID(),
-                        null))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        null));
     }
 
     @Test

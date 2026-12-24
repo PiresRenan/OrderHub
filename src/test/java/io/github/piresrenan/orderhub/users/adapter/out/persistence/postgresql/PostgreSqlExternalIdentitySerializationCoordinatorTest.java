@@ -28,6 +28,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
+import io.github.piresrenan.orderhub.support.LockWaitHarness;
 import io.github.piresrenan.orderhub.users.application.port.out.ExternalIdentityUserProvisioningCoordinator;
 
 /**
@@ -69,12 +70,6 @@ class PostgreSqlExternalIdentitySerializationCoordinatorTest {
 
     private static final int BLOCKED_OBSERVATION_SECONDS =
             2;
-
-    private static final int LOCK_WAIT_OBSERVATION_SECONDS =
-            10;
-
-    private static final long LOCK_WAIT_POLL_MILLIS =
-            10;
 
     private static final DockerImageName POSTGRES_IMAGE =
             DockerImageName.parse(
@@ -250,7 +245,7 @@ class PostgreSqlExternalIdentitySerializationCoordinatorTest {
                     .isFalse();
 
             assertThat(
-                    awaitBlockedAdvisoryLock())
+                    !LockWaitHarness.awaitAdvisoryWait(jdbcTemplate).isEmpty())
                     .as("PostgreSQL must report a backend waiting on an advisory lock,"
                             + " proving same-identity scopes are serialized by the database"
                             + " itself and not by process-local memory")
@@ -662,50 +657,6 @@ class PostgreSqlExternalIdentitySerializationCoordinatorTest {
         }
 
         return count;
-    }
-
-    /**
-     * Observes the lock view of PostgreSQL while a same-identity scope is
-     * expected to be waiting. Thread coordination is latch-based; this bounded
-     * poll only samples durable engine state that offers no notification
-     * channel.
-     *
-     * @return true once PostgreSQL reports an ungranted advisory lock
-     * @throws InterruptedException when the observing thread is interrupted
-     */
-    private boolean awaitBlockedAdvisoryLock()
-            throws InterruptedException {
-
-        var deadline =
-                System.nanoTime()
-                        + SECONDS.toNanos(
-                                LOCK_WAIT_OBSERVATION_SECONDS);
-
-        while (System.nanoTime() < deadline) {
-
-            var waiting =
-                    jdbcTemplate.queryForObject(
-                            """
-                            SELECT EXISTS (
-                                SELECT 1
-                                FROM pg_locks
-                                WHERE locktype = 'advisory'
-                                  AND granted = FALSE
-                            )
-                            """,
-                            Boolean.class);
-
-            if (Boolean.TRUE.equals(
-                    waiting)) {
-
-                return true;
-            }
-
-            Thread.sleep(
-                    LOCK_WAIT_POLL_MILLIS);
-        }
-
-        return false;
     }
 
     private void requireLatch(

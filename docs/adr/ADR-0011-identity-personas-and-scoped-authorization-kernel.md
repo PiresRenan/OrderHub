@@ -587,12 +587,11 @@ Examples of later high-impact constraints include incompatible combinations of:
 - privileged administration and independent audit responsibilities;
 - other domain-specific duties when those workflows exist.
 
-OH-013 establishes a framework-neutral AuthorizationConstraint contract and the
-first StaticSeparationOfDutyConstraint implementation.
-
-Static SoD is modeled as a set of mutually exclusive RoleAssignment codes for
-the same internal User, persona and Tenant scope. A matching conflict can only
-reduce an otherwise eligible decision to DENY; a constraint never creates a
+OH-013 establishes a framework-neutral AuthorizationConstraint contract. Separation of duties does not exist in
+1.0.0: no constraint implementation ships and none is registered, so the framework only evaluates constraints that
+a later release adds. The first implementation described here, a static rule over mutually exclusive
+RoleAssignment codes of the same internal User, persona and Tenant scope, was removed because nothing registered
+it. A matching conflict could only reduce an otherwise eligible decision to DENY; a constraint never creates a
 permission grant.
 
 Constraint evaluation itself is fail-closed. Missing, malformed or failing

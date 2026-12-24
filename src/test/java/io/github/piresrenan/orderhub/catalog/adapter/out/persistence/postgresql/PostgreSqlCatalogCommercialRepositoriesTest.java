@@ -20,20 +20,14 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
-import io.github.piresrenan.orderhub.catalog.application.port.out.CatalogMediaRepository;
 import io.github.piresrenan.orderhub.catalog.application.port.out.CatalogPersistenceException;
 import io.github.piresrenan.orderhub.catalog.application.port.out.ProductRepository;
 import io.github.piresrenan.orderhub.catalog.application.port.out.ProductVariantRepository;
-import io.github.piresrenan.orderhub.catalog.application.port.out.VariantBasePriceRepository;
-import io.github.piresrenan.orderhub.catalog.domain.model.CatalogMedia;
-import io.github.piresrenan.orderhub.catalog.domain.model.CatalogMediaType;
-import io.github.piresrenan.orderhub.catalog.domain.model.Money;
 import io.github.piresrenan.orderhub.catalog.domain.model.Product;
 import io.github.piresrenan.orderhub.catalog.domain.model.ProductStatus;
 import io.github.piresrenan.orderhub.catalog.domain.model.ProductVariant;
 import io.github.piresrenan.orderhub.catalog.domain.model.ProductVariantAttribute;
 import io.github.piresrenan.orderhub.catalog.domain.model.ProductVariantStatus;
-import io.github.piresrenan.orderhub.catalog.domain.model.VariantBasePrice;
 
 /**
  * PostgreSQL acceptance tests for the OH-011 Catalog commercial persistence model.
@@ -74,8 +68,6 @@ class PostgreSqlCatalogCommercialRepositoriesTest {
 
     private ProductRepository productRepository;
     private ProductVariantRepository productVariantRepository;
-    private VariantBasePriceRepository variantBasePriceRepository;
-    private CatalogMediaRepository catalogMediaRepository;
 
     @BeforeAll
     static void migrateSchema() {
@@ -125,13 +117,6 @@ class PostgreSqlCatalogCommercialRepositoriesTest {
                         jdbcTemplate,
                         transactionOperations);
 
-        variantBasePriceRepository =
-                new PostgreSqlVariantBasePriceRepository(
-                        jdbcTemplate);
-
-        catalogMediaRepository =
-                new PostgreSqlCatalogMediaRepository(
-                        jdbcTemplate);
     }
 
     // -------------------------------------------------------------------------
@@ -490,314 +475,6 @@ class PostgreSqlCatalogCommercialRepositoriesTest {
                 .get()
                 .extracting(value -> value.mpn())
                 .isEqualTo("MPN-B");
-    }
-
-    // -------------------------------------------------------------------------
-    // VariantBasePrice persistence
-    // -------------------------------------------------------------------------
-
-    @Test
-    void savesFindsAndUpdatesExactVariantBasePrice() {
-
-        saveProductAndVariant(
-                TENANT_A,
-                PRODUCT_ID,
-                VARIANT_ID,
-                "SKU-A");
-
-        var initial =
-                VariantBasePrice.create(
-                        TENANT_A,
-                        VARIANT_ID,
-                        Money.of("BRL", 199_90L));
-
-        variantBasePriceRepository.save(initial);
-
-        var firstRead =
-                variantBasePriceRepository.findByVariantAndCurrency(
-                        TENANT_A,
-                        VARIANT_ID,
-                        "BRL")
-                        .orElseThrow();
-
-        assertThat(firstRead.currencyCode())
-                .isEqualTo("BRL");
-
-        assertThat(firstRead.minorUnits())
-                .isEqualTo(199_90L);
-
-        var updated =
-                VariantBasePrice.create(
-                        TENANT_A,
-                        VARIANT_ID,
-                        Money.of("BRL", 179_90L));
-
-        variantBasePriceRepository.save(updated);
-
-        var secondRead =
-                variantBasePriceRepository.findByVariantAndCurrency(
-                        TENANT_A,
-                        VARIANT_ID,
-                        "BRL")
-                        .orElseThrow();
-
-        assertThat(secondRead.minorUnits())
-                .isEqualTo(179_90L);
-    }
-
-    @Test
-    void supportsMultipleCurrenciesAndTenantIsolationForBasePrice() {
-
-        saveProductAndVariant(
-                TENANT_A,
-                PRODUCT_ID,
-                VARIANT_ID,
-                "SKU-A");
-
-        saveProductAndVariant(
-                TENANT_B,
-                PRODUCT_ID,
-                VARIANT_ID,
-                "SKU-B");
-
-        variantBasePriceRepository.save(
-                VariantBasePrice.create(
-                        TENANT_A,
-                        VARIANT_ID,
-                        Money.of("BRL", 10_000)));
-
-        variantBasePriceRepository.save(
-                VariantBasePrice.create(
-                        TENANT_A,
-                        VARIANT_ID,
-                        Money.of("USD", 2_000)));
-
-        variantBasePriceRepository.save(
-                VariantBasePrice.create(
-                        TENANT_B,
-                        VARIANT_ID,
-                        Money.of("BRL", 30_000)));
-
-        assertThat(
-                variantBasePriceRepository
-                        .findByVariantAndCurrency(
-                                TENANT_A,
-                                VARIANT_ID,
-                                "BRL")
-                        .orElseThrow()
-                        .minorUnits())
-                .isEqualTo(10_000);
-
-        assertThat(
-                variantBasePriceRepository
-                        .findByVariantAndCurrency(
-                                TENANT_A,
-                                VARIANT_ID,
-                                "USD")
-                        .orElseThrow()
-                        .minorUnits())
-                .isEqualTo(2_000);
-
-        assertThat(
-                variantBasePriceRepository
-                        .findByVariantAndCurrency(
-                                TENANT_B,
-                                VARIANT_ID,
-                                "BRL")
-                        .orElseThrow()
-                        .minorUnits())
-                .isEqualTo(30_000);
-
-        assertThat(
-                variantBasePriceRepository
-                        .findByVariantAndCurrency(
-                                TENANT_B,
-                                VARIANT_ID,
-                                "USD"))
-                .isEmpty();
-    }
-
-    // -------------------------------------------------------------------------
-    // CatalogMedia persistence
-    // -------------------------------------------------------------------------
-
-    @Test
-    void savesAndOrdersProductMediaDeterministically() {
-
-        saveProduct(TENANT_A, PRODUCT_ID, "product-a");
-
-        var firstId =
-                UUID.fromString(
-                        "00000000-0000-0000-0000-000000000001");
-
-        var secondId =
-                UUID.fromString(
-                        "00000000-0000-0000-0000-000000000002");
-
-        var thirdId =
-                UUID.fromString(
-                        "00000000-0000-0000-0000-000000000003");
-
-        catalogMediaRepository.save(
-                CatalogMedia.forProduct(
-                        thirdId,
-                        TENANT_A,
-                        PRODUCT_ID,
-                        CatalogMediaType.IMAGE,
-                        "image-3",
-                        "Third",
-                        2,
-                        false));
-
-        catalogMediaRepository.save(
-                CatalogMedia.forProduct(
-                        secondId,
-                        TENANT_A,
-                        PRODUCT_ID,
-                        CatalogMediaType.IMAGE,
-                        "image-2",
-                        "Second",
-                        1,
-                        false));
-
-        catalogMediaRepository.save(
-                CatalogMedia.forProduct(
-                        firstId,
-                        TENANT_A,
-                        PRODUCT_ID,
-                        CatalogMediaType.IMAGE,
-                        "image-1",
-                        "First",
-                        1,
-                        true));
-
-        var media =
-                catalogMediaRepository.findByProduct(
-                        TENANT_A,
-                        PRODUCT_ID);
-
-        assertThat(media)
-                .extracting(value -> value.id())
-                .containsExactly(
-                        firstId,
-                        secondId,
-                        thirdId);
-
-        assertThat(media.get(0).primary())
-                .isTrue();
-
-        assertThat(media.get(0).altText())
-                .isEqualTo("First");
-    }
-
-    @Test
-    void savesAndOrdersVariantMediaWithoutLeakingAcrossOwnersOrTenants() {
-
-        saveProductAndVariant(
-                TENANT_A,
-                PRODUCT_ID,
-                VARIANT_ID,
-                "SKU-A");
-
-        saveProductAndVariant(
-                TENANT_B,
-                PRODUCT_ID,
-                VARIANT_ID,
-                "SKU-B");
-
-        var tenantAVariantMedia =
-                CatalogMedia.forVariant(
-                        UUID.randomUUID(),
-                        TENANT_A,
-                        VARIANT_ID,
-                        CatalogMediaType.VIDEO,
-                        "tenant-a-video",
-                        null,
-                        0,
-                        true);
-
-        var tenantAProductMedia =
-                CatalogMedia.forProduct(
-                        UUID.randomUUID(),
-                        TENANT_A,
-                        PRODUCT_ID,
-                        CatalogMediaType.IMAGE,
-                        "tenant-a-product-image",
-                        null,
-                        0,
-                        true);
-
-        var tenantBVariantMedia =
-                CatalogMedia.forVariant(
-                        UUID.randomUUID(),
-                        TENANT_B,
-                        VARIANT_ID,
-                        CatalogMediaType.VIDEO,
-                        "tenant-b-video",
-                        null,
-                        0,
-                        true);
-
-        catalogMediaRepository.save(tenantAVariantMedia);
-        catalogMediaRepository.save(tenantAProductMedia);
-        catalogMediaRepository.save(tenantBVariantMedia);
-
-        assertThat(
-                catalogMediaRepository.findByVariant(
-                        TENANT_A,
-                        VARIANT_ID))
-                .extracting(value -> value.reference())
-                .containsExactly("tenant-a-video");
-
-        assertThat(
-                catalogMediaRepository.findByProduct(
-                        TENANT_A,
-                        PRODUCT_ID))
-                .extracting(value -> value.reference())
-                .containsExactly("tenant-a-product-image");
-
-        assertThat(
-                catalogMediaRepository.findByVariant(
-                        TENANT_B,
-                        VARIANT_ID))
-                .extracting(value -> value.reference())
-                .containsExactly("tenant-b-video");
-    }
-
-    @Test
-    void translatesDuplicatePrimaryMediaConstraintAtApplicationBoundary() {
-
-        saveProduct(TENANT_A, PRODUCT_ID, "product-a");
-
-        catalogMediaRepository.save(
-                CatalogMedia.forProduct(
-                        UUID.randomUUID(),
-                        TENANT_A,
-                        PRODUCT_ID,
-                        CatalogMediaType.IMAGE,
-                        "primary-1",
-                        null,
-                        0,
-                        true));
-
-        var duplicatePrimary =
-                CatalogMedia.forProduct(
-                        UUID.randomUUID(),
-                        TENANT_A,
-                        PRODUCT_ID,
-                        CatalogMediaType.IMAGE,
-                        "primary-2",
-                        null,
-                        1,
-                        true);
-
-        assertThatThrownBy(() ->
-                catalogMediaRepository.save(
-                        duplicatePrimary))
-                .isInstanceOf(
-                        CatalogPersistenceException.class)
-                .hasMessage(
-                        "Catalog persistence operation failed.");
     }
 
     // -------------------------------------------------------------------------

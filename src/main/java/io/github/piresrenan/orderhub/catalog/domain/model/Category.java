@@ -44,7 +44,7 @@ public final class Category {
                     "Category name is required");
         }
 
-        if (isUnicodeBlank(name)) {
+        if (UnicodeText.isBlank(name)) {
             throw new IllegalArgumentException(
                     "Category name must not be blank");
         }
@@ -105,12 +105,6 @@ public final class Category {
         return description;
     }
 
-    private static boolean isUnicodeBlank(String value) {
-
-        return value.codePoints()
-                .allMatch(Category::isUnicodeWhitespace);
-    }
-
     private static String stripSurroundingUnicodeWhitespace(
             String value) {
 
@@ -124,7 +118,7 @@ public final class Category {
             var codePoint =
                     value.codePointAt(start);
 
-            if (!isUnicodeWhitespace(codePoint)) {
+            if (!UnicodeText.isWhitespace(codePoint)) {
                 break;
             }
 
@@ -136,7 +130,7 @@ public final class Category {
             var codePoint =
                     value.codePointBefore(end);
 
-            if (!isUnicodeWhitespace(codePoint)) {
+            if (!UnicodeText.isWhitespace(codePoint)) {
                 break;
             }
 
@@ -149,10 +143,4 @@ public final class Category {
                 end);
     }
 
-    private static boolean isUnicodeWhitespace(
-            int codePoint) {
-
-        return Character.isWhitespace(codePoint)
-                || Character.isSpaceChar(codePoint);
-    }
 }

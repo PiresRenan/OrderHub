@@ -1,15 +1,14 @@
 package io.github.piresrenan.orderhub.organizations.adapter.out.persistence.postgresql;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.piresrenan.orderhub.support.ConstraintViolations;
 import java.util.UUID;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.junit.jupiter.Container;
@@ -85,23 +84,19 @@ class OrganizationTenantPlacementSchemaConstraintsTest {
                 tenantId,
                 organizationA);
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("pk_organization_tenant_placements", () ->
                 insertPlacement(
                         tenantId,
-                        organizationB))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        organizationB));
     }
 
     @Test
     void placementRequiresExistingOrganizationOwnedBySameModule() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("fk_organization_tenant_placements_organization", () ->
                 insertPlacement(
                         UUID.randomUUID(),
-                        UUID.randomUUID()))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        UUID.randomUUID()));
     }
 
     @Test

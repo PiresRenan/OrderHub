@@ -6,7 +6,6 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -15,7 +14,6 @@ import io.github.piresrenan.orderhub.authorization.application.port.out.RoleAssi
 import io.github.piresrenan.orderhub.authorization.application.port.out.RoleDefinitionRepository;
 import io.github.piresrenan.orderhub.authorization.application.port.out.UserPermissionOverrideRepository;
 import io.github.piresrenan.orderhub.authorization.domain.constraint.AuthorizationConstraint;
-import io.github.piresrenan.orderhub.authorization.domain.constraint.StaticSeparationOfDutyConstraint;
 import io.github.piresrenan.orderhub.authorization.domain.model.AuthorizationDecision;
 import io.github.piresrenan.orderhub.authorization.domain.model.AuthorizationPersona;
 import io.github.piresrenan.orderhub.authorization.domain.model.AuthorityBand;
@@ -28,60 +26,6 @@ import io.github.piresrenan.orderhub.authorization.domain.model.TenantAuthorizat
 import io.github.piresrenan.orderhub.authorization.domain.model.TenantAuthorizationScope;
 
 class DurableTenantAuthorizationConstraintTest {
-
-    @Test
-    void durableAuthorizationAppliesConfiguredStaticSeparationOfDuty() {
-
-        var userId =
-                UUID.randomUUID();
-
-        var scope =
-                scope();
-
-        var requester =
-                role(
-                        "REQUESTER_TEST",
-                        PermissionCode.ORDERS_CREATE);
-
-        var approver =
-                role(
-                        "APPROVER_TEST",
-                        PermissionCode.ORDERS_APPROVE);
-
-        var service =
-                service(
-                        userId,
-                        scope,
-                        Map.of(
-                                requester.code(),
-                                requester,
-                                approver.code(),
-                                approver),
-                        List.of(
-                                assignment(
-                                        userId,
-                                        scope,
-                                        requester),
-                                assignment(
-                                        userId,
-                                        scope,
-                                        approver)),
-                        List.of(
-                                new StaticSeparationOfDutyConstraint(
-                                        "REQUEST_APPROVE_TEST_SOD",
-                                        Set.of(
-                                                requester.code(),
-                                                approver.code()))));
-
-        assertThat(
-                service.authorize(
-                        request(
-                                userId,
-                                scope),
-                        envelope()))
-                .isEqualTo(
-                        AuthorizationDecision.DENY);
-    }
 
     @Test
     void constraintEvaluationFailureFailsClosed() {

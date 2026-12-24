@@ -103,12 +103,11 @@ is removed.
 | Platform administrative grant | Its explicit Platform action, such as `PLATFORM_TENANTS_MANAGE`; no implicit access to Tenant-private Catalog, Inventory or Customer Orders. |
 | Organization administrative grant | Its explicit Organization scope and action; no automatic Tenant business authority. |
 
-Separation of duties is not active in 1.0.0. The constraint types exist
-(`AuthorizationConstraint`, `StaticSeparationOfDutyConstraint`), but no constraint is registered, so the
-application does not stop one person from holding two roles an organization may want kept apart. Only point rules
+Separation of duties does not exist in 1.0.0. Only the constraint contract (`AuthorizationConstraint`) exists, with
+no implementation and nothing registered, so the application does not stop one person from holding two roles an organization may want kept apart. Only point rules
 apply: a membership cannot be changed by its own subject, and a privileged role needs its own permission to be
 assigned, to oneself as to anyone. An organization that needs the rule enforces it by process until a
-constraint is registered.
+constraint is added.
 
 There is no `PLATFORM_ROOT` type or universal superuser bypass. Initial Staff
 provisioning is a specific Platform ceremony, not a way to treat Platform

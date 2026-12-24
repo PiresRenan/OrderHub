@@ -27,7 +27,7 @@ public final class PostgreSqlColdStartStaffRepository implements ColdStartStaffR
             var used = jdbc.queryForObject("""
                     SELECT EXISTS (SELECT 1 FROM workforce.staff_profiles WHERE tenant_id = ?)
                         OR EXISTS (SELECT 1 FROM workforce.provisioning_events issued
-                            JOIN workforce.provisioning_events consumed ON consumed.intent_id = issued.intent_id
+                            JOIN workforce.provisioning_events consumed ON consumed.intent_id = issued.intent_id AND consumed.tenant_id = issued.tenant_id
                             WHERE issued.tenant_id = ? AND issued.action = 'COLD_START_ISSUED' AND consumed.action = 'CONSUMED')
                     """, Boolean.class, tenantId, tenantId);
             if (Boolean.TRUE.equals(used)) { throw new StaffProvisioningUnavailableException(); }

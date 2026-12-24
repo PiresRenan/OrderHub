@@ -2,6 +2,7 @@ package io.github.piresrenan.orderhub.workforce.adapter.out.persistence.postgres
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.piresrenan.orderhub.support.LockWaitHarness;
 import java.sql.SQLException;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -512,8 +513,7 @@ class PostgreSqlWorkforceGovernanceConcurrencyTest {
                 .isTrue();
 
         var secondWaited =
-                awaitAdvisoryLockWait(
-                        waitingBackendPid.get());
+                !LockWaitHarness.awaitBlocked(jdbcTemplate, waitingBackendPid.get()).isEmpty();
 
         releaseFirstMutation.countDown();
 
@@ -656,55 +656,7 @@ class PostgreSqlWorkforceGovernanceConcurrencyTest {
         return pid;
     }
 
-    private boolean awaitAdvisoryLockWait(
-            int backendPid) {
-
-        var deadline =
-                System.nanoTime()
-                        + TimeUnit.SECONDS.toNanos(
-                                5);
-
-        while (System.nanoTime() < deadline) {
-
-            var waiting =
-                    jdbcTemplate.queryForObject(
-                            """
-                            SELECT EXISTS (
-                                SELECT 1
-                                FROM pg_locks
-                                WHERE pid = ?
-                                  AND locktype = 'advisory'
-                                  AND granted = FALSE
-                            )
-                            """,
-                            Boolean.class,
-                            backendPid);
-
-            if (Boolean.TRUE.equals(
-                    waiting)) {
-
-                return true;
-            }
-
-            try {
-                Thread.sleep(
-                        10);
-
-            } catch (InterruptedException exception) {
-
-                Thread.currentThread()
-                        .interrupt();
-
-                throw new IllegalStateException(
-                        "Interrupted while observing governance lock wait",
-                        exception);
-            }
-        }
-
-        return false;
-    }
-
-    private void insertActiveStaff(
+        private void insertActiveStaff(
             UUID staffId,
             UUID tenantId) {
 

@@ -1,15 +1,14 @@
 package io.github.piresrenan.orderhub.authorization.adapter.out.persistence.postgresql;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.piresrenan.orderhub.support.ConstraintViolations;
 import java.util.UUID;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.junit.jupiter.Container;
@@ -96,7 +95,7 @@ class PostgreSqlAdministrativeAuthorizationSchemaConstraintsTest {
     @Test
     void permissionCannotBeBothTenantPersonaAndAdministrative() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_authorization_permission_classification", () ->
                 jdbcTemplate.update(
                         """
                         INSERT INTO access_control.permissions (
@@ -109,15 +108,13 @@ class PostgreSqlAdministrativeAuthorizationSchemaConstraintsTest {
                             'STAFF',
                             'PLATFORM'
                         )
-                        """))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        """));
     }
 
     @Test
     void permissionCannotRemainWithoutAClassification() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_authorization_permission_classification", () ->
                 jdbcTemplate.update(
                         """
                         INSERT INTO access_control.permissions (
@@ -130,85 +127,73 @@ class PostgreSqlAdministrativeAuthorizationSchemaConstraintsTest {
                             NULL,
                             NULL
                         )
-                        """))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        """));
     }
 
     @Test
     void platformGrantRejectsScopedResourceIdentity() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_authorization_administrative_grant_scope_shape", () ->
                 insertGrant(
                         UUID.randomUUID(),
                         UUID.randomUUID(),
                         "PLATFORM",
                         UUID.randomUUID(),
-                        "PLATFORM_ORGANIZATIONS_VIEW"))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        "PLATFORM_ORGANIZATIONS_VIEW"));
     }
 
     @Test
     void organizationGrantRequiresScopedResourceIdentity() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_authorization_administrative_grant_scope_shape", () ->
                 insertGrant(
                         UUID.randomUUID(),
                         UUID.randomUUID(),
                         "ORGANIZATION",
                         null,
-                        "ORGANIZATION_TENANTS_VIEW"))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        "ORGANIZATION_TENANTS_VIEW"));
     }
 
     @Test
     void platformPermissionCannotBePersistedAtOrganizationScope() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_authorization_administrative_grant_permission_scope", () ->
                 insertGrant(
                         UUID.randomUUID(),
                         UUID.randomUUID(),
                         "ORGANIZATION",
                         UUID.randomUUID(),
-                        "PLATFORM_ORGANIZATIONS_MANAGE"))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        "PLATFORM_ORGANIZATIONS_MANAGE"));
     }
 
     @Test
     void organizationPermissionCannotBePersistedAtPlatformScope() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_authorization_administrative_grant_permission_scope", () ->
                 insertGrant(
                         UUID.randomUUID(),
                         UUID.randomUUID(),
                         "PLATFORM",
                         null,
-                        "ORGANIZATION_TENANTS_VIEW"))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        "ORGANIZATION_TENANTS_VIEW"));
     }
 
     @Test
     void tenantBusinessPermissionCannotBecomeAdministrativeGrant() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_authorization_administrative_grant_permission_scope", () ->
                 insertGrant(
                         UUID.randomUUID(),
                         UUID.randomUUID(),
                         "TENANT",
                         UUID.randomUUID(),
-                        "ORDERS_VIEW"))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        "ORDERS_VIEW"));
     }
 
     @Test
     void administrativePermissionCannotBecomeTenantPermissionOverride() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_authorization_override_non_administrative_permission", () ->
                 jdbcTemplate.update(
                         """
                         INSERT INTO access_control.user_permission_overrides (
@@ -222,9 +207,7 @@ class PostgreSqlAdministrativeAuthorizationSchemaConstraintsTest {
                         """,
                         UUID.randomUUID(),
                         UUID.randomUUID(),
-                        UUID.randomUUID()))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        UUID.randomUUID()));
     }
 
     @Test
@@ -254,7 +237,7 @@ class PostgreSqlAdministrativeAuthorizationSchemaConstraintsTest {
                 """,
                 roleId);
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_authorization_role_permission_persona", () ->
                 jdbcTemplate.update(
                         """
                         INSERT INTO access_control.role_permissions (
@@ -263,9 +246,7 @@ class PostgreSqlAdministrativeAuthorizationSchemaConstraintsTest {
                         )
                         VALUES (?, 'PLATFORM_ORGANIZATIONS_VIEW')
                         """,
-                        roleId))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        roleId));
     }
 
     @Test
@@ -308,15 +289,13 @@ class PostgreSqlAdministrativeAuthorizationSchemaConstraintsTest {
                 null,
                 "PLATFORM_ORGANIZATIONS_VIEW");
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("uq_authorization_administrative_grant_identity", () ->
                 insertGrant(
                         UUID.randomUUID(),
                         userId,
                         "PLATFORM",
                         null,
-                        "PLATFORM_ORGANIZATIONS_VIEW"))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        "PLATFORM_ORGANIZATIONS_VIEW"));
     }
 
     private static void insertGrant(

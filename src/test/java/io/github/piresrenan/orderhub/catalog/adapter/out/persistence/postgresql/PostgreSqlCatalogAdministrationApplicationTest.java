@@ -42,7 +42,9 @@ class PostgreSqlCatalogAdministrationApplicationTest {
         service=new CatalogAdministrationService((a,p)->{},repository,transactions,Clock.systemUTC());
     }
     @Test void productVariantLifecycleAndMetadataKeepIdentityAndRevision() {
+        assertThat(auditTrail()).isEmpty();
         service.createProduct(actor,productId,metadata("Product"));
+        assertThat(auditTrail()).containsExactly("PRODUCT_CREATED:"+actor.userId()+":"+productId+":0->1");
         var variantId=UUID.randomUUID();
         service.createVariant(actor,productId,variantId,variantMetadata("sku"));
         assertThat(service.activateVariant(actor,variantId,1).value().status()).isEqualTo(ProductVariantStatus.ACTIVE);
@@ -56,7 +58,22 @@ class PostgreSqlCatalogAdministrationApplicationTest {
         assertThatThrownBy(()->service.activateVariant(actor,variantId,5)).isInstanceOf(CatalogAdminConflictException.class);
         service.archiveProduct(actor,productId,2);
         assertThat(service.product(actor,productId).value().status()).isEqualTo(ProductStatus.ARCHIVED);
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM catalog.administrative_audit_events WHERE tenant_id=?",Long.class,tenant)).isEqualTo(8);
+        assertThat(auditTrail()).containsExactly(
+                "PRODUCT_CREATED:"+actor.userId()+":"+productId+":0->1",
+                "VARIANT_CREATED:"+actor.userId()+":"+variantId+":0->1",
+                "VARIANT_ACTIVATED:"+actor.userId()+":"+variantId+":1->2",
+                "PRODUCT_ACTIVATED:"+actor.userId()+":"+productId+":1->2",
+                "VARIANT_METADATA_CHANGED:"+actor.userId()+":"+variantId+":2->3",
+                "VARIANT_DEACTIVATED:"+actor.userId()+":"+variantId+":3->4",
+                "VARIANT_ARCHIVED:"+actor.userId()+":"+variantId+":4->5",
+                "PRODUCT_ARCHIVED:"+actor.userId()+":"+productId+":2->3");
+    }
+    /** Audit evidence of the Tenant as {@code action:actor:resource:before->after}, oldest first. */
+    private List<String> auditTrail() {
+        return jdbc.queryForList("""
+                SELECT action||':'||actor_id||':'||resource_id||':'||before_revision||'->'||after_revision
+                FROM catalog.administrative_audit_events WHERE tenant_id=? ORDER BY occurred_at,id
+                """,String.class,tenant);
     }
     @Test void twoConcurrentMetadataWritersCannotBothCommitTheSameRevision() throws Exception {
         service.createProduct(actor,productId,metadata("Product"));
@@ -69,7 +86,8 @@ class PostgreSqlCatalogAdministrationApplicationTest {
                 .containsExactlyInAnyOrder("applied","conflict");
         }
         assertThat(service.product(actor,productId).revision()).isEqualTo(2);
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM catalog.administrative_audit_events WHERE tenant_id=?",Long.class,tenant)).isEqualTo(2);
+        assertThat(auditTrail()).containsExactly("PRODUCT_CREATED:"+actor.userId()+":"+productId+":0->1",
+                "PRODUCT_METADATA_CHANGED:"+actor.userId()+":"+productId+":1->2");
     }
     @Test void evidenceDatabaseFailureRollsBackAuthoritativeInsert() {
         jdbc.execute("""

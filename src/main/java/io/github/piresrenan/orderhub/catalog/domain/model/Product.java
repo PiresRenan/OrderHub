@@ -47,7 +47,7 @@ public final class Product {
                     "Product name is required");
         }
 
-        if (isUnicodeBlank(name)) {
+        if (UnicodeText.isBlank(name)) {
             throw new IllegalArgumentException(
                     "Product name must not be blank");
         }
@@ -197,7 +197,7 @@ public final class Product {
             return null;
         }
 
-        if (isUnicodeBlank(brand)) {
+        if (UnicodeText.isBlank(brand)) {
             throw new IllegalArgumentException(
                     "Product brand must not be blank");
         }
@@ -249,13 +249,6 @@ public final class Product {
         return List.copyOf(validatedCategoryIds);
     }
 
-    private static boolean isUnicodeBlank(
-            String value) {
-
-        return value.codePoints()
-                .allMatch(Product::isUnicodeWhitespace);
-    }
-
     private static String stripSurroundingUnicodeWhitespace(
             String value) {
 
@@ -265,7 +258,7 @@ public final class Product {
         while (start < end) {
             var codePoint = value.codePointAt(start);
 
-            if (!isUnicodeWhitespace(codePoint)) {
+            if (!UnicodeText.isWhitespace(codePoint)) {
                 break;
             }
 
@@ -275,7 +268,7 @@ public final class Product {
         while (end > start) {
             var codePoint = value.codePointBefore(end);
 
-            if (!isUnicodeWhitespace(codePoint)) {
+            if (!UnicodeText.isWhitespace(codePoint)) {
                 break;
             }
 
@@ -283,13 +276,6 @@ public final class Product {
         }
 
         return value.substring(start, end);
-    }
-
-    private static boolean isUnicodeWhitespace(
-            int codePoint) {
-
-        return Character.isWhitespace(codePoint)
-                || Character.isSpaceChar(codePoint);
     }
 
     private static boolean containsIsoControlCharacter(

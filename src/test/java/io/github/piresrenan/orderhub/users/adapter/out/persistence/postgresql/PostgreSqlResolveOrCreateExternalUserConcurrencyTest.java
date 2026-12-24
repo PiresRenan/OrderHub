@@ -25,6 +25,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
+import io.github.piresrenan.orderhub.support.LockWaitHarness;
 import io.github.piresrenan.orderhub.users.application.port.in.BindExternalIdentityCommand;
 import io.github.piresrenan.orderhub.users.application.port.in.BindExternalIdentityUseCase;
 import io.github.piresrenan.orderhub.users.application.port.in.CreateUserUseCase;
@@ -66,12 +67,6 @@ class PostgreSqlResolveOrCreateExternalUserConcurrencyTest {
 
     private static final int SCOPE_TIMEOUT_SECONDS =
             15;
-
-    private static final int LOCK_WAIT_OBSERVATION_SECONDS =
-            10;
-
-    private static final long LOCK_WAIT_POLL_MILLIS =
-            10;
 
     private static final String ISSUER_PREFIX =
             "https://identity.example.test/tenant/";
@@ -255,7 +250,7 @@ class PostgreSqlResolveOrCreateExternalUserConcurrencyTest {
                             + attempt);
 
             assertThat(
-                    awaitBlockedAdvisoryLock())
+                    !LockWaitHarness.awaitAdvisoryWait(jdbcTemplate).isEmpty())
                     .as("PostgreSQL must report the competing actor waiting on an"
                             + " advisory lock while the first actor still holds its"
                             + " provisioning scope open, attempt %s",
@@ -530,49 +525,6 @@ class PostgreSqlResolveOrCreateExternalUserConcurrencyTest {
                 .findFirst()
                 .orElseThrow(() -> new AssertionError(
                         "No durable binding exists for the raced external identity"));
-    }
-
-    /**
-     * Observes the lock view of PostgreSQL while the competing actor is expected
-     * to be waiting. Actor coordination is latch-based; this bounded poll only
-     * samples durable engine state that offers no notification channel.
-     *
-     * @return true once PostgreSQL reports an ungranted advisory lock
-     * @throws InterruptedException when the observing thread is interrupted
-     */
-    private boolean awaitBlockedAdvisoryLock()
-            throws InterruptedException {
-
-        var deadline =
-                System.nanoTime()
-                        + SECONDS.toNanos(
-                                LOCK_WAIT_OBSERVATION_SECONDS);
-
-        while (System.nanoTime() < deadline) {
-
-            var waiting =
-                    jdbcTemplate.queryForObject(
-                            """
-                            SELECT EXISTS (
-                                SELECT 1
-                                FROM pg_locks
-                                WHERE locktype = 'advisory'
-                                  AND granted = FALSE
-                            )
-                            """,
-                            Boolean.class);
-
-            if (Boolean.TRUE.equals(
-                    waiting)) {
-
-                return true;
-            }
-
-            Thread.sleep(
-                    LOCK_WAIT_POLL_MILLIS);
-        }
-
-        return false;
     }
 
     private void requireLatch(

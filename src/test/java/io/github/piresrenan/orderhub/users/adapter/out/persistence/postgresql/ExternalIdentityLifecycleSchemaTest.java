@@ -1,14 +1,13 @@
 package io.github.piresrenan.orderhub.users.adapter.out.persistence.postgresql;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import io.github.piresrenan.orderhub.support.ConstraintViolations;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.TestPropertySource;
 import io.github.piresrenan.orderhub.support.PostgreSqlTestConfiguration;
 import io.github.piresrenan.orderhub.users.application.port.in.ResolveExternalIdentityQuery;
@@ -47,10 +46,10 @@ class ExternalIdentityLifecycleSchemaTest {
         var identity = new ResolveExternalIdentityQuery("https://synthetic-immutable-owner.test", UUID.randomUUID().toString());
         var user = users.resolveOrCreate(identity).userId();
         var binding = jdbc.queryForObject("SELECT binding_id FROM users.external_identity_bindings WHERE user_id = ?", UUID.class, user);
-        assertThatThrownBy(() -> jdbc.update("UPDATE users.external_identity_bindings SET issuer = issuer || '/changed' WHERE binding_id = ?", binding)).isInstanceOf(DataIntegrityViolationException.class);
-        assertThatThrownBy(() -> jdbc.update("UPDATE users.external_identity_bindings SET subject = subject || '-changed' WHERE binding_id = ?", binding)).isInstanceOf(DataIntegrityViolationException.class);
-        assertThatThrownBy(() -> jdbc.update("UPDATE users.external_identity_bindings SET user_id = ? WHERE binding_id = ?", UUID.randomUUID(), binding)).isInstanceOf(DataIntegrityViolationException.class);
-        assertThatThrownBy(() -> jdbc.update("UPDATE users.external_identity_bindings SET binding_id = ? WHERE binding_id = ?", UUID.randomUUID(), binding)).isInstanceOf(DataIntegrityViolationException.class);
+        ConstraintViolations.assertViolates("ck_external_identity_owner_immutable", () -> jdbc.update("UPDATE users.external_identity_bindings SET issuer = issuer || '/changed' WHERE binding_id = ?", binding));
+        ConstraintViolations.assertViolates("ck_external_identity_owner_immutable", () -> jdbc.update("UPDATE users.external_identity_bindings SET subject = subject || '-changed' WHERE binding_id = ?", binding));
+        ConstraintViolations.assertViolates("ck_external_identity_owner_immutable", () -> jdbc.update("UPDATE users.external_identity_bindings SET user_id = ? WHERE binding_id = ?", UUID.randomUUID(), binding));
+        ConstraintViolations.assertViolates("ck_external_identity_owner_immutable", () -> jdbc.update("UPDATE users.external_identity_bindings SET binding_id = ? WHERE binding_id = ?", UUID.randomUUID(), binding));
         assertThat(jdbc.queryForObject("SELECT user_id FROM users.external_identity_bindings WHERE binding_id = ?", UUID.class, binding)).isEqualTo(user);
     }
 
@@ -58,9 +57,9 @@ class ExternalIdentityLifecycleSchemaTest {
         var event = UUID.randomUUID();
         jdbc.update("INSERT INTO users.external_identity_events (event_id, user_id, proof_id, action, changed, correlation_id) VALUES (?, ?, ?, 'ISSUED', TRUE, ?)",
                 event, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
-        assertThatThrownBy(() -> jdbc.update("UPDATE users.external_identity_events SET changed = FALSE WHERE event_id = ?", event)).isInstanceOf(DataIntegrityViolationException.class);
-        assertThatThrownBy(() -> jdbc.update("DELETE FROM users.external_identity_events WHERE event_id = ?", event)).isInstanceOf(DataIntegrityViolationException.class);
-        assertThatThrownBy(() -> jdbc.execute("TRUNCATE users.external_identity_events")).isInstanceOf(DataIntegrityViolationException.class);
+        ConstraintViolations.assertViolates("ck_external_identity_event_append_only", () -> jdbc.update("UPDATE users.external_identity_events SET changed = FALSE WHERE event_id = ?", event));
+        ConstraintViolations.assertViolates("ck_external_identity_event_append_only", () -> jdbc.update("DELETE FROM users.external_identity_events WHERE event_id = ?", event));
+        ConstraintViolations.assertViolates("ck_external_identity_event_append_only", () -> jdbc.execute("TRUNCATE users.external_identity_events"));
         assertThat(jdbc.queryForList("""
                 SELECT column_name FROM information_schema.columns
                 WHERE table_schema = 'users' AND table_name = 'external_identity_events' ORDER BY ordinal_position

@@ -1,6 +1,7 @@
 package io.github.piresrenan.orderhub.catalog.adapter.out.persistence.postgresql;
 
 import static org.assertj.core.api.Assertions.*;
+import io.github.piresrenan.orderhub.support.ConstraintViolations;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,9 +46,7 @@ class PostgreSqlCatalogAdministrationPersistenceTest {
                 (id,tenant_id,actor_id,resource_id,action,before_revision,after_revision,correlation_id,occurred_at)
             VALUES (?,?,?,?,'PRODUCT_CREATED',0,1,'test-evidence',CURRENT_TIMESTAMP)
             """,id,UUID.randomUUID(),UUID.randomUUID(),UUID.randomUUID());
-        assertThatThrownBy(() -> jdbc.update("UPDATE catalog.administrative_audit_events SET correlation_id='changed' WHERE id=?",id))
-            .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
-        assertThatThrownBy(() -> jdbc.update("DELETE FROM catalog.administrative_audit_events WHERE id=?",id))
-            .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        ConstraintViolations.assertViolates("ck_catalog_admin_append_only", () -> jdbc.update("UPDATE catalog.administrative_audit_events SET correlation_id='changed' WHERE id=?",id));
+        ConstraintViolations.assertViolates("ck_catalog_admin_append_only", () -> jdbc.update("DELETE FROM catalog.administrative_audit_events WHERE id=?",id));
     }
 }

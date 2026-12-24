@@ -54,9 +54,10 @@ class ExternalIdentityLifecycleProductionTest {
         assertThat(resolution.resolve(old)).isEmpty();
         assertThat(resolution.resolve(next).orElseThrow().userId()).isEqualTo(user);
         assertThat(jdbc.queryForObject("SELECT user_id FROM users.external_identity_bindings WHERE binding_id = ?", UUID.class, oldBinding)).isEqualTo(user);
-        var before = jdbc.queryForObject("SELECT count(*) FROM users.users", Integer.class);
+        var before = boundUsers(old, next); var allBefore = allUsers();
         assertThatThrownBy(() -> provisioning.resolveOrCreate(old)).isInstanceOf(RuntimeException.class);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM users.users", Integer.class)).isEqualTo(before);
+        assertThat(boundUsers(old, next)).isEqualTo(before);
+        assertThat(allUsers()).isEqualTo(allBefore);
     }
 
     @Test void existingOwnershipCannotBeReassignedEvenWithAValidLinkProof() throws Exception {
@@ -257,9 +258,9 @@ class ExternalIdentityLifecycleProductionTest {
         var executor = java.util.concurrent.Executors.newFixedThreadPool(2);
         try {
             for (int round = 0; round < 32; round++) {
-                var user = provisioning.resolveOrCreate(identity("established")).userId();
+                var established = identity("established"); var user = provisioning.resolveOrCreate(established).userId();
                 var proof = issue(user); var target = identity("first-sighting");
-                var beforeUsers = jdbc.queryForObject("SELECT count(*) FROM users.users", Integer.class);
+                var beforeUsers = boundUsers(established, target); var allBefore = allUsers();
                 var barrier = new java.util.concurrent.CyclicBarrier(2);
                 var link = executor.submit(() -> raceLink(proof, target, barrier));
                 var sighting = executor.submit(() -> {
@@ -271,7 +272,8 @@ class ExternalIdentityLifecycleProductionTest {
                 assertThat(resolution.resolve(target).orElseThrow().userId()).isEqualTo(resolved);
                 if (linked != null) { assertThat(linked).isEqualTo(user).isEqualTo(resolved); }
                 else { assertThat(resolved).isNotEqualTo(user); }
-                assertThat(jdbc.queryForObject("SELECT count(*) FROM users.users", Integer.class)).isEqualTo(beforeUsers + (linked == null ? 1 : 0));
+                assertThat(boundUsers(established, target)).isEqualTo(beforeUsers + (linked == null ? 1 : 0));
+                assertThat(allUsers()).isEqualTo(allBefore + (linked == null ? 1 : 0));
                 assertThat(jdbc.queryForObject("SELECT count(*) FROM users.external_identity_bindings WHERE issuer = ? AND subject = ?", Integer.class, target.issuer(), target.subject())).isEqualTo(1);
             }
         } finally { executor.shutdownNow(); assertThat(executor.awaitTermination(20, java.util.concurrent.TimeUnit.SECONDS)).isTrue(); }
@@ -344,5 +346,18 @@ class ExternalIdentityLifecycleProductionTest {
     }
     private ResolveExternalIdentityQuery identity(String label) {
         return new ResolveExternalIdentityQuery("https://synthetic-identity-lifecycle.test", label + "-" + UUID.randomUUID());
+    }
+    /** Counts every user: tests run in sequence, so only the step between two readings can change it. */
+    private int allUsers() {
+        return jdbc.queryForObject("SELECT count(*) FROM users.users", Integer.class);
+    }
+    /** Counts the distinct users bound to the given identities, so a test never depends on rows of other tests. */
+    private int boundUsers(ResolveExternalIdentityQuery... identities) {
+        var seen = new java.util.HashSet<UUID>();
+        for (var identity : identities) {
+            seen.addAll(jdbc.queryForList("SELECT user_id FROM users.external_identity_bindings WHERE issuer = ? AND subject = ?",
+                    UUID.class, identity.issuer(), identity.subject()));
+        }
+        return seen.size();
     }
 }

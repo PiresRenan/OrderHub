@@ -1,14 +1,13 @@
 package io.github.piresrenan.orderhub.bootstrap;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.piresrenan.orderhub.support.ConstraintViolations;
 import java.util.UUID;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.junit.jupiter.Container;
@@ -55,14 +54,13 @@ class FirstOperatorBootstrapGapTest {
     @Test
     void normalGrantAuditCannotRecordAGrantWithoutAPreExistingActor() {
         // RED-4: attributing the first grant to "nobody" is rejected; any value would be an invented actor.
-        assertThatThrownBy(() -> jdbc.update("""
+        ConstraintViolations.assertViolates("administrative_grant_audit_events.actor_user_id", () -> jdbc.update("""
                 INSERT INTO access_control.administrative_grant_audit_events (audit_event_id, actor_user_id,
                     target_user_id, scope_type, scope_id, permission_code, action_type, outcome, correlation_id,
                     before_granted, after_granted)
                 VALUES (?, NULL, ?, 'PLATFORM', NULL, 'PLATFORM_TENANTS_MANAGE', 'GRANT_PERMISSION', 'APPLIED', ?,
                     false, true)
-                """, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                """, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()));
     }
 
     @Test

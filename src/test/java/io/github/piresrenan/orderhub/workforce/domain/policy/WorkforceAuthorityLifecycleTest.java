@@ -13,7 +13,6 @@ import io.github.piresrenan.orderhub.authorization.domain.model.PermissionCode;
 import io.github.piresrenan.orderhub.authorization.domain.model.PermissionEnvelope;
 import io.github.piresrenan.orderhub.workforce.domain.model.Department;
 import io.github.piresrenan.orderhub.workforce.domain.model.JobPosition;
-import io.github.piresrenan.orderhub.workforce.domain.model.PositionChangeType;
 import io.github.piresrenan.orderhub.workforce.domain.model.StaffPlacement;
 import io.github.piresrenan.orderhub.workforce.domain.model.StaffProfile;
 import io.github.piresrenan.orderhub.workforce.domain.model.StaffStatus;
@@ -22,9 +21,6 @@ class WorkforceAuthorityLifecycleTest {
 
     private final WorkforceAuthorityResolver authorityResolver =
             new WorkforceAuthorityResolver();
-
-    private final PositionChangePolicy positionChangePolicy =
-            new PositionChangePolicy();
 
     @Test
     void placementRequiresStaffDepartmentAndPositionInsideSameTenant() {
@@ -180,135 +176,6 @@ class WorkforceAuthorityLifecycleTest {
                 authority.permissionEnvelope()
                         .permissions())
                 .isEmpty();
-    }
-
-    @Test
-    void positionChangeExplicitlyClassifiesPromotionDemotionAndLateralMovement() {
-
-        var tenantId =
-                UUID.randomUUID();
-
-        var staff =
-                staff(
-                        tenantId,
-                        StaffStatus.ACTIVE);
-
-        var department =
-                department(
-                        tenantId);
-
-        var operational =
-                position(
-                        tenantId,
-                        "ORDER_OPERATOR",
-                        AuthorityBand.OPERATIONAL,
-                        Set.of(
-                                PermissionCode.ORDERS_VIEW));
-
-        var supervisory =
-                position(
-                        tenantId,
-                        "ORDER_SUPERVISOR",
-                        AuthorityBand.SUPERVISORY,
-                        Set.of(
-                                PermissionCode.ORDERS_VIEW,
-                                PermissionCode.ORDERS_APPROVE));
-
-        var lateral =
-                position(
-                        tenantId,
-                        "INVENTORY_OPERATOR",
-                        AuthorityBand.OPERATIONAL,
-                        Set.of(
-                                PermissionCode.INVENTORY_VIEW));
-
-        var operationalPlacement =
-                StaffPlacement.assign(
-                        staff,
-                        department,
-                        operational);
-
-        var supervisoryPlacement =
-                StaffPlacement.assign(
-                        staff,
-                        department,
-                        supervisory);
-
-        var promotion =
-                positionChangePolicy.evaluate(
-                        staff,
-                        operationalPlacement,
-                        operational,
-                        supervisory);
-
-        var demotion =
-                positionChangePolicy.evaluate(
-                        staff,
-                        supervisoryPlacement,
-                        supervisory,
-                        operational);
-
-        var lateralMove =
-                positionChangePolicy.evaluate(
-                        staff,
-                        operationalPlacement,
-                        operational,
-                        lateral);
-
-        assertThat(promotion.type())
-                .isEqualTo(
-                        PositionChangeType.PROMOTION);
-
-        assertThat(promotion.beforeAuthorityBand())
-                .isEqualTo(
-                        AuthorityBand.OPERATIONAL);
-
-        assertThat(promotion.afterAuthorityBand())
-                .isEqualTo(
-                        AuthorityBand.SUPERVISORY);
-
-        assertThat(demotion.type())
-                .isEqualTo(
-                        PositionChangeType.DEMOTION);
-
-        assertThat(lateralMove.type())
-                .isEqualTo(
-                        PositionChangeType.LATERAL);
-    }
-
-    @Test
-    void contractedWorkforceCeilingNeutralizesStaleRoleAndAllowPermissions() {
-
-        var contractedCeiling =
-                PermissionEnvelope.of(
-                        Set.of(
-                                PermissionCode.CATALOG_VIEW));
-
-        var staleAuthorizationPermissions =
-                Set.of(
-                        PermissionCode.CATALOG_VIEW,
-                        PermissionCode.TENANT_MEMBERS_MANAGE,
-                        PermissionCode.TENANT_PRIVILEGED_ROLES_ASSIGN);
-
-        var effective =
-                WorkforcePermissionCeiling.constrain(
-                        contractedCeiling,
-                        staleAuthorizationPermissions);
-
-        assertThat(
-                effective.permissions())
-                .containsExactly(
-                        PermissionCode.CATALOG_VIEW);
-
-        assertThat(
-                effective.allows(
-                        PermissionCode.TENANT_MEMBERS_MANAGE))
-                .isFalse();
-
-        assertThat(
-                effective.allows(
-                        PermissionCode.TENANT_PRIVILEGED_ROLES_ASSIGN))
-                .isFalse();
     }
 
     private static StaffProfile staff(

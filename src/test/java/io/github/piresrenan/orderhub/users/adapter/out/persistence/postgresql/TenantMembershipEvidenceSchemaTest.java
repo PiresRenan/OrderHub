@@ -1,7 +1,7 @@
 package io.github.piresrenan.orderhub.users.adapter.out.persistence.postgresql;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import io.github.piresrenan.orderhub.support.ConstraintViolations;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -31,18 +31,16 @@ class TenantMembershipEvidenceSchemaTest {
         var event = java.util.UUID.randomUUID();
         jdbc.update("INSERT INTO users.tenant_membership_events VALUES (?, ?, ?, ?, 'SUSPEND', 'ACTIVE', 'SUSPENDED', ?, CURRENT_TIMESTAMP)",
                 event, java.util.UUID.randomUUID(), java.util.UUID.randomUUID(), java.util.UUID.randomUUID(), java.util.UUID.randomUUID());
-        assertThatThrownBy(() -> jdbc.update("UPDATE users.tenant_membership_events SET action = 'RECOVER' WHERE event_id = ?", event)).isInstanceOf(org.springframework.dao.DataAccessException.class);
-        assertThatThrownBy(() -> jdbc.update("DELETE FROM users.tenant_membership_events WHERE event_id = ?", event)).isInstanceOf(org.springframework.dao.DataAccessException.class);
-        assertThatThrownBy(() -> jdbc.execute("TRUNCATE users.tenant_membership_events")).isInstanceOf(org.springframework.dao.DataAccessException.class);
+        ConstraintViolations.assertViolates("ck_membership_event_append_only", () -> jdbc.update("UPDATE users.tenant_membership_events SET action = 'RECOVER' WHERE event_id = ?", event));
+        ConstraintViolations.assertViolates("ck_membership_event_append_only", () -> jdbc.update("DELETE FROM users.tenant_membership_events WHERE event_id = ?", event));
+        ConstraintViolations.assertViolates("ck_membership_event_append_only", () -> jdbc.execute("TRUNCATE users.tenant_membership_events"));
     }
 
     @Test void impossibleRecoveryAndSelfAttributedMutationCannotBeRecorded() {
         var actor = java.util.UUID.randomUUID();
-        assertThatThrownBy(() -> jdbc.update("INSERT INTO users.tenant_membership_events VALUES (?, ?, ?, ?, 'RECOVER', 'TERMINATED', 'ACTIVE', ?, CURRENT_TIMESTAMP)",
-                java.util.UUID.randomUUID(), java.util.UUID.randomUUID(), actor, java.util.UUID.randomUUID(), java.util.UUID.randomUUID()))
-                .isInstanceOf(org.springframework.dao.DataAccessException.class);
-        assertThatThrownBy(() -> jdbc.update("INSERT INTO users.tenant_membership_events VALUES (?, ?, ?, ?, 'SUSPEND', 'ACTIVE', 'SUSPENDED', ?, CURRENT_TIMESTAMP)",
-                java.util.UUID.randomUUID(), java.util.UUID.randomUUID(), actor, actor, java.util.UUID.randomUUID()))
-                .isInstanceOf(org.springframework.dao.DataAccessException.class);
+        ConstraintViolations.assertViolates("ck_membership_event_transition", () -> jdbc.update("INSERT INTO users.tenant_membership_events VALUES (?, ?, ?, ?, 'RECOVER', 'TERMINATED', 'ACTIVE', ?, CURRENT_TIMESTAMP)",
+                java.util.UUID.randomUUID(), java.util.UUID.randomUUID(), actor, java.util.UUID.randomUUID(), java.util.UUID.randomUUID()));
+        ConstraintViolations.assertViolates("ck_membership_event_independent_actor", () -> jdbc.update("INSERT INTO users.tenant_membership_events VALUES (?, ?, ?, ?, 'SUSPEND', 'ACTIVE', 'SUSPENDED', ?, CURRENT_TIMESTAMP)",
+                java.util.UUID.randomUUID(), java.util.UUID.randomUUID(), actor, actor, java.util.UUID.randomUUID()));
     }
 }

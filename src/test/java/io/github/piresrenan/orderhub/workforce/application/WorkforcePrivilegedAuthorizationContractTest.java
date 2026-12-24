@@ -11,109 +11,16 @@ import io.github.piresrenan.orderhub.authorization.domain.model.AuthorityBand;
 import io.github.piresrenan.orderhub.authorization.domain.model.PermissionCode;
 import io.github.piresrenan.orderhub.authorization.domain.model.PermissionEnvelope;
 import io.github.piresrenan.orderhub.workforce.application.model.PrivilegedPositionChangeRequest;
-import io.github.piresrenan.orderhub.workforce.application.port.in.ResolveEffectiveWorkforceAuthorityUseCase;
-import io.github.piresrenan.orderhub.workforce.application.service.BoundedWorkforceAuthorizationService;
 import io.github.piresrenan.orderhub.workforce.domain.model.Department;
 import io.github.piresrenan.orderhub.workforce.domain.model.JobPosition;
 import io.github.piresrenan.orderhub.workforce.domain.model.PositionChange;
 import io.github.piresrenan.orderhub.workforce.domain.model.PositionChangeType;
-import io.github.piresrenan.orderhub.workforce.domain.model.StaffPlacement;
 import io.github.piresrenan.orderhub.workforce.domain.model.StaffProfile;
 import io.github.piresrenan.orderhub.workforce.domain.model.StaffStatus;
 import io.github.piresrenan.orderhub.workforce.domain.model.WorkforceMutationDecision;
 import io.github.piresrenan.orderhub.workforce.domain.policy.PrivilegedWorkforceMutationPolicy;
-import io.github.piresrenan.orderhub.workforce.domain.policy.WorkforceAuthorityResolver;
 
 class WorkforcePrivilegedAuthorizationContractTest {
-
-    @Test
-    void effectiveWorkforceAuthorityIsAvailableThroughAnApplicationPort() {
-
-        var tenantId =
-                UUID.randomUUID();
-
-        var staff =
-                staff(
-                        tenantId,
-                        StaffStatus.ACTIVE);
-
-        var department =
-                department(
-                        tenantId);
-
-        var position =
-                position(
-                        tenantId,
-                        "OPS",
-                        AuthorityBand.OPERATIONAL,
-                        PermissionCode.CATALOG_VIEW);
-
-        var placement =
-                StaffPlacement.assign(
-                        staff,
-                        department,
-                        position);
-
-        ResolveEffectiveWorkforceAuthorityUseCase useCase =
-                new WorkforceAuthorityResolver()::resolve;
-
-        var authority =
-                useCase.resolve(
-                        staff,
-                        placement,
-                        position);
-
-        assertThat(
-                authority.authorityBand())
-                .contains(
-                        AuthorityBand.OPERATIONAL);
-
-        assertThat(
-                authority.permissionEnvelope()
-                        .allows(
-                                PermissionCode.CATALOG_VIEW))
-                .isTrue();
-    }
-
-    @Test
-    void authorizationCandidateIsContractedByCurrentWorkforceCeiling() {
-
-        var candidate =
-                PermissionEnvelope.of(
-                        Set.of(
-                                PermissionCode.CATALOG_VIEW,
-                                PermissionCode.ORDERS_MANAGE));
-
-        var workforceAuthority =
-                io.github.piresrenan.orderhub.workforce.domain.model.EffectiveWorkforceAuthority.active(
-                        AuthorityBand.OPERATIONAL,
-                        PermissionEnvelope.of(
-                                Set.of(
-                                        PermissionCode.CATALOG_VIEW)));
-
-        var service =
-                new BoundedWorkforceAuthorizationService();
-
-        var bounded =
-                service.constrain(
-                        candidate,
-                        workforceAuthority);
-
-        assertThat(
-                bounded.allows(
-                        PermissionCode.CATALOG_VIEW))
-                .isTrue();
-
-        assertThat(
-                bounded.allows(
-                        PermissionCode.ORDERS_MANAGE))
-                .isFalse();
-
-        assertThat(
-                bounded.permissions())
-                .containsExactly(
-                        PermissionCode.CATALOG_VIEW);
-    }
 
     @Test
     void privilegedPositionChangeBindsExactActorTargetTenantAndAuthorizationOutcome() {

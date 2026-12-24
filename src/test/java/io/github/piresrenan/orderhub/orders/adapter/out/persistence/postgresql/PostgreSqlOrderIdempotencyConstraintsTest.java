@@ -1,8 +1,8 @@
 package io.github.piresrenan.orderhub.orders.adapter.out.persistence.postgresql;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.piresrenan.orderhub.support.ConstraintViolations;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.UUID;
@@ -11,7 +11,6 @@ import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.junit.jupiter.Container;
@@ -213,7 +212,7 @@ class PostgreSqlOrderIdempotencyConstraintsTest {
                 null,
                 null);
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("pk_order_request_idempotency", () ->
                 insertRecord(
                         TENANT_A,
                         OPERATION,
@@ -225,15 +224,13 @@ class PostgreSqlOrderIdempotencyConstraintsTest {
                         null,
                         null,
                         null,
-                        null))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        null));
     }
 
     @Test
     void rejectsKeyDigestShorterThanSha256() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_order_request_idempotency_key_digest_length", () ->
                 insertProcessing(
                         TENANT_A,
                         digest(
@@ -241,15 +238,13 @@ class PostgreSqlOrderIdempotencyConstraintsTest {
                                 (byte) 5),
                         digest(
                                 32,
-                                (byte) 17)))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                                (byte) 17)));
     }
 
     @Test
     void rejectsKeyDigestLongerThanSha256() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_order_request_idempotency_key_digest_length", () ->
                 insertProcessing(
                         TENANT_A,
                         digest(
@@ -257,15 +252,13 @@ class PostgreSqlOrderIdempotencyConstraintsTest {
                                 (byte) 6),
                         digest(
                                 32,
-                                (byte) 18)))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                                (byte) 18)));
     }
 
     @Test
     void rejectsFingerprintShorterThanSha256() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_order_request_idempotency_request_fingerprint_length", () ->
                 insertProcessing(
                         TENANT_A,
                         digest(
@@ -273,15 +266,13 @@ class PostgreSqlOrderIdempotencyConstraintsTest {
                                 (byte) 7),
                         digest(
                                 31,
-                                (byte) 19)))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                                (byte) 19)));
     }
 
     @Test
     void rejectsFingerprintLongerThanSha256() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_order_request_idempotency_request_fingerprint_length", () ->
                 insertProcessing(
                         TENANT_A,
                         digest(
@@ -289,15 +280,13 @@ class PostgreSqlOrderIdempotencyConstraintsTest {
                                 (byte) 8),
                         digest(
                                 33,
-                                (byte) 20)))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                                (byte) 20)));
     }
 
     @Test
     void rejectsUnsupportedOperation() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_order_request_idempotency_operation", () ->
                 insertRecord(
                         TENANT_A,
                         "CREATE_ORDER_V2",
@@ -311,15 +300,13 @@ class PostgreSqlOrderIdempotencyConstraintsTest {
                         null,
                         null,
                         null,
-                        null))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        null));
     }
 
     @Test
     void rejectsUnsupportedState() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_order_request_idempotency_completion", () ->
                 insertRecord(
                         TENANT_A,
                         OPERATION,
@@ -333,15 +320,13 @@ class PostgreSqlOrderIdempotencyConstraintsTest {
                         null,
                         null,
                         null,
-                        null))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        null));
     }
 
     @Test
     void rejectsProcessingRowsWithCompletionProjection() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_order_request_idempotency_completion", () ->
                 insertRecord(
                         TENANT_A,
                         OPERATION,
@@ -355,11 +340,9 @@ class PostgreSqlOrderIdempotencyConstraintsTest {
                         ORDER_ID,
                         null,
                         null,
-                        null))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        null));
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_order_request_idempotency_completion", () ->
                 insertRecord(
                         TENANT_A,
                         OPERATION,
@@ -373,11 +356,9 @@ class PostgreSqlOrderIdempotencyConstraintsTest {
                         null,
                         "CREATED",
                         null,
-                        null))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        null));
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_order_request_idempotency_completion", () ->
                 insertRecord(
                         TENANT_A,
                         OPERATION,
@@ -391,11 +372,9 @@ class PostgreSqlOrderIdempotencyConstraintsTest {
                         null,
                         null,
                         "FULLY_ALLOCATED",
-                        null))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        null));
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_order_request_idempotency_completion", () ->
                 insertRecord(
                         TENANT_A,
                         OPERATION,
@@ -409,15 +388,13 @@ class PostgreSqlOrderIdempotencyConstraintsTest {
                         null,
                         null,
                         null,
-                        COMPLETED_AT))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        COMPLETED_AT));
     }
 
     @Test
     void rejectsIncompleteCompletedProjection() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_order_request_idempotency_completion", () ->
                 insertRecord(
                         TENANT_A,
                         OPERATION,
@@ -431,11 +408,9 @@ class PostgreSqlOrderIdempotencyConstraintsTest {
                         null,
                         "CREATED",
                         "FULLY_ALLOCATED",
-                        COMPLETED_AT))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        COMPLETED_AT));
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_order_request_idempotency_completion", () ->
                 insertRecord(
                         TENANT_A,
                         OPERATION,
@@ -449,11 +424,9 @@ class PostgreSqlOrderIdempotencyConstraintsTest {
                         ORDER_ID,
                         null,
                         "FULLY_ALLOCATED",
-                        COMPLETED_AT))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        COMPLETED_AT));
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_order_request_idempotency_completion", () ->
                 insertRecord(
                         TENANT_A,
                         OPERATION,
@@ -467,11 +440,9 @@ class PostgreSqlOrderIdempotencyConstraintsTest {
                         ORDER_ID,
                         "CREATED",
                         null,
-                        COMPLETED_AT))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        COMPLETED_AT));
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_order_request_idempotency_completion", () ->
                 insertRecord(
                         TENANT_A,
                         OPERATION,
@@ -485,15 +456,13 @@ class PostgreSqlOrderIdempotencyConstraintsTest {
                         ORDER_ID,
                         "CREATED",
                         "FULLY_ALLOCATED",
-                        null))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        null));
     }
 
     @Test
     void rejectsUnsupportedCompletedOrderStatus() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_order_request_idempotency_order_status", () ->
                 insertRecord(
                         TENANT_A,
                         OPERATION,
@@ -507,15 +476,13 @@ class PostgreSqlOrderIdempotencyConstraintsTest {
                         ORDER_ID,
                         "PAID",
                         "FULLY_ALLOCATED",
-                        COMPLETED_AT))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        COMPLETED_AT));
     }
 
     @Test
     void rejectsUnsupportedCompletedAllocationOutcome() {
 
-        assertThatThrownBy(() ->
+        ConstraintViolations.assertViolates("ck_order_request_idempotency_allocation_outcome", () ->
                 insertRecord(
                         TENANT_A,
                         OPERATION,
@@ -529,9 +496,7 @@ class PostgreSqlOrderIdempotencyConstraintsTest {
                         ORDER_ID,
                         "CREATED",
                         "UNKNOWN",
-                        COMPLETED_AT))
-                .isInstanceOf(
-                        DataIntegrityViolationException.class);
+                        COMPLETED_AT));
     }
 
     private void insertProcessing(

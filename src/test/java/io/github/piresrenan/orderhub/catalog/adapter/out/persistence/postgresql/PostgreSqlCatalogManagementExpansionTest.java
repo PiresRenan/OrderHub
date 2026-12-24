@@ -1,6 +1,7 @@
 package io.github.piresrenan.orderhub.catalog.adapter.out.persistence.postgresql;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import io.github.piresrenan.orderhub.support.ConstraintViolations;
 import java.time.Clock;
 import java.util.UUID;
 import java.util.List;
@@ -75,10 +76,10 @@ class PostgreSqlCatalogManagementExpansionTest {
      * Prevents: privileged DML consumers erasing the accountability trail. */
     @Test void rejectsAuditTruncateEvenOnAnEmptyTable() {
         var tx = new TransactionTemplate(manager);
-        assertThatThrownBy(() -> tx.executeWithoutResult(status -> {
+        ConstraintViolations.assertViolates("ck_catalog_admin_append_only", () -> tx.executeWithoutResult(status -> {
             status.setRollbackOnly();
             jdbc.execute("TRUNCATE catalog.administrative_audit_events");
-        })).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        }));
     }
     @Test void persistsCategoryAndPriceRevisionPreconditions() {
         assertThat(jdbc.queryForObject("""

@@ -124,10 +124,10 @@ Configuration, logs and the repository itself.
 
 ## Known limits
 
-- **Separation of duties is not active in 1.0.0.** The constraint types exist, but none is registered, so nothing
+- **Separation of duties does not exist in 1.0.0.** Only the constraint contract exists, with no implementation, so nothing
   stops one person from holding two roles whose combination an organization would forbid. Memberships refuse an
   actor changing their own state; role self-assignment is limited only by the privileged-role permission. An
-  organization that needs the rule enforces it outside the application until a constraint is registered.
+  organization that needs the rule enforces it outside the application until a constraint is added.
 - **Attempts against the two bootstrap routes are limited at the edge**, not in the application. The routes take a
   verified token and a one-time credential of 256 bits; put a rate limit in front of them in the ingress or the
   gateway of the deployment.

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.piresrenan.orderhub.support.ConstraintViolations;
 import java.util.UUID;
 
 import org.flywaydb.core.Flyway;
@@ -178,14 +179,11 @@ class PostgreSqlCustomerSchemaConstraintsTest {
                             .isEqualTo(
                                     2);
 
-                    assertThatThrownBy(() ->
+                    ConstraintViolations.assertViolates("pk_customer_account_bindings", () ->
                             insertCustomerBinding(
                                     tenantA,
                                     customerA,
-                                    userA))
-                            .as("only the exact tuple is unique")
-                            .isInstanceOf(
-                                    DataIntegrityViolationException.class);
+                                    userA));
                 },
 
                 () -> {
