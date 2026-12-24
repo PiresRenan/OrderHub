@@ -29,14 +29,16 @@ Compose file does not prove that the application consumed a value.
 | `spring.flyway.locations` | Location list / policy | `classpath:db/migration,classpath:db/baseline` | Keep both runtime locations. The versioned-only location is deliberate in historical migration tests, not the deployment configuration. |
 | `orderhub.security.jwt.issuer` | Exact string / environment | Required; no default | Null/blank rejects startup. Identity matching preserves the supplied value exactly. |
 | `orderhub.security.jwt.audience` | Exact string / environment | Required; no default | Null/blank rejects startup; tokens for another audience are rejected. |
-| `orderhub.security.jwt.jwk-set-uri` | URI string / environment | Required; no default | Null/blank rejects startup. Configure a trusted, reachable JWK endpoint. A nonblank value alone does not prove reachability. |
+| `orderhub.security.jwt.jwk-set-uri` | URI string / environment | Required; no default | Null/blank rejects startup. Configure a trusted, reachable JWK endpoint. A nonblank value alone does not prove reachability. `https` anywhere; plain `http` only to loopback (`localhost`, `127.0.0.0/8`, `[::1]`), any other `http` address rejects startup. |
 | `orderhub.security.jwt.token-profile` | `GENERIC` / `COGNITO` | Required; no default | Omission rejects startup. Cognito requires access purpose, HTTPS resource audience and an allowed `client_id`. Environment: `ORDERHUB_SECURITY_JWT_TOKEN_PROFILE`. Invalid enum values reject binding. Every profile requires expiry. |
 | `orderhub.security.jwt.allowed-client-ids` | Exact App Client ID list | Empty | Required non-empty for `COGNITO`; rejected for `GENERIC`. Environment: `ORDERHUB_SECURITY_JWT_ALLOWEDCLIENTIDS`, comma-separated. Admits an App Client only; never an audience fallback or business authority. |
 | `orderhub.security.jwt.additional-issuers[n].allowed-client-ids` | Indexed exact list | Empty | Same rules per issuer; each issuer uses only its own list. Environment example: `ORDERHUB_SECURITY_JWT_ADDITIONALISSUERS_0_ALLOWEDCLIENTIDS`. |
 | `orderhub.security.jwt.additional-issuers[n].token-profile` | `GENERIC` / `COGNITO` | Required per issuer | Omission rejects startup. Mixed provider migration keeps independent policies. Indexed environment example: `ORDERHUB_SECURITY_JWT_ADDITIONALISSUERS_0_TOKENPROFILE`. |
 | `orderhub.security.cors.allowed-origins` | Exact origin list | Empty | Environment: `ORDERHUB_SECURITY_CORS_ALLOWED_ORIGINS`, comma-separated. HTTPS or literal HTTP loopback only; no path, wildcard, userinfo, query, fragment or duplicates. Omit scheme-default ports (`:443`/`:80`); browsers omit them and explicit defaults reject startup. |
 | `orderhub.security.jwt.additional-issuers[n].issuer` | Indexed string / environment | Optional list; empty by default | Each configured provider requires both fields. Duplicate issuers, including the primary issuer, reject composition. |
-| `orderhub.security.jwt.additional-issuers[n].jwk-set-uri` | Indexed URI string / environment | Required for each additional issuer | No discovery or caller-selected endpoint; each decoder shares the primary audience policy. |
+| `orderhub.security.jwt.additional-issuers[n].jwk-set-uri` | Indexed URI string / environment | Required for each additional issuer | No discovery or caller-selected endpoint; each decoder shares the primary audience policy. Same `https`/loopback rule as the primary endpoint. |
+| `orderhub.security.jwt.key-fetch.connect-timeout` | Duration | `1s` | Time to connect to a key endpoint. Must be positive; with the response timeout it may not exceed 5 seconds, otherwise startup is rejected. |
+| `orderhub.security.jwt.key-fetch.response-timeout` | Duration | `2500ms` | Time for the whole key response, headers and body together. Same validation. A key response is cut at 64 KiB, only status `200` is accepted and redirects are never followed. |
 | `spring.profiles.active` | Profile list / environment | No product production profile is required | `retained` (set by the Kubernetes base) enables the mandatory HTTPS listener ([ADR-0023](../adr/ADR-0023-retained-https-transport-boundary.md)). `dev` enables documentation properties. Anonymous documentation also requires absence of `prod`, `production`, `staging` and `pre-release`. |
 | `server.port` | Port / environment | `8080` plaintext without a profile (local/Compose); `8443` HTTPS under `retained` | Keep Service/container mappings aligned if changed. |
 | `server.ssl.bundle` / `spring.ssl.bundle.pem.orderhub-server.*` | SSL bundle / `retained` profile | `orderhub-server`, PEM from `file:/etc/orderhub/tls/tls.crt` and `tls.key` | Deployment-owned `orderhub-tls` Secret. Missing or unreadable material rejects startup; there is no HTTP fallback. Hot reload is not enabled: rotate with Secret update plus rolling restart. |
@@ -230,10 +232,10 @@ OrderHub tuning or tested production capacity.
 | `server.tomcat.threads.max` / `.min-spare` | `200` / `10` | Platform-thread worker settings; not applicable if virtual threads are enabled. |
 | `server.tomcat.max-connections` / `.accept-count` | `8192` / `100` | Connector connections and accept backlog. |
 | `server.tomcat.accesslog.enabled` | `false` | No access log enabled by the application. |
-| Nimbus JWK HTTP connect / read timeout | `30000` milliseconds each | Framework transport reads JVM `sun.net.client.defaultConnectTimeout` and `sun.net.client.defaultReadTimeout` when supplied. |
+| Public key cache | 5 minutes, refreshed ahead; 1 hour of tolerance with the issuer down; one fetch per 30 seconds | Fixed in code ([ADR-0029](../adr/ADR-0029-token-algorithms-key-retrieval-and-transport-profile.md)). With no keys and the issuer down, requests get `503` with `Retry-After`; an unknown `kid` with keys held is `401`. |
 
 The repository does not set `server.tomcat.connection-timeout`; no application
-value is claimed for it. There is no custom JWK cache policy, metrics exporter,
+value is claimed for it. There is no metrics exporter,
 trace exporter, permissive CORS defaults or body logging. The bounded
 [qualification experiment](release-qualification.md) measures pool contention
 and recovery without establishing production capacity. Use the

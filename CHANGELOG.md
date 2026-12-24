@@ -31,6 +31,17 @@ The project follows Semantic Versioning.
   This is acceptable because no version has been published yet. Removing the 32-byte size from the
   checks is left for after 1.0.0.
 
+### Bounded public key retrieval (#69)
+
+- The public keys of each token issuer are fetched with the JDK HTTP client under hard limits: 1 s to
+  connect, 2.5 s for the whole response (the body included), status `200` only, no redirects, at most
+  64 KiB, and at most one fetch per 30 s window. The keys are cached for 5 minutes with refresh ahead and
+  stay usable for 1 hour while the issuer is down. With no keys and the issuer down, requests now get
+  `503` with `Retry-After` instead of a `500`; a token with an unknown `kid` is a `401` and cannot cause
+  a `503`. A `jwk-set-uri` with plain `http` outside loopback no longer starts. The deadlines are
+  `orderhub.security.jwt.key-fetch.connect-timeout` and `.response-timeout`, and their sum may not exceed
+  5 s. See ADR-0029.
+
 ### Build rules and support policy (#77)
 
 - The Maven build enforces dependency convergence, a JDK in `[25,26)`, bytecode for Java 25, Maven

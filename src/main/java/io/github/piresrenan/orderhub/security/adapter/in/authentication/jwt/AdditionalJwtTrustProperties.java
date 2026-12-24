@@ -24,6 +24,7 @@ public record AdditionalJwtTrustProperties(List<Provider> additionalIssuers) {
             if (issuer == null || issuer.isBlank() || jwkSetUri == null || jwkSetUri.isBlank()) {
                 throw new IllegalArgumentException("JWT provider trust configuration is incomplete");
             }
+            JwkSetUriPolicy.require(jwkSetUri);
             if (tokenProfile == null) {
                 throw new IllegalArgumentException("JWT provider token profile is required");
             }

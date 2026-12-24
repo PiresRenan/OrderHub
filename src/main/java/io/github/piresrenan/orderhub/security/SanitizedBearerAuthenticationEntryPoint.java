@@ -11,7 +11,7 @@ final class SanitizedBearerAuthenticationEntryPoint implements AuthenticationEnt
     /** Separates temporary identity-store unavailability from invalid credentials without reflecting either cause. */
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException exception) throws IOException {
-        if (exception instanceof org.springframework.security.oauth2.core.OAuth2AuthenticationException oauth
+        if (publicKeysUnavailable(exception) || exception instanceof org.springframework.security.oauth2.core.OAuth2AuthenticationException oauth
                 && "temporarily_unavailable".equals(oauth.getError().getErrorCode())) {
             response.setStatus(503);
             response.setContentType("application/problem+json");
@@ -33,5 +33,18 @@ final class SanitizedBearerAuthenticationEntryPoint implements AuthenticationEnt
         response.setHeader("WWW-Authenticate", "Bearer");
         response.setHeader("Cache-Control", "no-store");
         response.getWriter().write("{\"type\":\"urn:orderhub:problem:authentication-required\",\"title\":\"Unauthorized\",\"status\":401,\"detail\":\"Valid bearer authentication is required\",\"code\":\"authentication-required\"}");
+    }
+
+    /** True when no public key could be obtained: the decoder wraps that failure as an invalid token, so look inside. */
+    private static boolean publicKeysUnavailable(Throwable failure) {
+        for (var cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof io.github.piresrenan.orderhub.security.adapter.in.authentication.jwt.PublicKeysUnavailableException) {
+                return true;
+            }
+            if (cause.getCause() == cause) {
+                return false;
+            }
+        }
+        return false;
     }
 }

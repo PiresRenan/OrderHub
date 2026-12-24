@@ -55,6 +55,7 @@ public record JwtResourceServerProperties(
             throw new IllegalArgumentException(
                     "JWT JWK Set URI is required");
         }
+        JwkSetUriPolicy.require(jwkSetUri);
         if (tokenProfile == null) {
             throw new IllegalArgumentException(
                     "JWT token profile is required");
