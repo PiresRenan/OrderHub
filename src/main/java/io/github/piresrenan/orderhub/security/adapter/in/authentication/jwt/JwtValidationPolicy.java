@@ -45,7 +45,10 @@ public final class JwtValidationPolicy
         this(expectedIssuer, expectedAudience, profile, java.util.List.of());
     }
 
-    /** Requires bounded expiry for every provider, plus access purpose and an admitted App Client for explicit Cognito trust. */
+    /**
+     * Requires an expiry for every provider (it does not limit how far away it is), plus access purpose and an
+     * admitted App Client for explicit Cognito trust.
+     */
     public JwtValidationPolicy(String expectedIssuer, String expectedAudience, JwtTokenProfile profile,
             java.util.List<String> allowedClientIds) {
         java.util.Objects.requireNonNull(profile, "JWT token profile is required").validateAudience(expectedAudience);

@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.AfterAll;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.util.FileSystemUtils;
 
 import io.github.piresrenan.orderhub.OrderHubApplication;
+import io.github.piresrenan.orderhub.bootstrap.adapter.in.command.FirstOperatorBootstrapCommand;
 import io.github.piresrenan.orderhub.migration.MigrateCommand;
 
 /**
@@ -103,16 +105,65 @@ class DatabaseTransportProfileTest {
         assertThat(otherAuthority.output().strip()).startsWith("MIGRATE: FAILED stage=connect");
     }
 
-    private static Result migrate(List<String> jvmProperties, String url) throws Exception {
+    @Test
+    void theRetainedMigrationConnectsWithinTheProfileAndRefusesAWeakerUrl() throws Exception {
+        // Why: the Job holds the owner credential, so it is at least as strict as the application.
+        // Covers: the Job as deployed (entry point properties, retained profile), and the same Job with a URL this
+        // server accepts but that does not verify the certificate.
+        // Prevents: a migration that works over a connection the application would refuse.
+        var url = database.url(TlsPostgreSql.NAME, database.material().caCertificate());
+        var properties = RetainedStartupProfileTest.entryPointProperties();
+
+        var asDeployed = migrate(properties, url, "--spring.profiles.active=retained");
+        assertThat(asDeployed.output().strip()).isEqualTo("MIGRATE: MIGRATED");
+
+        var weaker = url.replace("sslmode=verify-full", "sslmode=require");
+        assertThat(weaker).isNotEqualTo(url);
+        var refused = migrate(properties, weaker, "--spring.profiles.active=retained");
+        assertThat(refused.output().strip()).isEqualTo("MIGRATE: FAILED stage=configuration");
+        assertThat(refused.exitCode()).isEqualTo(1);
+    }
+
+    @Test
+    void theFirstOperatorCommandCompletesWithinTheProfileOfTheRetainedDeployment() throws Exception {
+        // Why: the runbook tells the operator to run it with the retained profile and the entry point of the image.
+        // Covers: the whole ceremony over the verified connection, without the TLS files of the listener.
+        // Prevents: a documented command that the profile itself makes impossible.
+        var url = database.url(TlsPostgreSql.NAME, database.material().caCertificate());
+        var properties = RetainedStartupProfileTest.entryPointProperties();
+        assertThat(migrate(properties, url).output().strip()).isEqualTo("MIGRATE: MIGRATED");
+        var receipt = Files.writeString(root.resolve("receipt.json"),
+                "{\"issuer\":\"https://identity.command.test\",\"subject\":\"first-operator\"}");
+
+        var result = command(properties, FirstOperatorBootstrapCommand.NAME, url,
+                "--spring.profiles.active=retained",
+                "--orderhub.security.jwt.token-profile=GENERIC",
+                "--orderhub.security.jwt.algorithms=ML-DSA-87",
+                "--orderhub.security.jwt.issuer=https://identity.command.test",
+                "--orderhub.security.jwt.audience=orderhub-api-test",
+                "--orderhub.security.jwt.jwk-set-uri=https://identity.command.test/jwks",
+                "--" + FirstOperatorBootstrapCommand.RECEIPT_FILE + "=" + receipt,
+                "--" + FirstOperatorBootstrapCommand.OPERATION_ID + "=" + UUID.randomUUID());
+
+        assertThat(result.output().strip()).isEqualTo("FIRST_OPERATOR_BOOTSTRAP: COMPLETED");
+        assertThat(result.exitCode()).isZero();
+    }
+
+    private static Result migrate(List<String> jvmProperties, String url, String... more) throws Exception {
+        return command(jvmProperties, MigrateCommand.NAME, url, more);
+    }
+
+    private static Result command(List<String> jvmProperties, String name, String url, String... more) throws Exception {
         var command = new ArrayList<String>(List.of(
                 Path.of(System.getProperty("java.home"), "bin", "java").toString()));
         command.addAll(jvmProperties);
         command.addAll(List.of("-cp", System.getProperty("java.class.path"),
-                OrderHubApplication.class.getName(), MigrateCommand.NAME,
+                OrderHubApplication.class.getName(), name,
                 "--spring.datasource.url=" + url,
                 "--spring.datasource.username=" + TlsPostgreSql.USERNAME,
                 "--spring.datasource.password=" + TlsPostgreSql.PASSWORD,
                 "--spring.datasource.hikari.connection-timeout=5000"));
+        command.addAll(List.of(more));
         var process = new ProcessBuilder(command).redirectErrorStream(true).start();
         var output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         assertThat(process.waitFor(180, TimeUnit.SECONDS)).as("command process terminated").isTrue();

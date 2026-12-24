@@ -48,6 +48,24 @@ class SecurityDocumentsTest {
     }
 
     @Test
+    void theThreatModelDrawsItsBoundariesAndStatesWhatRemainsOfEveryThreat() throws IOException {
+        // Why: a list of controls without what they leave open reads as if nothing were left.
+        // Covers: the diagram, one section per boundary it numbers, and the last column of every row.
+        // Prevents: a new threat without its remaining risk, and a boundary drawn but not analysed.
+        var page = Files.readString(THREAT_MODEL).replace("\r\n", "\n");
+
+        assertThat(page).contains("```mermaid\n");
+        for (var boundary = 1; boundary <= 5; boundary++) {
+            assertThat(page).contains("\"" + boundary + ". ").containsPattern("(?m)^### " + boundary + "\\. ");
+        }
+        for (var row : page.lines().filter(line -> line.matches("\\| T\\d+ .*")).toList()) {
+            var cells = row.substring(1, row.lastIndexOf('|')).split(" \\| ", -1);
+            assertThat(cells).as("cells of %s", cells[0]).hasSize(5);
+            assertThat(cells[4].strip()).as("remaining risk of %s", cells[0]).hasSizeGreaterThan(20);
+        }
+    }
+
+    @Test
     void everyRepositoryPathNamedInTheSecurityPagesExists() throws IOException {
         var pages = new ArrayList<Path>();
         try (Stream<Path> files = Files.list(Path.of("docs/security"))) {
@@ -73,6 +91,18 @@ class SecurityDocumentsTest {
                 .toList();
 
         assertThat(filled).isEmpty();
+    }
+
+    @Test
+    void theRequiredCheckScansTheWholeHistoryForSecrets() throws IOException {
+        // Why: a secret stays in the history after the file is cleaned, so the scan reads every commit.
+        // Covers: the step inside the required ci-build job, a checkout with the history, a pinned program and a
+        // redacted output.
+        // Prevents: a page that promises a scan nobody runs.
+        var workflow = Files.readString(Path.of(".github/workflows/ci.yml")).replace("\r\n", "\n");
+
+        assertThat(workflow).contains("fetch-depth: 0", "GITLEAKS_LINUX_X64_ARCHIVE_SHA256: ",
+                "gitleaks git --redact --no-banner --exit-code 1 .");
     }
 
     @Test

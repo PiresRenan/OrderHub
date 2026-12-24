@@ -74,6 +74,19 @@ class MigrateCommandTest {
     }
 
     @Test
+    void theRetainedDeploymentRefusesADatabaseUrlOutsideTheTransportProfile() throws Exception {
+        // The address is never opened: a connection attempt would say stage=connect.
+        var args = arguments("jdbc:postgresql://127.0.0.1:1/unreachable_migrate_db?sslmode=require", "secret_user_77", HIDDEN);
+        args.add("--spring.profiles.active=retained");
+        args.add("--spring.datasource.hikari.connection-timeout=250");
+
+        var result = launch(args);
+
+        assertThat(result.output().strip()).isEqualTo("MIGRATE: FAILED stage=configuration");
+        assertThat(result.exitCode()).isEqualTo(1);
+    }
+
+    @Test
     void aWrongPasswordIsAFailureWithoutDetails() throws Exception {
         var database = database();
 

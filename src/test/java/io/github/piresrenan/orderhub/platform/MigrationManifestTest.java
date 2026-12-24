@@ -28,6 +28,8 @@ class MigrationManifestTest {
                 "runAsNonRoot: true", "readOnlyRootFilesystem: true", "allowPrivilegeEscalation: false",
                 "automountServiceAccountToken: false", "type: RuntimeDefault", "- ALL");
         assertThat(job).doesNotContain("name: orderhub-database\n");
+        // The retained profile makes the command check its own connection before it opens it.
+        assertThat(job).contains("            - name: SPRING_PROFILES_ACTIVE\n              value: retained\n");
         assertThat(read("infra/kubernetes/base/kustomization.yaml")).doesNotContain("migration", "job.yaml");
         assertThat(read("infra/kubernetes/base/deployment.yaml")).doesNotContain("migrator");
         assertThat(read("infra/kubernetes/overlays/local/kustomization.yaml")).doesNotContain("migration");

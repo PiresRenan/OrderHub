@@ -620,11 +620,13 @@ jobs:
               --username orderhub_app \
               --dbname "${ORDERHUB_DB_NAME}" \
               --command 'SELECT 1' \
-              > /dev/null 2>&1
+              2> /tmp/orderhub-tls12.err
           then
             echo "The database accepted a TLS 1.2 connection."
             exit 1
           fi
+
+          grep --quiet 'alert protocol version' /tmp/orderhub-tls12.err
 
           test "$(
             kubectl get deployment orderhub \

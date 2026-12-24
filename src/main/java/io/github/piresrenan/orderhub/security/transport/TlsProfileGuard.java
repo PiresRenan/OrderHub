@@ -3,12 +3,13 @@ package io.github.piresrenan.orderhub.security.transport;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.TreeSet;
 
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLServerSocket;
+
+import org.springframework.core.env.Environment;
 
 /**
  * The transport profile of the retained deployment: TLS 1.3, the cipher suite {@code TLS_AES_256_GCM_SHA384} and a
@@ -35,6 +36,9 @@ public final class TlsProfileGuard {
 
     private static final String SSL_MODE = "verify-full";
     private static final String CHANNEL_BINDING = "require";
+    /** Parameters of the driver that replace the verification {@code verify-full} promises. */
+    private static final List<String> VERIFICATION_REPLACEMENTS =
+            List.of("sslfactory", "sslfactoryarg", "sslhostnameverifier");
 
     private TlsProfileGuard() {
     }
@@ -87,12 +91,10 @@ public final class TlsProfileGuard {
      *
      * @param jvm the JVM settings
      * @param connectors the listener settings
-     * @param allowedGroups groups allowed in addition to the profile ({@code orderhub.security.tls.allowed-groups})
      * @param databaseUrl the JDBC URL of the application, or {@code null}
      * @return one message per violation, empty when everything is within the profile
      */
-    public static List<String> violations(Jvm jvm, List<Connector> connectors, Collection<String> allowedGroups,
-            String databaseUrl) {
+    public static List<String> violations(Jvm jvm, List<Connector> connectors, String databaseUrl) {
         var found = new ArrayList<String>();
         if (!sameSet(jvm.clientProtocols(), PROTOCOL)) {
             found.add("jdk.tls.client.protocols must be " + PROTOCOL + " (found " + show(jvm.clientProtocols()) + ")");
@@ -105,10 +107,8 @@ public final class TlsProfileGuard {
             found.add("jdk.tls.server.cipherSuites must be " + CIPHER_SUITE
                     + " (found " + show(jvm.serverCipherSuites()) + ")");
         }
-        var permitted = new LinkedHashSet<>(GROUPS);
-        allowedGroups.stream().map(String::trim).filter(group -> !group.isEmpty()).forEach(permitted::add);
         var outside = jvm.namedGroups().stream()
-                .filter(group -> permitted.stream().noneMatch(group::equalsIgnoreCase)).toList();
+                .filter(group -> GROUPS.stream().noneMatch(group::equalsIgnoreCase)).toList();
         if (jvm.namedGroups().isEmpty() || !outside.isEmpty()) {
             found.add("jdk.tls.namedGroups must enable only " + String.join(", ", GROUPS)
                     + " (found " + show(jvm.namedGroups()) + ")");
@@ -129,6 +129,8 @@ public final class TlsProfileGuard {
         if (!CHANNEL_BINDING.equals(parameter(databaseUrl, "channelBinding"))) {
             found.add("spring.datasource.url must set channelBinding=" + CHANNEL_BINDING);
         }
+        VERIFICATION_REPLACEMENTS.stream().filter(name -> parameter(databaseUrl, name) != null)
+                .forEach(name -> found.add("spring.datasource.url must not set " + name));
         return found;
     }
 
@@ -137,16 +139,33 @@ public final class TlsProfileGuard {
      *
      * @param jvm the JVM settings
      * @param connectors the listener settings
-     * @param allowedGroups groups allowed in addition to the profile
      * @param databaseUrl the JDBC URL of the application
-     * @throws IllegalStateException with every violation, each naming the setting and its expected value
+     * @throws ProfileNotMetException with every violation, each naming the setting and its expected value
      */
-    public static void require(Jvm jvm, List<Connector> connectors, Collection<String> allowedGroups,
-            String databaseUrl) {
-        var found = violations(jvm, connectors, allowedGroups, databaseUrl);
+    public static void require(Jvm jvm, List<Connector> connectors, String databaseUrl) {
+        var found = violations(jvm, connectors, databaseUrl);
         if (!found.isEmpty()) {
-            throw new IllegalStateException("The transport profile of the retained deployment is not met: "
+            throw new ProfileNotMetException("The transport profile of the retained deployment is not met: "
                     + String.join("; ", found) + ".");
+        }
+    }
+
+    /**
+     * Fails when a process that opens no listener is outside the profile: its JVM or the database URL it will use.
+     *
+     * @param environment where the process reads its database URL
+     * @throws ProfileNotMetException with every violation, each naming the setting and its expected value
+     */
+    public static void requireWithoutListener(Environment environment) {
+        require(TlsProfileConfiguration.jvm(), List.of(), environment.getProperty("spring.datasource.url"));
+    }
+
+    /** The profile is not met. The message names settings and expected values, never a URL or a credential. */
+    public static final class ProfileNotMetException extends IllegalStateException {
+        private static final long serialVersionUID = 1L;
+
+        private ProfileNotMetException(String message) {
+            super(message);
         }
     }
 

@@ -368,6 +368,35 @@ class NegativeAuthorizationMatrixE2ETest {
         assertThat(anonymous.statusCode()).as("no token is refused before the body is read").isEqualTo(401);
     }
 
+    @Test
+    void withoutATokenTheServerNeverWaitsForABody() throws Exception {
+        // Why: a component that reads the body before the token is checked lets anyone fill the memory of the server.
+        // Covers: every method with a body, as a form, as parts and as JSON, that announces one megabyte or one gigabyte
+        // and sends three bytes. A server that reads first waits for the rest instead of answering.
+        // Prevents: a filter of the framework that reads a body nobody has authorized.
+        var app = java.net.URI.create(e2e.app);
+        var waited = new ArrayList<String>();
+        for (var method : List.of("POST", "PUT", "PATCH", "DELETE")) {
+            for (var type : List.of("application/x-www-form-urlencoded", "multipart/form-data; boundary=x", "application/json")) {
+                for (var announced : List.of("1000000", "1073741824")) {
+                    try (var socket = new java.net.Socket(app.getHost(), app.getPort())) {
+                        socket.setSoTimeout(3_000);
+                        socket.getOutputStream().write((method + " /orders HTTP/1.1\r\nHost: " + app.getAuthority()
+                                + "\r\nContent-Type: " + type + "\r\nContent-Length: " + announced + "\r\n\r\na=b")
+                                .getBytes(StandardCharsets.US_ASCII));
+                        socket.getOutputStream().flush();
+                        var answer = new java.io.BufferedReader(new java.io.InputStreamReader(socket.getInputStream(),
+                                StandardCharsets.US_ASCII)).readLine();
+                        assertThat(answer).as("%s %s %s", method, type, announced).startsWith("HTTP/1.1 401");
+                    } catch (java.net.SocketTimeoutException noAnswer) {
+                        waited.add(method + " " + type + " " + announced);
+                    }
+                }
+            }
+        }
+        assertThat(waited).as("requests without a token whose body the server waited for").isEmpty();
+    }
+
     private static byte[] filler(int size) {
         var bytes = new byte[size];
         java.util.Arrays.fill(bytes, (byte) ' ');
@@ -528,12 +557,6 @@ class NegativeAuthorizationMatrixE2ETest {
             if (actual == status) {
                 failures.add(label + ": must not be " + status);
             }
-        }
-    }
-
-    private static void expectOneOf(List<String> failures, String label, int actual, int first, int second) {
-        if (actual != first && actual != second) {
-            failures.add(label + ": expected " + first + " or " + second + " but was " + actual);
         }
     }
 

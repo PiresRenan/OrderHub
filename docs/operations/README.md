@@ -111,12 +111,13 @@ The product is aligned with CNSA 2.0 in this respect; nothing here is a certific
   `ssl_tls13_ciphers = 'TLS_AES_256_GCM_SHA384'`, a P-384 certificate and only `hostssl`
   rules in `pg_hba.conf`, with SCRAM passwords (the channel binding needs them). The
   disposable fixture of the CI workflow shows the settings.
-- **Opening to an external token issuer.** The key endpoint is fetched over HTTPS by
-  the JVM, under the same profile. An issuer that cannot negotiate a post-quantum group
-  is refused. If the operator accepts that, name the extra group in
-  `orderhub.security.tls.allowed-groups` (for example `x25519`, as the environment
-  variable `ORDERHUB_SECURITY_TLS_ALLOWEDGROUPS=x25519` in the ConfigMap). Protocol and cipher
-  suite cannot be widened. Record the decision and the issuer it is for.
+- **An external token issuer.** The key endpoint is fetched over HTTPS by the JVM, under the
+  same profile, and no setting widens it. An issuer that offers neither group of the profile is
+  not read, and its tokens get `503`. Put a gateway of your own in between: it offers the profile
+  with a P-384 certificate of your authority, fetches the keys from the issuer and verifies the
+  certificate of the issuer. Point `jwk-set-uri` at the gateway and leave `issuer` exactly as the
+  provider writes it. Whoever controls the gateway can replace the keys, so protect it like the
+  issuer itself.
 
 ### Retained TLS rotation and rollback
 

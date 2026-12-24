@@ -72,6 +72,37 @@ new identity resolution. Already authorized in-flight work can finish. Align
 short token lifetimes, refresh/logout policy and local app state; do not promise
 per-request Cognito revocation introspection that the API does not perform.
 
+## A first-party OpenID Connect provider
+
+A provider that the organization runs itself uses the `GENERIC` profile. It checks what every provider has to prove and
+has no rule that depends on the claims of one vendor. Example (replace the names with your own):
+
+```text
+ORDERHUB_SECURITY_JWT_ISSUER=https://identity.example.com/
+ORDERHUB_SECURITY_JWT_JWK_SET_URI=https://identity.example.com/.well-known/jwks
+ORDERHUB_SECURITY_JWT_AUDIENCE=orderhub-api
+ORDERHUB_SECURITY_JWT_TOKEN_PROFILE=GENERIC
+ORDERHUB_SECURITY_JWT_ALGORITHMS=ML-DSA-87
+```
+
+| Part | Rule |
+| --- | --- |
+| `iss` | Equal to the configured issuer, character by character: a final slash counts. |
+| `aud` | Contains the configured audience. |
+| `exp`, `nbf` | `exp` is mandatory, `nbf` is checked when present, both with 60 seconds of clock tolerance. |
+| `typ` | `at+jwt` (RFC 9068), `JWT` or absent, in upper or lower case. Anything else is refused. |
+| `alg` | One of the algorithms declared for this issuer: `ML-DSA-87`, `RS256`, or both during a change. |
+| Key set | `https`, status `200`, no redirect, at most 64 KiB, 3.5 seconds for the whole answer. An ML-DSA key has `kty` `AKP`, `alg` `ML-DSA-87` and a `pub` of 2592 bytes (RFC 9964). A set that carries a private part is refused whole. |
+| Cache | 5 minutes, refreshed ahead; 1 hour of tolerance while the issuer is down; an unknown `kid` causes at most one fetch per 30 seconds. |
+| Issuer down and no key held | `503` with `Retry-After: 5`. |
+
+To replace a signing key, publish the new one and wait 5 minutes before signing with it. Keep the old one published until
+the last token it signed has expired: when it leaves the set, its tokens stop working at the next refresh.
+
+Under the `retained` profile the endpoint of the provider must offer TLS 1.3 with `TLS_AES_256_GCM_SHA384` and
+`SecP384r1MLKEM1024`. For a provider that cannot, put a gateway in
+between, as the [operations guide](../operations/README.md) explains.
+
 ## Browser origin admission
 
 Configure exact frontend origins with

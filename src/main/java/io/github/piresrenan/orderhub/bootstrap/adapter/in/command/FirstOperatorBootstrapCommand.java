@@ -63,6 +63,8 @@ public final class FirstOperatorBootstrapCommand {
      * exist. On an older schema the ceremony fails without mutating anything.</li>
      * <li>The only current background mutators (outstanding-event republication and analytics housekeeping)
      * are disabled.</li>
+     * <li>The certificate and private key of the listener are not read: the command serves no requests, so it
+     * neither needs them nor should hold them.</li>
      * </ul>
      */
     private static final Map<String, Object> COMMAND_OVERRIDES = Map.of(
@@ -73,7 +75,9 @@ public final class FirstOperatorBootstrapCommand {
             "spring.flyway.enabled", "false",
             "orderhub.schema.guard.enabled", "false",
             "spring.modulith.events.republish-outstanding-events-on-restart", "false",
-            "orderhub.analytics.housekeeping.enabled", "false");
+            "orderhub.analytics.housekeeping.enabled", "false",
+            "spring.ssl.bundle.pem.orderhub-server.keystore.certificate", "",
+            "spring.ssl.bundle.pem.orderhub-server.keystore.private-key", "");
 
     private FirstOperatorBootstrapCommand() {
     }

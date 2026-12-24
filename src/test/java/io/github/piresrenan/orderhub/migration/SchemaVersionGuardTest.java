@@ -151,6 +151,7 @@ class SchemaVersionGuardTest {
                 "--spring.datasource.username=" + DatabaseAccounts.APP,
                 "--spring.datasource.password=" + DatabaseAccounts.APP_PASSWORD,
                 "--orderhub.security.jwt.token-profile=GENERIC",
+                "--orderhub.security.jwt.algorithms=RS256",
                 "--orderhub.security.jwt.issuer=https://issuer.orderhub.test",
                 "--orderhub.security.jwt.audience=orderhub-api-test",
                 "--orderhub.security.jwt.jwk-set-uri=http://127.0.0.1:1/test-only-jwks",

@@ -67,12 +67,18 @@ The project follows Semantic Versioning.
   cipher suite `TLS_AES_256_GCM_SHA384` and the key exchange groups `MLKEM1024` and `SecP384r1MLKEM1024`
   (today the JDK offers the hybrid one). The image sets this in its `ENTRYPOINT`, so the `migrate` and
   first-operator commands follow it. Certificates are ECDSA on P-384. The `retained` profile reads what is
-  in effect and does not start outside the profile; `orderhub.security.tls.allowed-groups` widens only the groups,
-  for an external token issuer that offers no post-quantum group.
-- The database URL of a `retained` deployment must set `sslmode=verify-full` and `channelBinding=require`, and
+  in effect and does not start outside the profile. An external token issuer that offers no such group is reached
+  through a gateway that does: point `jwk-set-uri` at it. See `docs/operations/README.md`.
+- The database URL of a `retained` deployment must set `sslmode=verify-full` and `channelBinding=require`, also for
+  the migration Job and the first-operator command, and
   the database must serve TLS 1.3 with a P-384 certificate (the Kubernetes base mounts the authority from a new
   `orderhub-database-ca` Secret). Clients of the listener, such as `curl`, need `--curves SecP384r1MLKEM1024`, and the
   probes need Kubernetes 1.36 or newer. See `docs/operations/README.md`.
+- `bootstrap-first-operator` runs under the `retained` profile without the certificate and private key of the server,
+  which it does not use. Before, it stopped with `PERSISTENCE_FAILURE` when they were absent.
+- A request without a valid token never makes the server read its body: the form filter of the framework, which read a
+  form sent with `PUT`, `PATCH` or `DELETE` before the token was checked, is off.
+- The contract names both waits of a `503`: `Retry-After` is `1` or `5` seconds.
 - The request body buffer grows with the bytes that arrive instead of reserving the declared length, and
   activating a Product that does not exist in the Tenant answers `404`, as the contract declares.
 

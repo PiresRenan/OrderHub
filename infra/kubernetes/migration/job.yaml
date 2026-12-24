@@ -55,8 +55,12 @@ spec:
             - migrate
 
           # Only the schema owner credential, from its own Secret. Nothing else
-          # of the application's configuration is needed to migrate.
+          # of the application's configuration is needed to migrate. The retained
+          # profile makes the command check its own connection before opening it.
           env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: retained
+
             - name: SPRING_DATASOURCE_URL
               valueFrom:
                 secretKeyRef:

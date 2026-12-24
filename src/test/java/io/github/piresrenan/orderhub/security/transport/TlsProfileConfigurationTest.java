@@ -56,16 +56,4 @@ class TlsProfileConfigurationTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("spring.datasource.url must set sslmode=verify-full");
     }
-
-    @Test
-    void theAllowedGroupsAreReadFromACommaSeparatedValueAnIndexedListOrNothing() {
-        assertThat(TlsProfileConfiguration.allowedGroups(new MockEnvironment())).isEmpty();
-        assertThat(TlsProfileConfiguration.allowedGroups(new MockEnvironment()
-                .withProperty("orderhub.security.tls.allowed-groups", "x25519, secp384r1")))
-                .containsExactly("x25519", "secp384r1");
-        assertThat(TlsProfileConfiguration.allowedGroups(new MockEnvironment()
-                .withProperty("orderhub.security.tls.allowed-groups[0]", "x25519")
-                .withProperty("orderhub.security.tls.allowed-groups[1]", "secp384r1")))
-                .containsExactly("x25519", "secp384r1");
-    }
 }

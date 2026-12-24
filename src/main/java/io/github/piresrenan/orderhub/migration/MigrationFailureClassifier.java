@@ -8,13 +8,15 @@ import org.flywaydb.core.api.exception.FlywayValidateException;
 import org.flywaydb.core.internal.exception.FlywayMigrateException;
 import org.flywaydb.core.internal.exception.FlywaySqlException;
 
+import io.github.piresrenan.orderhub.security.transport.TlsProfileGuard;
+
 /**
  * Reduces a failed migration to closed fields that are safe to print (#68).
  *
  * <p>The exception of a failed migration can carry the connection URL, the user name or SQL, so none of its text is
- * ever used as output. Only three facts leave this class: the stage ({@code connect}, {@code validate} or
- * {@code migrate}), the version of the migration involved and the five-character SQLSTATE, each checked against a
- * fixed pattern before it is written. A fact that is missing or does not match the pattern is left out.</p>
+ * ever used as output. Only three facts leave this class: the stage ({@code configuration}, {@code connect},
+ * {@code validate} or {@code migrate}), the version of the migration involved and the five-character SQLSTATE, each
+ * checked against a fixed pattern before it is written. A fact that is missing or does not match the pattern is left out.</p>
  */
 final class MigrationFailureClassifier {
 
@@ -34,6 +36,9 @@ final class MigrationFailureClassifier {
      */
     static String describe(Throwable failure) {
         var chain = chain(failure);
+        if (chain.stream().anyMatch(TlsProfileGuard.ProfileNotMetException.class::isInstance)) {
+            return line("configuration", null, null);
+        }
         for (var cause : chain) {
             if (cause instanceof FlywayMigrateException migration) {
                 var version = migration.getMigration() == null || migration.getMigration().getVersion() == null

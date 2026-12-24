@@ -36,7 +36,12 @@ ORDERHUB_BOOTSTRAP_FIRST_OPERATOR_OPERATION_ID=<lowercase-uuid>
 java -jar orderhub.jar bootstrap-first-operator
 ```
 
-Provide the database and JWT trust configuration exactly as for the server. The process
+Provide the database and JWT trust configuration exactly as for the server, including
+`SPRING_PROFILES_ACTIVE=retained`. In the image, pass only `bootstrap-first-operator` as the
+argument: the entry point already carries the transport profile of the JVM. The command does
+not read the certificate and private key of the server, so do not mount them. Outside that
+profile, or with a database URL that does not verify the certificate, the command changes
+nothing and answers `PERSISTENCE_FAILURE`. The process
 runs without a web server, performs one attempt, prints one line, and exits:
 
 ```

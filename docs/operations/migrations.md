@@ -236,6 +236,7 @@ database and from the Job. `version` and `sqlstate` appear only when known.
 
 | Stage | What failed | Usual next step |
 | --- | --- | --- |
+| `configuration` | The JVM or the database URL is outside the transport profile. Nothing was opened. | Use the entry point of the image, and set `sslmode=verify-full` and `channelBinding=require` in the `url` of the Secret (see [Configuration](configuration.md)). |
 | `connect` | The data source or the connection, before Flyway read anything. | Check the Secret `orderhub-database-migrator`, the network and the server. |
 | `validate` | The applied history does not match the files: a changed checksum, a failed earlier migration or a missing file. `version` names the migration. | Never edit an applied migration. Find what changed; do not use `repair` to hide it. |
 | `migrate` | A migration raised an error. `version` names it; `sqlstate` is the database error. | Read the SQLSTATE below, fix the migration in a new version, apply the Job again. |

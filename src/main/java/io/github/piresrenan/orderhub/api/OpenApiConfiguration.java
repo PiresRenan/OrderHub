@@ -125,8 +125,15 @@ public class OpenApiConfiguration {
             responses.putIfAbsent("406", problemResponse("Requested response media type is not supported."));
             responses.putIfAbsent("500", problemResponse("Technical uncertainty; sanitized failure without implementation details."));
             responses.putIfAbsent("503", problemResponse("Identity verification is temporarily unavailable; retry with bounded backoff."));
-            responses.get("503").addHeaderObject("Retry-After", new Header().schema(new StringSchema()._const(
-                    handler.getBeanType().getSimpleName().equals("IdentityBootstrapController") ? "5" : "1")));
+            // The bootstrap routes resolve no internal identity, so only the missing public keys can make them answer 503.
+            var retryAfter = new StringSchema();
+            if (handler.getBeanType().getSimpleName().equals("IdentityBootstrapController")) {
+                retryAfter._const("5");
+            } else {
+                retryAfter._enum(java.util.List.of("1", "5"));
+            }
+            responses.get("503").addHeaderObject("Retry-After", new Header().schema(retryAfter)
+                    .description("Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held."));
             for (var parameter : handler.getMethodParameters()) {
                 if (parameter.hasParameterAnnotation(RequestBody.class)) {
                     responses.putIfAbsent("415", problemResponse("Request representation is not supported."));

@@ -82,9 +82,12 @@ TLS 1.3 only, cipher `TLS_AES_256_GCM_SHA384`, groups `MLKEM1024` and `SecP384r1
 negotiates the hybrid; the pure group is used by itself when the JDK enables it). The settings are JVM properties
 set in the image `ENTRYPOINT`, so one place covers the server, the public-key fetch and the database
 connection. In the `retained` profile the application reads the effective values at start and refuses anything
-outside the profile; `orderhub.security.tls.allowed-groups` widens only the groups, chosen by the operator for an
-outside issuer that cannot meet them. The database URL must carry `sslmode=verify-full` and
-`channelBinding=require` in `retained`.
+outside the profile, and no setting widens it. An outside issuer that offers neither group is reached through a
+gateway of the operator: `jwk-set-uri` names the gateway, which offers the profile and fetches the keys from the
+issuer, while the `issuer` value does not change. The gateway can replace the keys, so it belongs to the trust
+boundary of the issuer. The database URL must carry `sslmode=verify-full` and `channelBinding=require` in `retained`,
+and no parameter that replaces that verification. The `migrate` and first-operator commands refuse the same settings
+before they open a connection.
 
 ### 5. P-384 certificates and when to change them
 
@@ -99,6 +102,9 @@ the production chain that issues ML-DSA. Until then the limitation is known and 
 - **OpenSSL through the Foreign Function API** in Tomcat: adds a native library to ship and patch, and the
   Tomcat artifact for it is not part of the embedded Tomcat. No end-to-end evidence with ML-DSA exists.
 - **Waiting for the Nimbus 11.0**: no date, and it needs the Bouncy Castle for ML-DSA.
+- **A setting that widens the groups for one issuer**: the JDK `HttpClient` drops the groups it is given and puts those
+  of the JVM back on every TLS engine, so one connection can only be widened by wrapping the whole engine in code of
+  our own. A gateway does the same without code and keeps every connection of the application inside the profile.
 - **Accepting the algorithm named in the token header**: it makes the token pick the verification path.
 
 ## Consequences
