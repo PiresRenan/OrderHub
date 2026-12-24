@@ -39,8 +39,8 @@ function good() {
             kind: 'NetworkPolicy', metadata: meta('api'),
             spec: {
                 podSelector: { matchLabels: { app: 'orderhub' } }, policyTypes: ['Ingress', 'Egress'],
-                ingress: [{ from: [{ podSelector: { matchLabels: { app: 'bff' } } }] }],
-                egress: [{ to: [{ podSelector: { matchLabels: { role: 'database' } } }] }],
+                ingress: [{ from: [{ podSelector: { matchLabels: { app: 'bff' } } }], ports: [{ port: 8443 }] }],
+                egress: [{ to: [{ podSelector: { matchLabels: { role: 'database' } } }], ports: [{ port: 5432 }] }],
             },
         },
         account: { kind: 'ServiceAccount', metadata: meta('orderhub'), automountServiceAccountToken: false },
@@ -111,6 +111,11 @@ test('rejects a policy that opens to everything', () => {
     rejects(open, o => { o.allow.spec.ingress = [{ from: [{ podSelector: {} }] }]; });
     rejects(open, o => { o.allow.spec.ingress = [{ from: [{ namespaceSelector: {} }] }]; });
     rejects(open, o => { o.allow.spec.egress = [{ to: [{ ipBlock: { cidr: '0.0.0.0/0' } }] }]; });
+});
+
+test('rejects a rule that opens every port to its peer', () => {
+    rejects(/NetworkPolicy\/shop\/api: \[open-ports\] an ingress rule/, o => { delete o.allow.spec.ingress[0].ports; });
+    rejects(/NetworkPolicy\/shop\/api: \[open-ports\] an egress rule/, o => { o.allow.spec.egress[0].ports = []; });
 });
 
 test('rejects a pod without its own service account or with the token mounted', () => {

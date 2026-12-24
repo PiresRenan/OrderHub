@@ -91,6 +91,7 @@ function checkPolicy(object) {
             if (!rule[peers]?.length || rule[peers].some(opensToAll)) {
                 report(object, 'open-policy', `an ${direction} rule opens to everything`);
             }
+            if (!rule.ports?.length) report(object, 'open-ports', `an ${direction} rule opens every port`);
         }
     }
 }
