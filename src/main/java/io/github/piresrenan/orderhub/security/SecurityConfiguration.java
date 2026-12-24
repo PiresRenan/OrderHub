@@ -79,6 +79,7 @@ public class SecurityConfiguration {
                 .formLogin(login -> login.disable()).httpBasic(basic -> basic.disable()).logout(logout -> logout.disable())
                 .authorizeHttpRequests(requests -> requests.anyRequest().authenticated())
                 .oauth2ResourceServer(server -> server.authenticationEntryPoint((request, response, exception) -> {
+                    if (SanitizedBearerAuthenticationEntryPoint.answerWhenPublicKeysUnavailable(response, exception)) { return; }
                     response.setStatus(401); response.setContentType("application/problem+json");
                     response.setHeader("WWW-Authenticate", "Bearer"); response.setHeader("Cache-Control", "no-store");
                     response.getWriter().write("{\"type\":\"urn:orderhub:problem:bootstrap-authentication-required\",\"title\":\"Unauthorized\",\"status\":401,\"detail\":\"Valid bearer authentication is required\",\"code\":\"bootstrap-authentication-required\"}");

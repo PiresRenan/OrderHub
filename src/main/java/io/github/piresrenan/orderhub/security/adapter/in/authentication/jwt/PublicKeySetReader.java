@@ -21,12 +21,14 @@ import com.nimbusds.jose.util.JSONObjectUtils;
  * {@code AKP} keys of ML-DSA-87 (RFC 9964). It checks format only: {@code kty} is {@code AKP}, {@code alg} is present
  * and is {@code ML-DSA-87}, {@code pub} is exactly 2592 bytes, and {@code use} is absent or {@code sig}. An {@code AKP}
  * key that fails these checks is ignored, like a key of any other unsupported type. A set that carries a private part
- * ({@code priv}) anywhere is refused whole, and nothing of the key reaches a log. This class leaves with the
+ * in any family ({@code priv}, {@code d} and the other RSA private members, or a symmetric key) is refused whole, and nothing of the key reaches a log. This class leaves with the
  * Nimbus line that reads {@code AKP} keys itself.
  */
 final class PublicKeySetReader {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PublicKeySetReader.class);
+
+    private static final List<String> PRIVATE_MEMBERS = List.of("priv", "d", "p", "q", "dp", "dq", "qi", "oth", "k");
 
     private PublicKeySetReader() {
     }
@@ -44,12 +46,12 @@ final class PublicKeySetReader {
         List<Object> entries = JSONObjectUtils.getJSONArray(JSONObjectUtils.parse(document), "keys");
         var ignored = 0;
         for (var entry : entries) {
-            if (!(entry instanceof Map<?, ?> member) || !"AKP".equals(member.get("kty"))) {
-                continue;
-            }
-            if (member.containsKey("priv")) {
+            if (entry instanceof Map<?, ?> any && carriesPrivateMaterial(any)) {
                 LOGGER.warn("Public key set refused: it carries private key material");
                 throw new ParseException("The key set carries private key material", 0);
+            }
+            if (!(entry instanceof Map<?, ?> member) || !"AKP".equals(member.get("kty"))) {
+                continue;
             }
             var key = read(member);
             if (key == null) {
@@ -67,6 +69,19 @@ final class PublicKeySetReader {
         var all = new ArrayList<JWK>(classical.getKeys());
         all.addAll(akp);
         return new JWKSet(all);
+    }
+
+    /** True for any private member of any family (RFC 7517, 7518, 8037 and 9964) and for symmetric keys. */
+    private static boolean carriesPrivateMaterial(Map<?, ?> member) {
+        if ("oct".equals(member.get("kty"))) {
+            return true;
+        }
+        for (var name : PRIVATE_MEMBERS) {
+            if (member.containsKey(name)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static JWK read(Map<?, ?> member) {

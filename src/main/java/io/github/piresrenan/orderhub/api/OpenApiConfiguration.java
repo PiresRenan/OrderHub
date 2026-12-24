@@ -124,10 +124,9 @@ public class OpenApiConfiguration {
             responses.putIfAbsent("405", problemResponse("HTTP method is not supported. The Allow header identifies supported methods."));
             responses.putIfAbsent("406", problemResponse("Requested response media type is not supported."));
             responses.putIfAbsent("500", problemResponse("Technical uncertainty; sanitized failure without implementation details."));
-            if (!handler.getBeanType().getSimpleName().equals("IdentityBootstrapController")) {
-                responses.putIfAbsent("503", problemResponse("Identity verification is temporarily unavailable; retry with bounded backoff."));
-                responses.get("503").addHeaderObject("Retry-After", new Header().schema(new StringSchema()._const("1")));
-            }
+            responses.putIfAbsent("503", problemResponse("Identity verification is temporarily unavailable; retry with bounded backoff."));
+            responses.get("503").addHeaderObject("Retry-After", new Header().schema(new StringSchema()._const(
+                    handler.getBeanType().getSimpleName().equals("IdentityBootstrapController") ? "5" : "1")));
             for (var parameter : handler.getMethodParameters()) {
                 if (parameter.hasParameterAnnotation(RequestBody.class)) {
                     responses.putIfAbsent("415", problemResponse("Request representation is not supported."));

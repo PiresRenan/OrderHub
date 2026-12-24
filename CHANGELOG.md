@@ -37,8 +37,11 @@ The project follows Semantic Versioning.
   and the same key on every additional issuer are mandatory, from the closed list `ML-DSA-87`, `RS256`.
   Existing deployments add `RS256`. The algorithm comes from the configuration, never from the token.
 - ML-DSA-87 tokens are accepted: `AKP` keys (RFC 9964) are read from the same key set and verified with
-  the JDK signature. A key set carrying a private part is refused whole. `server.max-http-request-header-size`
-  is 16 KB.
+  the JDK signature. A key set carrying a private part, in any key family (RSA or EC `d`, a symmetric key,
+  `priv`), is refused whole. `server.max-http-request-header-size` is 16 KB.
+- The `/identity/bootstrap/*` routes answer `503` `authentication-unavailable` with `Retry-After: 5` when no
+  public key of the issuer can be obtained, as every other route does, instead of a `401`. The OpenAPI
+  document declares that `503` on both routes.
 ### Bounded public key retrieval (#69)
 
 - The public keys of each token issuer are fetched with the JDK HTTP client under hard limits: up to 1 s

@@ -83,6 +83,8 @@ class OpenApiContractTest {
         assertThat(orders.at("/responses/503/headers/Retry-After").isMissingNode()).isFalse();
         assertThat(document.at("/components/schemas/ProblemDetail/properties/status").isMissingNode()).isFalse();
         assertThat(document.at("/paths/~1identity~1bootstrap~1staff/post/responses/200/headers/Cache-Control").isMissingNode()).isFalse();
+        assertThat(document.at("/paths/~1identity~1bootstrap~1staff/post/responses/503/headers/Retry-After/schema/const").asString()).isEqualTo("5");
+        assertThat(document.at("/paths/~1identity~1bootstrap~1external-links/post/responses/503/headers/Retry-After/schema/const").asString()).isEqualTo("5");
         assertThat(document()).isEqualTo(document);
     }
 

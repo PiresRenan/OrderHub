@@ -104,6 +104,27 @@ class PublicKeySetReaderTest {
     }
 
     @Test
+    void aSetCarryingPrivateMaterialOfAnyFamilyIsRefusedWhole() throws Exception {
+        // Why: a private key that was published is a lost key, whatever the family, and nothing in that set is trusted.
+        // Covers: an RSA key with d, an EC key with d, an OKP key with d and a symmetric key, each next to a valid key.
+        // Prevents: dropping the private part and using the rest, or refusing only the AKP family.
+        var good = akp("ML-DSA-87", PUB, "");
+        var rsa = new RSAKeyGenerator(2048).keyID("rsa").generate();
+        var ec = new com.nimbusds.jose.jwk.gen.ECKeyGenerator(com.nimbusds.jose.jwk.Curve.P_384).keyID("ec").generate();
+        var okp = "{\"kty\":\"OKP\",\"crv\":\"Ed25519\",\"kid\":\"okp\","
+                + "\"x\":\"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo\","
+                + "\"d\":\"nWGxne_9WmC6hEr0kuwsxERJxWl7MmkZcDusAxyuf2A\"}";
+        var symmetric = "{\"kty\":\"oct\",\"kid\":\"sym\",\"k\":\"c2VjcmV0LXN5bW1ldHJpYy1rZXktY2FuYXJ5\"}";
+
+        for (var privateKey : new String[] {rsa.toJSONString(), ec.toJSONString(), okp, symmetric}) {
+            assertThatThrownBy(() -> PublicKeySetReader.parse(set(good, privateKey))).isInstanceOf(ParseException.class)
+                    .satisfies(error -> assertThat(String.valueOf(error.getMessage())).doesNotContain("c2VjcmV0"));
+        }
+        assertThat(PublicKeySetReader.parse(set(good, rsa.toPublicJWK().toJSONString(), ec.toPublicJWK().toJSONString()))
+                .getKeys()).hasSize(3);
+    }
+
+    @Test
     void keysOfOtherTypesAreIgnoredAsBefore() throws Exception {
         // Why: a key set may carry types we do not use; they must neither fail the set nor be trusted.
         // Covers: an unknown kty next to a valid AKP key.

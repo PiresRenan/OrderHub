@@ -193,6 +193,9 @@ unexpected identity-resolution defect returns a fixed sanitized 500
 (`authentication-failed`) without `Retry-After` or challenge. The filter
 boundary discards private causes rather than passing them into servlet error
 dispatch.
+When the issuer's public keys cannot be obtained at all, every chain, the two bootstrap paths included,
+answers the same `503` (`authentication-unavailable`) with `Retry-After: 5`: a `401` would send the client to sign
+in again for no reason. A token with an unknown `kid` is still a `401`.
 The two bootstrap paths use their dedicated bounded authentication code. No
 decoder exception, raw token, claim value or subject is reflected in those
 responses. Business/framework failures retain operation-specific HTTP semantics;

@@ -279,6 +279,46 @@ class JwkRetrievalHttpBoundaryTest {
     }
 
     @Test
+    void bootstrapRoutesAnswer503WithoutAnyKeyAndKeep401ForTheOtherRefusals() {
+        // Why: a 401 tells the client to sign in again, which is pointless when the issuer keys are simply unreachable.
+        // Covers: both bootstrap routes with no keys and the issuer down, then a missing token and an unknown kid.
+        // Prevents: the bootstrap chain mapping an outage to 401, and the outage answer changing the other refusals.
+        mode = Mode.DOWN;
+        runner().run(context -> {
+            var mvc = mvc(context);
+            for (var path : new String[] {"/identity/bootstrap/staff", "/identity/bootstrap/external-links"}) {
+                var response = mvc.perform(post(path).header("Authorization", "Bearer " + validToken()))
+                        .andExpect(status().isServiceUnavailable())
+                        .andExpect(header().string("Retry-After", "5"))
+                        .andExpect(header().doesNotExist("WWW-Authenticate"))
+                        .andExpect(header().string("Cache-Control", "no-store"))
+                        .andExpect(jsonPath("$.code").value("authentication-unavailable"))
+                        .andReturn().getResponse();
+                assertThat(response.getContentAsString()).doesNotContain(ISSUER, "127.0.0.1", "Exception");
+                mvc.perform(post(path)).andExpect(status().isUnauthorized())
+                        .andExpect(header().string("WWW-Authenticate", "Bearer"))
+                        .andExpect(jsonPath("$.code").value("bootstrap-authentication-required"));
+            }
+        });
+    }
+
+    @Test
+    void bootstrapRoutesKeep401ForAnUnknownKeyIdWithKeysInCache() {
+        // Why: whoever invents a kid must not turn a missing key into a 503 on the bootstrap routes either.
+        // Covers: a warm cache, the issuer going down, then a token with an unknown kid.
+        // Prevents: the outage answer leaking into the plain unknown-key refusal.
+        runner().run(context -> {
+            var mvc = mvc(context);
+            mvc.perform(post("/identity/bootstrap/staff").header("Authorization", "Bearer " + validToken()))
+                    .andExpect(status().isCreated());
+            mode = Mode.DOWN;
+            mvc.perform(post("/identity/bootstrap/staff").header("Authorization", "Bearer " + token("invented")))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.code").value("bootstrap-authentication-required"));
+        });
+    }
+
+    @Test
     void basicCredentialsAndAnEmptyBearerAre401() {
         // Why: credentials of the wrong shape must be refused before any key is looked for.
         // Covers: HTTP Basic and a Bearer header with no token.
@@ -467,7 +507,7 @@ class JwkRetrievalHttpBoundaryTest {
 
     @RestController
     static class Endpoint {
-        @PostMapping("/orders")
+        @PostMapping({"/orders", "/identity/bootstrap/staff", "/identity/bootstrap/external-links"})
         ResponseEntity<Void> create() {
             return ResponseEntity.created(URI.create("/orders/synthetic")).build();
         }

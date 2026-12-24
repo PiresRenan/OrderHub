@@ -18,7 +18,7 @@ public final class ConfiguredIssuerJwtDecoder implements JwtDecoder {
         try {
             var parsed = JWTParser.parse(token);
             if (!(parsed instanceof SignedJWT)) {
-                throw new BadJwtException("Unsupported algorithm of " + parsed.getHeader().getAlgorithm());
+                throw new BadJwtException("Unsupported algorithm of " + TokenAlgorithm.printable(parsed.getHeader().getAlgorithm().getName()));
             }
             issuer = parsed.getJWTClaimsSet().getIssuer();
         }
