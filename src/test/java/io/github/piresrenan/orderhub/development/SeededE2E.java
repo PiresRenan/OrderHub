@@ -124,5 +124,14 @@ final class SeededE2E implements AutoCloseable {
     /** The pool of the application account, as the running application uses it. */
     javax.sql.DataSource applicationDataSource() { return context.getBean(javax.sql.DataSource.class); }
 
+    <T> T bean(Class<T> type) { return context.getBean(type); }
+
+    /** Publishes an application event in a committed transaction, as a service of the application would. */
+    void publish(Object event) {
+        new org.springframework.transaction.support.TransactionTemplate(
+                context.getBean(org.springframework.transaction.PlatformTransactionManager.class))
+                .executeWithoutResult(status -> context.publishEvent(event));
+    }
+
     @Override public void close() { context.close(); }
 }

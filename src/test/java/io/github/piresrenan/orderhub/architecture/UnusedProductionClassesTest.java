@@ -41,7 +41,9 @@ class UnusedProductionClassesTest {
 
     private static final Set<String> ENTRY_POINT_INTERFACES = Set.of(
             "org.springframework.boot.CommandLineRunner",
-            "org.springframework.boot.ApplicationRunner");
+            "org.springframework.boot.ApplicationRunner",
+            // Loaded by name from META-INF/spring.factories.
+            "org.springframework.boot.EnvironmentPostProcessor");
 
     @Test
     void everyProductionClassIsUsedByAnotherClassOrIsAnEntryPoint() {

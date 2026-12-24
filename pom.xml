@@ -129,6 +129,25 @@
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
+        <!--
+            Sends metrics and traces over OTLP to a collector (ADR-0030). The HTTP client of the trace exporter is
+            the JDK one, so the transport profile of the JVM applies to it; OkHttp and Kotlin stay out.
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-opentelemetry</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>io.opentelemetry</groupId>
+                    <artifactId>opentelemetry-exporter-sender-okhttp</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>io.opentelemetry</groupId>
+            <artifactId>opentelemetry-exporter-sender-jdk</artifactId>
+        </dependency>
+
         <!-- ==============================================================
              3. ARCHITECTURE / MODULARITY
              Runtime support for the modular monolith structure.
