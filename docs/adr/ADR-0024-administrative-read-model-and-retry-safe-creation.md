@@ -88,7 +88,7 @@ later create.
 ### Scope
 
 **In:** the 13 operations below; `deprecated` markers on the two non-retry-safe creation
-operations; one additive migration (V47) with two indexes.
+operations; three additive migrations (V50 to V52): one column and two indexes.
 
 **Out:** any Customer-related operation; creating or changing departments, positions or roles;
 assigning or revoking roles after provisioning; the first-operator ceremony change and Platform-scope
@@ -228,7 +228,8 @@ direction.
 **Operation 4, `TenantStaffMember`:** `{staffId, subjectId, staffStatus, membershipStatus,
 departmentId, departmentName, positionId, positionTitle, authorityBand, roleCodes, staffSince}`.
 `subjectId` is the internal User UUID used by the existing membership commands. `staffSince` is the
-Staff profile creation time.
+Staff profile creation time (V50 `created_at`), and `null` when nobody knows the date: a profile that
+existed before V50 and has no `CONSUMED` evidence is never given an invented date.
 
 - Workforce scans its own relations for the Tenant by `staff_id` through the existing
   `UNIQUE (tenant_id, staff_id)`; placement, department and position are joined inside the
@@ -244,7 +245,7 @@ Staff profile creation time.
 **Operation 5, `OpenStaffProvisioning`:** `{intentId, kind, operationId, departmentId, positionId,
 initialRoleCode, issuedByUserId, issuedAt, expiresAt}` where `kind` is `INITIAL` or `STANDARD`.
 Open means not consumed, not cancelled and `expires_at` later than the database time of the read.
-The scan uses the V47 partial index and keysets by `intent_id`. Expired rows are filtered after the
+The scan uses the V51 partial index and keysets by `intent_id`. Expired rows are filtered after the
 scan and still advance the cursor. The kind comes from the Workforce issuance evidence in the same
 schema. No credential, digest, fingerprint or correlation id is returned.
 
@@ -263,20 +264,81 @@ authority. It returns the caller's own internal User id, which is already disclo
 by other operations.
 
 **Operations 10–13, Organizations:** operation 10 returns the existing `AdministrativeOrganization`.
-Operation 12 returns one item per User, `{userId, permissionCodes}`, keyset by `userId` over the V47
+Operation 12 returns one item per User, `{userId, permissionCodes}`, keyset by `userId` over the V52
 grant index. Operation 13 follows ADR-0021 exactly: the caller's Organization grants are scanned
 through the existing `UNIQUE (user_id, scope_type, scope_id, permission_code)`, one batched
 Organizations read keeps ACTIVE Organizations, and filtered rows advance the cursor.
 
-### Migration V47 (additive, forward-only)
+### Migrations V50 to V52 (additive, forward-only)
 
-- `CREATE INDEX ix_workforce_provisioning_intents_open ON workforce.staff_provisioning_intents
-  (tenant_id, intent_id) WHERE consumed_at IS NULL AND cancelled_at IS NULL`.
-- `CREATE INDEX ix_authorization_administrative_grants_scope ON
+The design said V47; V47 to V49 were taken by the database-account and digest work, so the
+numbers are V50 to V52.
+
+- V50 adds `workforce.staff_profiles.created_at timestamptz` (nullable, default
+  `CURRENT_TIMESTAMP` for new rows) and backfills it from the `CONSUMED` provisioning evidence;
+  profiles without that evidence stay `NULL`.
+- V51 `CREATE INDEX CONCURRENTLY ix_workforce_provisioning_intents_open ON
+  workforce.staff_provisioning_intents (tenant_id, intent_id) WHERE consumed_at IS NULL AND
+  cancelled_at IS NULL`.
+- V52 `CREATE INDEX CONCURRENTLY ix_authorization_administrative_grants_scope ON
   access_control.administrative_grants (scope_type, scope_id, user_id)`.
-- V1–V46 and B44 remain byte-identical. V47 is qualified on the historical and fresh-install
-  paths, with `EXPLAIN (ANALYZE, BUFFERS)` evidence on synthetic data as in ADR-0021. Each index
-  build takes a write lock on its table for its duration.
+- V51 and V52 run outside a transaction (`executeInTransaction=false`) with `lock_timeout` of 5 s,
+  so a long writer fails the build instead of queueing every other statement behind it.
+- Flyway's default PostgreSQL lock is a transaction that stays open during the migration, and a
+  concurrent index build waits for every open transaction, itself included: the migration test
+  shows it failing with SQLSTATE 55P03. Every migrating path therefore sets
+  `spring.flyway.postgresql.transactional-lock=false` (a session advisory lock), and the test shows
+  two migrators started together still apply each version once.
+- V1 to V49 and B44 remain byte-identical. V50 to V52 are qualified on the historical and
+  fresh-install paths.
+
+### Bounded work and plans
+
+Each operation issues a fixed number of statements, whatever the page holds. The test
+`SeededAdministrativeReadsBoundsE2ETest` counts the statements of every request through the real
+socket and compares a page of one row with a page of up to 100 rows (the Tenant list is measured
+with more than 100 Tenants present). The count includes the authentication, authorization and
+audit statements of the request.
+
+| Operation | Statements |
+|---|---|
+| Tenant list / detail / establish | 4 / 4 / 5 |
+| Organization detail / establish | 3 / 4 |
+| Organization grants / discovery / capabilities | 4 / 3 / 2 |
+| Staff / open invitations | 14 / 12 |
+| Departments / positions / roles | 12 / 12 / 12 |
+
+The written maximum is 14 statements per request. The workforce reads spend most of that on the
+uniform authority check (membership, Tenant state and the current permission envelope).
+
+`EXPLAIN (ANALYZE, BUFFERS)` on PostgreSQL 18.6 with synthetic data (10 000 Tenants; 5 000 Staff
+with placements in one Tenant plus 5 000 in others; 5 000 intents of which 10 open, each with
+issuance evidence; 5 200 Organization grants, 200 of them on one Organization), after `ANALYZE`:
+
+| Statement | Plan | Execution |
+|---|---|---|
+| Tenants, first page of 101 | index scan `pk_tenants`, 101 buffers | 0.19 ms |
+| Tenants, page after a middle id | index scan `pk_tenants`, 102 buffers | 0.36 ms |
+| Staff, page after a middle id | `uq_workforce_staff_tenant_identity`, merge with the placement key, index joins to department and position, 3 104 buffers | 2.2 ms |
+| Open intents, first page | `ix_workforce_provisioning_intents_open` (2 buffers) then `uq_provisioning_event_issuance`, 10 rows | 0.14 ms |
+| Open intents, page after a middle id | same plan, 6 rows | 0.13 ms |
+| Grant holders of one Organization | `ix_authorization_administrative_grants_scope`, incremental sort, group, 101 rows | 0.26 ms |
+| Organizations of one User | index-only scan `uq_authorization_administrative_grant_identity` | 0.05 ms |
+
+The open-intent scan reads only open rows, so 4 990 closed intents cost nothing. The Staff read is
+the heaviest: the merge with the placement key reads placements up to the page boundary, so its
+cost grows with the position of the cursor in a Tenant (3 104 buffers at the middle of 5 000),
+not with the page size. It stays at milliseconds for the Tenant sizes in scope; a Tenant with
+hundreds of thousands of Staff would need a keyset on the placement key too.
+
+### What was proven
+
+Real PostgreSQL, real signed tokens, real socket: the creation, the 13 reads, the denial paths
+(one uniform body for absent, suspended, foreign and unauthorized Tenants), the paging rules
+(including empty and short pages with a cursor), the statement counts above, and that no body of
+the 13 operations carries a credential, digest, fingerprint, correlation id, issuer or subject.
+Not proven here: behavior under the production number of Tenants, and the full qualification
+gate, mutation testing and secret scanning, which run on the integrated tree.
 
 ### Reconciliation of existing commands the console may use
 
@@ -353,7 +415,7 @@ Real PostgreSQL and real signed JWTs through the production security composition
 - Projections: no credential, digest, fingerprint, correlation id, issuer or subject in any body;
   `no-store` on every success.
 - Query bounds: a statement-count assertion per operation.
-- Migration V47: fresh-install and upgrade equivalence; `EXPLAIN` evidence recorded here.
+- Migrations V50 to V52: fresh-install and upgrade equivalence; `EXPLAIN` evidence recorded here.
 - Contract: OpenAPI contract test, the real-socket coverage contract extended to every new
   operation, the development seed extended so each read has non-trivial data, and the
   documentation contracts updated.
@@ -365,11 +427,11 @@ Real PostgreSQL and real signed JWTs through the production security composition
   `deprecated` marker. Existing clients are unaffected.
 - The canonical OpenAPI checksum changes. Consumers repin only after the integrated tree is
   qualified and the new checksum is published.
-- One additive migration (V47).
+- Three additive migrations (V50 to V52).
 - OH-028 does not resolve F1–F3; the owner-decided capabilities that do have their own ADRs.
 
 ## Rollback
 
-Revert the OH-028 squash commit. V47 indexes are additive and harmless; any correction is
+Revert the OH-028 squash commit. V50 to V52 are additive and harmless; any correction is
 forward-only. Tenants or Organizations created through the `PUT` form are ordinary rows and are not
 removed by a code rollback.

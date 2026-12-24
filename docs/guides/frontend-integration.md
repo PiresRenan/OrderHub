@@ -173,6 +173,11 @@ Cursor pagination exists on Catalog categories, products and variants, and on In
 is no total count, and pages are not a frozen snapshot. A short page ends the current traversal. Other list operations
 return their full authorized set.
 
+The administrative lists follow the same `limit` rules with `next...` cursors: `nextAfterId` (Tenants, Staff, open
+invitations, departments, positions), `nextAfterUserId` (Organization grants) and `nextAfterCode` (roles). The cursor is
+`null` only at the end of the data. Open invitations and Organization discovery drop rows after the scan, so a page can
+be short or even empty while the cursor is not `null`: keep following the cursor until it is `null`.
+
 ## One-time credentials
 
 A first issuance may return `proofId`, `credential` and `expiresAt`; a replay returns only `proofId`. Show or hand over

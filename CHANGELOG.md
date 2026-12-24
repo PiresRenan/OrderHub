@@ -6,6 +6,17 @@ The project follows Semantic Versioning.
 
 ## [Unreleased]
 
+### Administrative read model and retry-safe creation (#62)
+
+- Thirteen additive operations for the administration console: list, read and create Tenants and Organizations,
+  Organization grants and discovery, the caller's administrative capabilities, and the Tenant workforce (Staff, open
+  invitations, departments, positions and roles). `PUT /platform/tenants/{id}` and `PUT /platform/organizations/{id}`
+  create with a client-chosen identifier, so a repeat after a lost response is safe. The two `POST` creations are
+  marked deprecated. ADR-0024 records the bounds and plans.
+- V50 to V52 add `staff_profiles.created_at` and two indexes built `CONCURRENTLY`. Migrations now set
+  `spring.flyway.postgresql.transactional-lock=false`, because Flyway's transactional lock blocks a concurrent index
+  build; two migrators started together still serialize on a session lock. See `docs/operations/migrations.md`.
+
 ### Production shape on Kubernetes (#74)
 
 - Staging and production overlays reference images by digest, with their own migration overlay.
