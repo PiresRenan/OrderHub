@@ -77,6 +77,13 @@
 
     <dependencies>
 
+        <!-- Fixture for #77: known CRITICAL advisories. Never merged. -->
+        <dependency>
+            <groupId>org.apache.logging.log4j</groupId>
+            <artifactId>log4j-core</artifactId>
+            <version>2.14.1</version>
+        </dependency>
+
         <!-- ==============================================================
              1. WEB / INBOUND ADAPTER LAYER
              HTTP entry points exposed by the application.
