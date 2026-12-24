@@ -114,7 +114,10 @@ function checkPolicy(object) {
             if (!rule[peers]?.length || rule[peers].some(opensToAll)) {
                 report(object, 'open-policy', `an ${direction} rule opens to everything`);
             }
-            if (!rule.ports?.length) report(object, 'open-ports', `an ${direction} rule opens every port`);
+            // Kubernetes reads an entry without a port as every port, and endPort as a range.
+            if (!rule.ports?.length || rule.ports.some(entry => !entry?.port || entry.endPort !== undefined)) {
+                report(object, 'open-ports', `an ${direction} rule does not name each port it opens`);
+            }
         }
     }
 }

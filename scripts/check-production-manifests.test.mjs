@@ -118,6 +118,10 @@ test('rejects a policy that opens to everything', () => {
 test('rejects a rule that opens every port to its peer', () => {
     rejects(/NetworkPolicy\/shop\/api: \[open-ports\] an ingress rule/, o => { delete o.allow.spec.ingress[0].ports; });
     rejects(/NetworkPolicy\/shop\/api: \[open-ports\] an egress rule/, o => { o.allow.spec.egress[0].ports = []; });
+    // An entry without a port means every port, and a range opens more than one.
+    rejects(/\[open-ports\] an ingress rule/, o => { o.allow.spec.ingress[0].ports = [{}]; });
+    rejects(/\[open-ports\] an ingress rule/, o => { o.allow.spec.ingress[0].ports.push({ protocol: 'TCP' }); });
+    rejects(/\[open-ports\] an egress rule/, o => { o.allow.spec.egress[0].ports = [{ port: 1, endPort: 65535 }]; });
 });
 
 test('rejects a pod without its own service account or with the token mounted', () => {
