@@ -2,7 +2,7 @@
 
 Status: ACCEPTED. The status becomes TESTED only with the qualification evidence of the implementation.
 
-Task: OH-037, [Issue #78](https://github.com/PiresRenan/OrderHub/issues/78).
+Task: OH-044, [Issue #78](https://github.com/PiresRenan/OrderHub/issues/78).
 
 ## Context
 
