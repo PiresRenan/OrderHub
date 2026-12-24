@@ -36,22 +36,28 @@ previous_ref() {
   git rev-parse --verify --quiet "${base}^{commit}" || fail "PREVIOUS_BASE_SHA is not a commit of this repository: ${base}"
 }
 
+# Shared with the EXIT trap, which runs outside verify_previous: they must not be local to it.
+work=""
+project="orderhub-previous"
+container="orderhub-previous-version"
+
+cleanup() {
+  docker rm --force "$container" > /dev/null 2>&1 || true
+  docker compose --project-name "$project" down --volumes --remove-orphans > /dev/null 2>&1 || true
+  if [ -n "$work" ]; then
+    rm -rf "$work"
+  fi
+}
+
 verify_previous() {
   : "${ORDERHUB_IMAGE:?ORDERHUB_IMAGE is required}"
   : "${ORDERHUB_DB_NAME:?ORDERHUB_DB_NAME is required}"
   : "${ORDERHUB_DB_OWNER_PASSWORD:?ORDERHUB_DB_OWNER_PASSWORD is required}"
   : "${ORDERHUB_DB_APP_PASSWORD:?ORDERHUB_DB_APP_PASSWORD is required}"
 
-  local ref work project container accounts credential_user credential_password flyway
+  local ref accounts credential_user credential_password flyway
   ref="$(previous_ref)"
   work="$(mktemp -d)"
-  project="orderhub-previous"
-  container="orderhub-previous-version"
-  cleanup() {
-    docker rm --force "$container" > /dev/null 2>&1 || true
-    docker compose --project-name "$project" down --volumes --remove-orphans > /dev/null 2>&1 || true
-    rm -rf "$work"
-  }
   trap cleanup EXIT
 
   echo "previous version: ${ref}"

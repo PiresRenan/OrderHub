@@ -60,6 +60,51 @@ expect_ref "the base commit when there is no tag" "$base_sha" PREVIOUS_BASE_SHA=
 expect_refused "an all-zero base commit" "no v\* tag and no base commit" PREVIOUS_BASE_SHA=0000000000000000000000000000000000000000
 expect_refused "a base that is not a commit" "not a commit" PREVIOUS_BASE_SHA=1111111111111111111111111111111111111111
 
+# verify with a fake docker, curl and nothing else: the calls are recorded and the cleanup must always run.
+fake="${work}/fake"
+mkdir -p "$fake"
+cat > "${fake}/docker" <<'FAKE'
+#!/usr/bin/env bash
+echo "$*" >> "${FAKE_DOCKER_LOG}"
+if [ "$1" = "inspect" ]; then echo true; fi
+if [ "$1" = "${FAKE_DOCKER_FAIL:-none}" ]; then exit 1; fi
+exit 0
+FAKE
+cat > "${fake}/curl" <<'FAKE'
+#!/usr/bin/env bash
+echo '{"status":"UP"}'
+FAKE
+chmod +x "${fake}/docker" "${fake}/curl"
+
+verify_previous() {
+  : > "${work}/docker.log"
+  status=0
+  env GIT_DIR="${repository}/.git" PATH="${fake}:${PATH}" FAKE_DOCKER_LOG="${work}/docker.log" "$@" \
+    ORDERHUB_IMAGE=orderhub:test ORDERHUB_DB_NAME=orderhub ORDERHUB_DB_OWNER_PASSWORD=synthetic-owner \
+    ORDERHUB_DB_APP_PASSWORD=synthetic-app ORDERHUB_SECURITY_JWT_ISSUER=https://issuer.example.invalid \
+    ORDERHUB_SECURITY_JWT_AUDIENCE=orderhub ORDERHUB_SECURITY_JWT_JWK_SET_URI=https://issuer.example.invalid/jwks \
+    ORDERHUB_SECURITY_JWT_TOKEN_PROFILE=GENERIC PREVIOUS_BASE_SHA="$base_sha" \
+    scripts/previous-version.sh verify > "${work}/output" 2>&1 || status=$?
+}
+
+expect_cleanup() {
+  local description="$1" expected_status="$2"
+  if [ "$status" -eq "$expected_status" ] && grep -q '^rm --force orderhub-previous-version' "${work}/docker.log" \
+    && grep -q '^compose --project-name orderhub-previous down' "${work}/docker.log" \
+    && ! grep -q 'unbound variable' "${work}/output"; then
+    echo "ok   cleaned up and exited ${expected_status} ${description}"
+  else
+    failed=$((failed + 1))
+    echo "FAIL ${description}: status ${status}, expected ${expected_status}" >&2
+    sed 's/^/     /' "${work}/output" "${work}/docker.log" >&2
+  fi
+}
+
+verify_previous FAKE_DOCKER_FAIL=none
+expect_cleanup "when the previous version starts" 0
+verify_previous FAKE_DOCKER_FAIL=buildx
+expect_cleanup "when the build fails" 1
+
 git -C "$repository" tag v1.2.0 "$base_sha"
 git -C "$repository" tag v1.10.0 "$second_sha"
 git -C "$repository" tag not-a-release "$third_sha"
