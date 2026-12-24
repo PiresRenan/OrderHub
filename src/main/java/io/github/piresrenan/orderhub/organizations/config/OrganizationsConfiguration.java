@@ -83,6 +83,24 @@ public class OrganizationsConfiguration {
     }
 
     @Bean
+    io.github.piresrenan.orderhub.organizations.application.port.out.OrganizationDirectoryRepository organizationDirectoryRepository(
+            JdbcTemplate jdbcTemplate) {
+        return new io.github.piresrenan.orderhub.organizations.adapter.out.persistence.postgresql.PostgreSqlOrganizationDirectoryRepository(
+                jdbcTemplate);
+    }
+
+    @Bean
+    io.github.piresrenan.orderhub.organizations.application.port.in.administration.AdministrativeOrganizationReadUseCase administrativeOrganizationReadUseCase(
+            AuthorizeAdministrativeActionUseCase authorization,
+            io.github.piresrenan.orderhub.authorization.application.port.in.administration.AdministrativeGrantReadUseCase grants,
+            io.github.piresrenan.orderhub.organizations.application.port.out.OrganizationDirectoryRepository directory,
+            OrganizationTransactionExecutor transactions,
+            OrganizationAdministrativeAuditRepository audit) {
+        return new io.github.piresrenan.orderhub.organizations.application.service.OrganizationDirectoryService(
+                authorization, grants, directory, transactions, audit, java.util.UUID::randomUUID);
+    }
+
+    @Bean
     PlatformTenantViewUseCase platformTenantViewUseCase(
             PlatformTenantDirectoryUseCase directory,
             OrganizationTenantPlacementRepository placements) {

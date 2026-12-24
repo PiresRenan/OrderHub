@@ -102,11 +102,15 @@ class NegativeAuthorizationMatrixE2ETest {
                 "platformMoveTenant", "platformDetachTenant", "platformListTenants", "platformGetTenant", "platformEstablishTenant")) {
             map.put(id, new Row(Kind.PLATFORM, "PLATFORM_TENANTS_MANAGE", "platform"));
         }
-        map.put("platformListOrganizations", new Row(Kind.PLATFORM, "PLATFORM_ORGANIZATIONS_VIEW", "platform"));
-        for (var id : List.of("platformCreateOrganization", "platformSuspendOrganization", "platformRecoverOrganization")) {
+        for (var id : List.of("platformListOrganizations", "platformGetOrganization")) {
+            map.put(id, new Row(Kind.PLATFORM, "PLATFORM_ORGANIZATIONS_VIEW", "platform"));
+        }
+        for (var id : List.of("platformCreateOrganization", "platformSuspendOrganization", "platformRecoverOrganization",
+                "platformEstablishOrganization")) {
             map.put(id, new Row(Kind.PLATFORM, "PLATFORM_ORGANIZATIONS_MANAGE", "platform"));
         }
-        for (var id : List.of("platformGrantOrganizationPermission", "platformRevokeOrganizationPermission")) {
+        for (var id : List.of("platformGrantOrganizationPermission", "platformRevokeOrganizationPermission",
+                "platformListOrganizationGrants")) {
             map.put(id, new Row(Kind.PLATFORM, "PLATFORM_ORGANIZATION_GRANTS_MANAGE", "platform"));
         }
         map.put("organizationListTenants", new Row(Kind.ORGANIZATION, "ORGANIZATION_TENANTS_VIEW", "org-viewer", 404));
@@ -117,6 +121,10 @@ class NegativeAuthorizationMatrixE2ETest {
         var map = new TreeMap<String, Exemption>();
         var self = "needs only a bound identity and acts on that identity's own data";
         map.put("tenantsDiscoverSelectable", new Exemption("Self-scoped discovery: " + self, 200,
+                List.of("outsider", "platform"), "GET"));
+        map.put("identityAdministrativeCapabilities", new Exemption("Self-scoped read: " + self, 200,
+                List.of("outsider", "platform"), "GET"));
+        map.put("organizationDiscoverAdministered", new Exemption("Self-scoped discovery: " + self, 200,
                 List.of("outsider", "platform"), "GET"));
         map.put("identityListExternalAccounts", new Exemption("Self-scoped listing: " + self, 200,
                 List.of("outsider", "platform"), "GET"));
@@ -228,7 +236,7 @@ class NegativeAuthorizationMatrixE2ETest {
         var rows = new TreeSet<>(TABLE.keySet());
         var exceptions = new TreeSet<>(EXCEPTIONS.keySet());
 
-        assertThat(served).as("operations of the contract").hasSize(64);
+        assertThat(served).as("operations of the contract").hasSize(69);
         var missing = new TreeSet<>(served);
         missing.removeAll(rows);
         missing.removeAll(exceptions);

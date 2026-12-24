@@ -22,7 +22,8 @@ import io.github.piresrenan.orderhub.tenants.application.port.in.administration.
 import io.github.piresrenan.orderhub.tenants.application.port.in.administration.TenantAdministrationConflictException;
 import io.github.piresrenan.orderhub.tenants.application.port.in.administration.TenantAdministrationNotFoundException;
 
-@RestControllerAdvice(assignableTypes = {AdministrationController.class, PlatformAdministrationReadController.class})
+@RestControllerAdvice(assignableTypes = {AdministrationController.class, PlatformAdministrationReadController.class,
+        AdministrativeSelfReadController.class})
 public final class AdministrationExceptionHandler {
 
     @ExceptionHandler({

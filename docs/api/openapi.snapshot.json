@@ -1,6 +1,51 @@
 {
   "components": {
     "schemas": {
+      "AdministeredOrganization": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AdministeredOrganizationPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdministeredOrganization"
+            },
+            "type": "array"
+          },
+          "nextAfterId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AdministrativeCapabilities": {
+        "properties": {
+          "hasOrganizationGrants": {
+            "type": "boolean"
+          },
+          "platformPermissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "userId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AdministrativeMoveTenantRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1404,6 +1449,36 @@
         ],
         "type": "object"
       },
+      "OrganizationGrantHolder": {
+        "properties": {
+          "permissionCodes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "userId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "OrganizationGrantPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrganizationGrantHolder"
+            },
+            "type": "array"
+          },
+          "nextAfterUserId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "OrganizationTenantSummary": {
         "properties": {
           "id": {
@@ -1689,7 +1764,7 @@
     "description": "Admitted v1 business surface; existing paths have no /v1 prefix. Stateless bearer authentication, owner-controlled authorization and PostgreSQL transactions. See the repository API and security guides for integration and retry contracts.",
     "title": "OrderHub API",
     "version": "1.0.0",
-    "x-contract-digest": "sha384:69fc93a3c7b127a4c6c3ffa4498e6fbeca29ebeea68bfa0aa917f7060733cdb48ed683e907cb55b49ae16172c2c1166f"
+    "x-contract-digest": "sha384:ba20f3ada254da3e61a82e3f8b8551153cc6b652ca0680388370fb825b3f86291618eaac66e382fffd9e275dc26b9eb9"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -6804,6 +6879,135 @@
         ]
       }
     },
+    "/identity/administrative-capabilities": {
+      "get": {
+        "description": "Returns the caller's own internal User identifier, the Platform permission codes the caller holds and whether the caller holds a grant in any Organization. It is presentation data, never authority, and must not be cached as authority.",
+        "operationId": "identityAdministrativeCapabilities",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdministrativeCapabilities"
+                }
+              }
+            },
+            "description": "The caller's capabilities.",
+            "headers": {
+              "Cache-Control": {
+                "description": "no-store",
+                "schema": {
+                  "type": "string"
+                },
+                "style": "simple"
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Malformed or invalid request metadata/body; private values are not reflected."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "const": "Bearer",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Current actor, Tenant membership or owner permission does not admit this operation."
+          },
+          "405": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "HTTP method is not supported. The Allow header identifies supported methods.",
+            "headers": {
+              "Allow": {
+                "description": "HTTP methods supported by the requested path.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "406": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Requested response media type is not supported."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Technical uncertainty; sanitized failure without implementation details."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
+                "schema": {
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read the caller's administrative capabilities",
+        "tags": [
+          "Identity and Tenant lifecycle"
+        ]
+      }
+    },
     "/identity/bootstrap/external-links": {
       "post": {
         "description": "Requires a separately cryptographically verified bearer identity from a configured issuer; no existing internal binding is required. The owner-issued one-time proof selects the stable internal User. An external identity owned by another User is unavailable and never reassigned; a revoked binding can be restored only to its original owner. Repeated or concurrent consumption is unavailable. Unsupported Accept media types are rejected before proof consumption. Successful responses carry Cache-Control: no-store.",
@@ -9349,6 +9553,159 @@
         ]
       }
     },
+    "/organizations": {
+      "get": {
+        "description": "Returns the ACTIVE Organizations in which the caller holds an Organization-scope grant, by identifier. Organizations that are not ACTIVE are filtered after the scan and still advance the cursor, so a page can be short or empty while nextAfterId is not null: a client must not infer the end from a short page. nextAfterId is null only at the end.",
+        "operationId": "organizationDiscoverAdministered",
+        "parameters": [
+          {
+            "description": "Page size.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Exclusive cursor: the nextAfterId of the previous page.",
+            "in": "query",
+            "name": "afterId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdministeredOrganizationPage"
+                }
+              }
+            },
+            "description": "One page of administered Organizations.",
+            "headers": {
+              "Cache-Control": {
+                "description": "no-store",
+                "schema": {
+                  "type": "string"
+                },
+                "style": "simple"
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Malformed or invalid request metadata/body; private values are not reflected."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "const": "Bearer",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Current actor, Tenant membership or owner permission does not admit this operation."
+          },
+          "405": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "HTTP method is not supported. The Allow header identifies supported methods.",
+            "headers": {
+              "Allow": {
+                "description": "HTTP methods supported by the requested path.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "406": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Requested response media type is not supported."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Technical uncertainty; sanitized failure without implementation details."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
+                "schema": {
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Discover the Organizations the caller administers",
+        "tags": [
+          "Organization administration"
+        ]
+      }
+    },
     "/organizations/{organizationId}/tenants": {
       "get": {
         "description": "Returns every Tenant currently attached to the Organization. The actor must hold ORGANIZATION_TENANTS_VIEW for this exact Organization. A denied actor, an absent Organization and a suspended Organization are all reported identically as not found to avoid revealing Organization existence or status to an unauthorized caller. The result is an unpaged array.",
@@ -10092,6 +10449,526 @@
           }
         },
         "summary": "Move a Tenant between Organizations",
+        "tags": [
+          "Platform administration"
+        ]
+      }
+    },
+    "/platform/organizations/{organizationId}": {
+      "get": {
+        "description": "Returns the Organization. The actor must hold PLATFORM_ORGANIZATIONS_VIEW, evaluated before the lookup. The read has no side effect and reconciles an unknown outcome of the creation.",
+        "operationId": "platformGetOrganization",
+        "parameters": [
+          {
+            "description": "Organization identifier.",
+            "in": "path",
+            "name": "organizationId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdministrativeOrganization"
+                }
+              }
+            },
+            "description": "The Organization.",
+            "headers": {
+              "Cache-Control": {
+                "description": "no-store",
+                "schema": {
+                  "type": "string"
+                },
+                "style": "simple"
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Malformed or invalid request metadata/body; private values are not reflected."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "const": "Bearer",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Current actor, Tenant membership or owner permission does not admit this operation."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Authorized lookup found no administrative target"
+          },
+          "405": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "HTTP method is not supported. The Allow header identifies supported methods.",
+            "headers": {
+              "Allow": {
+                "description": "HTTP methods supported by the requested path.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "406": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Requested response media type is not supported."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Technical uncertainty; sanitized failure without implementation details."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
+                "schema": {
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get an Organization",
+        "tags": [
+          "Platform administration"
+        ]
+      },
+      "put": {
+        "description": "Creates an ACTIVE Organization under the identifier the client chose, or returns the existing Organization when it has the same normalized name. An Organization that exists under that identifier with another name is a conflict. The operation never changes an existing Organization. The actor must hold PLATFORM_ORGANIZATIONS_MANAGE, evaluated before any lookup. The identifier must be a canonical RFC 9562 UUID of version 4 or 7.",
+        "operationId": "platformEstablishOrganization",
+        "parameters": [
+          {
+            "description": "Client-chosen Organization identifier: canonical UUID, version 4 or 7.",
+            "in": "path",
+            "name": "organizationId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdministrativeNameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdministrativeOrganization"
+                }
+              }
+            },
+            "description": "The Organization already existed with the same name; nothing changed.",
+            "headers": {
+              "Cache-Control": {
+                "description": "no-store",
+                "schema": {
+                  "type": "string"
+                },
+                "style": "simple"
+              }
+            }
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdministrativeOrganization"
+                }
+              }
+            },
+            "description": "Organization created.",
+            "headers": {
+              "Cache-Control": {
+                "description": "no-store",
+                "schema": {
+                  "type": "string"
+                },
+                "style": "simple"
+              },
+              "Location": {
+                "description": "URI of the created Organization.",
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                },
+                "style": "simple"
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Malformed or invalid request metadata/body; private values are not reflected."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "const": "Bearer",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Current actor, Tenant membership or owner permission does not admit this operation."
+          },
+          "405": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "HTTP method is not supported. The Allow header identifies supported methods.",
+            "headers": {
+              "Allow": {
+                "description": "HTTP methods supported by the requested path.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "406": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Requested response media type is not supported."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "An Organization exists under this identifier with another name"
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Request representation is not supported."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Technical uncertainty; sanitized failure without implementation details."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
+                "schema": {
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Establish an Organization",
+        "tags": [
+          "Platform administration"
+        ]
+      }
+    },
+    "/platform/organizations/{organizationId}/administrative-grants": {
+      "get": {
+        "description": "Returns one item per User holding grants in the Organization, with the permission codes, by User identifier. The actor must hold PLATFORM_ORGANIZATION_GRANTS_MANAGE, evaluated before the lookup. The read reconciles an unknown outcome of a grant or a revocation.",
+        "operationId": "platformListOrganizationGrants",
+        "parameters": [
+          {
+            "description": "Organization identifier.",
+            "in": "path",
+            "name": "organizationId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Exclusive cursor: the nextAfterUserId of the previous page.",
+            "in": "query",
+            "name": "afterUserId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationGrantPage"
+                }
+              }
+            },
+            "description": "One page of grant holders.",
+            "headers": {
+              "Cache-Control": {
+                "description": "no-store",
+                "schema": {
+                  "type": "string"
+                },
+                "style": "simple"
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Malformed or invalid request metadata/body; private values are not reflected."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "const": "Bearer",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Current actor, Tenant membership or owner permission does not admit this operation."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Authorized lookup found no administrative target"
+          },
+          "405": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "HTTP method is not supported. The Allow header identifies supported methods.",
+            "headers": {
+              "Allow": {
+                "description": "HTTP methods supported by the requested path.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "406": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Requested response media type is not supported."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Technical uncertainty; sanitized failure without implementation details."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
+                "schema": {
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List the administrative grants of an Organization",
         "tags": [
           "Platform administration"
         ]

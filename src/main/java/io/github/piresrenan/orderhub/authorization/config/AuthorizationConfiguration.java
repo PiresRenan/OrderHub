@@ -83,6 +83,21 @@ public class AuthorizationConfiguration {
     }
 
     @Bean
+    io.github.piresrenan.orderhub.authorization.application.port.out.AdministrativeGrantReadRepository administrativeGrantReadRepository(
+            JdbcTemplate jdbcTemplate) {
+
+        return new io.github.piresrenan.orderhub.authorization.adapter.out.persistence.postgresql.PostgreSqlAdministrativeGrantReadRepository(
+                jdbcTemplate);
+    }
+
+    @Bean
+    io.github.piresrenan.orderhub.authorization.application.port.in.administration.AdministrativeGrantReadUseCase administrativeGrantReadUseCase(
+            io.github.piresrenan.orderhub.authorization.application.port.out.AdministrativeGrantReadRepository grants) {
+
+        return new io.github.piresrenan.orderhub.authorization.application.service.AdministrativeGrantReadService(grants);
+    }
+
+    @Bean
     AdministrativeGrantAuditRepository administrativeGrantAuditRepository(
             JdbcTemplate jdbcTemplate) {
 

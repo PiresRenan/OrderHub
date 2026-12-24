@@ -3,7 +3,6 @@ package io.github.piresrenan.orderhub.development;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.http.HttpResponse;
-import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -29,7 +28,6 @@ import tools.jackson.databind.JsonNode;
  * that skips or repeats a Tenant.
  */
 class SeededPlatformTenantDirectoryE2ETest {
-    private static final SecureRandom RANDOM = new SecureRandom();
     private static SeededE2E e2e;
 
     @BeforeAll static void start() throws Exception { e2e = SeededE2E.start(); }
@@ -38,7 +36,7 @@ class SeededPlatformTenantDirectoryE2ETest {
 
     @Test
     void establishingIsRetrySafeAndNeverUpdates() throws Exception {
-        var id = uuid(4);
+        var id = ClientIds.uuid(4);
         var path = "/platform/tenants/" + id;
 
         var created = put(path, "platform", "Retry safe tenant");
@@ -66,7 +64,7 @@ class SeededPlatformTenantDirectoryE2ETest {
         assertThat(e2e.call("GET", path, "platform", null, null, 200).get("name").asString()).isEqualTo("Retry safe tenant");
         assertThat(evidence(id)).containsExactly("CREATE_TENANT:APPLIED");
 
-        var sameNameNewId = put("/platform/tenants/" + uuid(7), "platform", "Retry safe tenant");
+        var sameNameNewId = put("/platform/tenants/" + ClientIds.uuid(7), "platform", "Retry safe tenant");
         assertThat(sameNameNewId.statusCode()).isEqualTo(201);
         assertThat(e2e.read(sameNameNewId, 201).get("id").asString()).isNotEqualTo(id.toString());
         assertThat(e2e.jdbc.queryForObject("SELECT count(*) FROM tenants.tenants WHERE name = 'Retry safe tenant'", Integer.class))
@@ -77,23 +75,23 @@ class SeededPlatformTenantDirectoryE2ETest {
     void identifierVersionsAndMalformedRequestsAreRefusedBeforeAnythingIsWritten() throws Exception {
         var before = e2e.jdbc.queryForObject("SELECT count(*) FROM tenants.tenants", Integer.class);
         for (var version : new int[] {1, 2, 3, 5, 6, 8}) {
-            assertThat(put("/platform/tenants/" + uuid(version), "platform", "Wrong version").statusCode()).as("v%d", version).isEqualTo(400);
+            assertThat(put("/platform/tenants/" + ClientIds.uuid(version), "platform", "Wrong version").statusCode()).as("v%d", version).isEqualTo(400);
         }
         for (var text : List.of("00000000-0000-0000-0000-000000000000", "ffffffff-ffff-ffff-ffff-ffffffffffff",
-                "1-1-4-8-1", "not-a-uuid", uuid(4).toString().replace("-", ""))) {
+                "1-1-4-8-1", "not-a-uuid", ClientIds.uuid(4).toString().replace("-", ""))) {
             assertThat(put("/platform/tenants/" + text, "platform", "Malformed identifier").statusCode()).as(text).isEqualTo(400);
         }
-        var good = "/platform/tenants/" + uuid(4);
+        var good = "/platform/tenants/" + ClientIds.uuid(4);
         assertThat(e2e.raw("PUT", good, e2e.token("platform"), null, Map.of("name", "   "), null).statusCode()).isEqualTo(400);
         assertThat(e2e.raw("PUT", good, e2e.token("platform"), null, Map.of(), null).statusCode()).isEqualTo(400);
         assertThat(e2e.jdbc.queryForObject("SELECT count(*) FROM tenants.tenants", Integer.class)).isEqualTo(before);
-        assertThat(put("/platform/tenants/" + uuid(7), "platform", "Version seven").statusCode()).isEqualTo(201);
+        assertThat(put("/platform/tenants/" + ClientIds.uuid(7), "platform", "Version seven").statusCode()).isEqualTo(201);
     }
 
     @Test
     void deniedCallersAreRefusedBeforeTheTargetIsLookedUp() throws Exception {
         var existing = e2e.tenant("alpha");
-        var absent = uuid(4).toString();
+        var absent = ClientIds.uuid(4).toString();
         var before = e2e.jdbc.queryForObject("SELECT count(*) FROM tenants.tenants", Integer.class);
         for (var persona : new String[] {"staff", "outsider", "org-viewer", "customer"}) {
             var answers = new ArrayList<String>();
@@ -109,16 +107,16 @@ class SeededPlatformTenantDirectoryE2ETest {
         assertThat(e2e.raw("PUT", "/platform/tenants/" + absent, null, null, Map.of("name", "Anonymous"), null).statusCode()).isEqualTo(401);
         assertThat(e2e.raw("GET", "/platform/tenants", null, null, null, null).statusCode()).isEqualTo(401);
         assertThat(e2e.jdbc.queryForObject("SELECT count(*) FROM tenants.tenants", Integer.class)).isEqualTo(before);
-        assertThat(e2e.call("GET", "/platform/tenants/" + uuid(4), "platform", null, null, 404).get("code").asString())
+        assertThat(e2e.call("GET", "/platform/tenants/" + ClientIds.uuid(4), "platform", null, null, 404).get("code").asString())
                 .isEqualTo("administrative-target-not-found");
     }
 
     @Test
     void concurrentRequestsConvergeOnOneTenant() throws Exception {
-        var same = uuid(4);
+        var same = ClientIds.uuid(4);
         var equal = race(same, "Concurrent equal", "Concurrent equal");
         assertThat(equal).containsExactlyInAnyOrder(200, 201);
-        var different = uuid(7);
+        var different = ClientIds.uuid(7);
         var conflicting = race(different, "Concurrent first", "Concurrent second");
         assertThat(conflicting).containsExactlyInAnyOrder(201, 409);
         assertThat(evidence(same)).containsExactly("CREATE_TENANT:APPLIED");
@@ -129,7 +127,7 @@ class SeededPlatformTenantDirectoryE2ETest {
 
     @Test
     void readReconcilesAnUnknownOutcomeAndCarriesThePlacement() throws Exception {
-        var id = uuid(7);
+        var id = ClientIds.uuid(7);
         e2e.call("GET", "/platform/tenants/" + id, "platform", null, null, 404);
         put("/platform/tenants/" + id, "platform", "Placed tenant");
         var north = e2e.organization("north");
@@ -143,7 +141,7 @@ class SeededPlatformTenantDirectoryE2ETest {
     @Test
     void listingPagesThroughEveryTenantByIdentifier() throws Exception {
         for (var index = 0; index < 5; index++) {
-            put("/platform/tenants/" + uuid(index % 2 == 0 ? 4 : 7), "platform", "Listed tenant " + index);
+            put("/platform/tenants/" + ClientIds.uuid(index % 2 == 0 ? 4 : 7), "platform", "Listed tenant " + index);
         }
         var expected = e2e.jdbc.queryForList("SELECT id::text FROM tenants.tenants ORDER BY id", String.class);
         var seen = new ArrayList<String>();
@@ -209,20 +207,5 @@ class SeededPlatformTenantDirectoryE2ETest {
     private static List<String> evidence(UUID tenant) {
         return e2e.jdbc.queryForList("SELECT action_type || ':' || outcome FROM tenants.administrative_audit_events WHERE tenant_id = ?"
                 + " ORDER BY occurred_at, audit_event_id", String.class, tenant);
-    }
-
-    /** A random UUID with the given version and the RFC 9562 variant. */
-    private static UUID uuid(int version) {
-        var bytes = new byte[16];
-        RANDOM.nextBytes(bytes);
-        bytes[6] = (byte) ((bytes[6] & 0x0f) | (version << 4));
-        bytes[8] = (byte) ((bytes[8] & 0x3f) | 0x80);
-        var high = 0L;
-        var low = 0L;
-        for (var index = 0; index < 8; index++) {
-            high = (high << 8) | (bytes[index] & 0xff);
-            low = (low << 8) | (bytes[index + 8] & 0xff);
-        }
-        return new UUID(high, low);
     }
 }
