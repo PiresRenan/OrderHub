@@ -133,6 +133,17 @@ class FlywayBaselineMigrationTest {
         // The ceremony table holds its single system row, created by a migration and not by the application.
         assertThat(new JdbcTemplate(fresh).queryForList("SELECT * FROM bootstrap.first_operator_ceremony"))
                 .hasSize(1).isEqualTo(new JdbcTemplate(historical).queryForList("SELECT * FROM bootstrap.first_operator_ceremony"));
+        // The five functional roles of ADR-0026 are canonical data, identical on both paths.
+        var roles = """
+                SELECT d.role_id, d.tenant_id, d.code, d.persona, d.authority_band, d.mutability, p.permission_code
+                FROM access_control.role_definitions d
+                JOIN access_control.role_permissions p ON p.role_id = d.role_id
+                ORDER BY d.code, p.permission_code
+                """;
+        assertThat(new JdbcTemplate(fresh).queryForList(roles)).hasSize(22).isEqualTo(new JdbcTemplate(historical).queryForList(roles));
+        assertThat(new JdbcTemplate(fresh).queryForList(
+                "SELECT code FROM access_control.role_code_registry WHERE role_namespace = 'SYSTEM' ORDER BY code", String.class))
+                .containsExactly("AUDITOR", "CATALOG_MANAGER", "INVENTORY_MANAGER", "INVENTORY_OPERATOR", "OPERATIONS_MANAGER");
         assertNoApplicationData(fresh);
         historicalFlyway.validate();
         freshFlyway.validate();
@@ -360,6 +371,8 @@ class FlywayBaselineMigrationTest {
                   AND NOT (schemaname = 'public' AND tablename = 'flyway_schema_history')
                   AND NOT (schemaname = 'access_control' AND tablename = 'permissions')
                   AND NOT (schemaname = 'bootstrap' AND tablename = 'first_operator_ceremony')
+                  AND NOT (schemaname = 'access_control'
+                      AND tablename IN ('role_definitions', 'role_permissions', 'role_code_registry'))
                 """, String.class);
         for (var table : tables) {
             assertThat(jdbc.queryForObject("SELECT count(*) FROM " + table, Long.class)).as(table).isZero();

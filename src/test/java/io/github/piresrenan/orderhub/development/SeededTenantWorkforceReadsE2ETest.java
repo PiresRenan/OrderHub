@@ -153,10 +153,12 @@ class SeededTenantWorkforceReadsE2ETest {
             assertThat(response.headers().firstValue("Cache-Control")).as(route).contains("no-store");
             assertThat(e2e.read(response, 200).get("items").size()).as(route).isGreaterThanOrEqualTo(1);
         }
-        var department = e2e.call("GET", base + "/workforce/departments", "staff", null, null, 200).get("items").get(0);
+        var department = find(e2e.call("GET", base + "/workforce/departments", "staff", null, null, 200).get("items"),
+                "code", "INITIAL_GOVERNANCE_V1");
         assertThat(department.propertyNames()).containsExactlyInAnyOrder("id", "code", "name");
         assertThat(department.get("id").asString()).isEqualTo(e2e.placement("alpha").get("departmentId").asString());
-        var position = e2e.call("GET", base + "/workforce/positions", "staff", null, null, 200).get("items").get(0);
+        var position = find(e2e.call("GET", base + "/workforce/positions", "staff", null, null, 200).get("items"),
+                "code", "INITIAL_GOVERNANCE_V1");
         assertThat(position.propertyNames()).containsExactlyInAnyOrder("id", "code", "title", "authorityBand");
         assertThat(position.get("id").asString()).isEqualTo(e2e.placement("alpha").get("positionId").asString());
         var roles = e2e.call("GET", base + "/workforce/roles", "staff", null, null, 200);

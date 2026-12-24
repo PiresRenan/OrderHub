@@ -56,14 +56,14 @@ class NegativeAuthorizationMatrixE2ETest {
     }
 
     /** {@code lacking} is the refusal for a valid persona without the permission: 403, or 404 where the contract conceals. */
-    private record Row(Kind kind, String permission, String holder, int lacking) {
+    record Row(Kind kind, String permission, String holder, int lacking) {
         Row(Kind kind, String permission, String holder) {
             this(kind, permission, holder, 403);
         }
     }
 
     /** One row per operation: the kind, the permission the owner enforces and the persona that holds it. */
-    private static final Map<String, Row> TABLE = table();
+    static final Map<String, Row> TABLE = table();
 
     /** Operations that need no permission, each with the reason and the persona set that proves it. */
     private record Exemption(String reason, int status, List<String> personas, String proof) { }

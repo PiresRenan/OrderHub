@@ -8,6 +8,6 @@ import io.github.piresrenan.orderhub.workforce.application.model.ColdStartStaffP
 public interface ColdStartStaffRepository {
     /** Serializes bootstrap and rejects any historical Staff or completed ceremony before mutation. */
     void lockEmptyTenant(UUID tenantId);
-    /** Creates or validates the exact initial placement and permission ceiling, never an implicit broader default. */
-    ColdStartStaffPlacement prepare(UUID tenantId, PermissionEnvelope envelope);
+    /** Creates or validates the governor and operations placements with their exact ceilings; returns the governor one. */
+    ColdStartStaffPlacement prepare(UUID tenantId, PermissionEnvelope envelope, PermissionEnvelope operationsEnvelope);
 }

@@ -110,7 +110,7 @@ class PostgreSqlAuthorizationSchemaConstraintsTest {
 
         var roleId =
                 insertSystemRole(
-                        "INVENTORY_OPERATOR");
+                        "SYNTHETIC_OPERATOR");
 
         var userId =
                 UUID.randomUUID();
