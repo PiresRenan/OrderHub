@@ -133,6 +133,13 @@ EXPOSE 8080 8443
 
 # Java remains PID 1 through exec-form ENTRYPOINT so Docker/Kubernetes SIGTERM
 # reaches the JVM directly and can trigger Spring Boot's graceful shutdown.
+#
+# The -D properties are the transport profile (ADR-0029): TLS 1.3 only for the
+# connections this JVM opens, one cipher suite, ML-KEM-1024 key exchange and
+# ECDSA P-384 signatures.
+# They sit in the entry point so they also apply to the migrate and the
+# first-operator commands, which pass their command as the first argument. The
+# retained profile refuses to start when they are missing.
 STOPSIGNAL SIGTERM
 
-ENTRYPOINT ["java", "-jar", "application.jar"]
+ENTRYPOINT ["java", "-Djdk.tls.namedGroups=MLKEM1024,SecP384r1MLKEM1024", "-Djdk.tls.client.protocols=TLSv1.3", "-Djdk.tls.client.cipherSuites=TLS_AES_256_GCM_SHA384", "-Djdk.tls.server.cipherSuites=TLS_AES_256_GCM_SHA384", "-Djdk.tls.client.SignatureSchemes=ecdsa_secp384r1_sha384", "-Djdk.tls.server.SignatureSchemes=ecdsa_secp384r1_sha384", "-jar", "application.jar"]

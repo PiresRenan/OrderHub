@@ -52,7 +52,7 @@ import io.github.piresrenan.orderhub.support.PostgreSqlTestConfiguration;
 @Import(PostgreSqlTestConfiguration.class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @ExtendWith(OutputCaptureExtension.class)
-@TestPropertySource(properties = "orderhub.security.jwt.token-profile=GENERIC")
+@TestPropertySource(properties = {"orderhub.security.jwt.token-profile=GENERIC", "orderhub.security.jwt.algorithms=RS256"})
 class CreateOrderDatabaseFailureIntegrationTest {
 
     @Autowired

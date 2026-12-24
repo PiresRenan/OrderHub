@@ -140,6 +140,8 @@ class RetainedTransportManifestTest {
                         + "file:/etc/orderhub/tls/tls.crt")
                 .contains("spring.ssl.bundle.pem.orderhub-server.keystore.private-key="
                         + "file:/etc/orderhub/tls/tls.key")
+                .contains("spring.ssl.bundle.pem.orderhub-server.options.enabled-protocols=TLSv1.3")
+                .contains("spring.ssl.bundle.pem.orderhub-server.options.ciphers=TLS_AES_256_GCM_SHA384")
                 .doesNotContain("reload-on-update=true");
         assertThat(Files.readString(SHARED_PROPERTIES))
                 .doesNotContain("server.ssl", "spring.ssl", "server.port");
@@ -157,7 +159,43 @@ class RetainedTransportManifestTest {
         var dockerfile = Files.readString(DOCKERFILE);
 
         assertThat(dockerfile).contains("EXPOSE 8080 8443");
-        assertThat(dockerfile).doesNotContain("tls", ".crt", ".key", ".pem");
+        assertThat(dockerfile).doesNotContain("/etc/orderhub/tls", ".crt", ".key", ".pem");
+    }
+
+    /**
+     * Why: the transport profile is one set of JVM properties that serves the listener, the key retrieval and the
+     * database connection of every command the image runs.
+     * Covers: the entry point of the image, the test JVM arguments of the pom, and the Compose and Kubernetes
+     * definitions of the migration step and of the application, none of which may replace the entry point.
+     * Prevents: a command or a test run that starts without the profile, or a profile that drifts between the image
+     * and the tests.
+     */
+    @Test
+    void theEntryPointCarriesTheTransportProfileForEveryCommand() throws IOException {
+        var properties = List.of(
+                "-Djdk.tls.namedGroups=MLKEM1024,SecP384r1MLKEM1024",
+                "-Djdk.tls.client.protocols=TLSv1.3",
+                "-Djdk.tls.client.cipherSuites=TLS_AES_256_GCM_SHA384",
+                "-Djdk.tls.server.cipherSuites=TLS_AES_256_GCM_SHA384",
+                "-Djdk.tls.client.SignatureSchemes=ecdsa_secp384r1_sha384",
+                "-Djdk.tls.server.SignatureSchemes=ecdsa_secp384r1_sha384");
+        var entryPoint = Files.readAllLines(DOCKERFILE).stream()
+                .filter(line -> line.startsWith("ENTRYPOINT")).findFirst().orElseThrow();
+        assertThat(entryPoint).isEqualTo("ENTRYPOINT [\"java\", \""
+                + String.join("\", \"", properties) + "\", \"-jar\", \"application.jar\"]");
+
+        var pom = Files.readString(Path.of("pom.xml"));
+        for (var property : properties) {
+            assertThat(pom).contains(property);
+        }
+
+        var job = yaml(Path.of("infra/kubernetes/migration/job.yaml"));
+        var jobPod = map(map(map(job.get("spec")).get("template")).get("spec"));
+        var jobContainer = map(list(jobPod.get("containers")).get(0));
+        assertThat(jobContainer).doesNotContainKey("command").containsEntry("args", List.of("migrate"));
+        var deployment = Files.readString(DEPLOYMENT);
+        assertThat(deployment).doesNotContain("command:");
+        assertThat(Files.readString(COMPOSE)).doesNotContain("entrypoint:");
     }
 
     /**

@@ -79,6 +79,7 @@ class FirstOperatorBootstrapCommandModeTest {
                 "--spring.datasource.username=" + POSTGRES.getUsername(),
                 "--spring.datasource.password=" + POSTGRES.getPassword(),
                 "--orderhub.security.jwt.token-profile=GENERIC",
+                "--orderhub.security.jwt.algorithms=RS256",
                 "--orderhub.security.jwt.issuer=https://identity.mode.test",
                 "--orderhub.security.jwt.audience=orderhub-api-test",
                 "--orderhub.security.jwt.jwk-set-uri=http://127.0.0.1:1/test-only-jwks",

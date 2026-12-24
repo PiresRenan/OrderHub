@@ -126,6 +126,19 @@ class FirstOperatorBootstrapCommandTest {
     }
 
     @Test
+    void theRetainedDeploymentRefusesADatabaseUrlOutsideTheTransportProfileWithoutMutation() throws Exception {
+        // The database is migrated and reachable, so only the transport profile stops the ceremony.
+        var database = migratedDatabase(null);
+        var receipt = receipt("{\"issuer\":\"" + TRUSTED + "\",\"subject\":\"" + SUBJECT + "\"}");
+        var args = arguments(url(database), receipt, UUID.randomUUID().toString());
+        args.add("--spring.profiles.active=retained");
+
+        assertOutcome(launch(args), 1, "PERSISTENCE_FAILURE");
+
+        assertThat(jdbc(database).queryForObject("SELECT count(*) FROM users.users", Long.class)).isZero();
+    }
+
+    @Test
     void commandNeverMigratesAV45DatabaseAndFailsBoundedWithoutMutation() throws Exception {
         // MIG-CMD-1: valid input against a database the deployment has not migrated to V46.
         var database = migratedDatabase("45");
@@ -167,6 +180,7 @@ class FirstOperatorBootstrapCommandTest {
                 "--spring.datasource.username=" + USERNAME,
                 "--spring.datasource.password=" + PASSWORD,
                 "--orderhub.security.jwt.token-profile=GENERIC",
+                "--orderhub.security.jwt.algorithms=RS256",
                 "--orderhub.security.jwt.issuer=" + TRUSTED,
                 "--orderhub.security.jwt.audience=orderhub-api-test",
                 "--orderhub.security.jwt.jwk-set-uri=http://127.0.0.1:1/test-only-jwks",

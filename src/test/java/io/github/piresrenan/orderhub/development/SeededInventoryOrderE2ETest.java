@@ -92,7 +92,7 @@ class SeededInventoryOrderE2ETest {
     @Test
     void ordersAllocateByTenantPolicyAndReplayIdempotently() throws Exception {
         var pen = Map.of("customerId", e2e.customer("alpha-linked"), "items", List.of(Map.of("variantId", e2e.variant("alpha", "PEN-BLUE"), "quantity", 1)));
-        e2e.order("customer", "alpha", "e2e-" + UUID.randomUUID(), pen, 409);
+        e2e.read(e2e.raw("POST", "/orders", e2e.token("customer"), e2e.tenant("alpha"), pen, "e2e-" + UUID.randomUUID()), 409);
         var backorder = e2e.order("beta-customer", "beta", "e2e-" + UUID.randomUUID(), Map.of("customerId", e2e.customer("beta-linked"),
                 "items", List.of(Map.of("variantId", e2e.variant("beta", "PEN-BLUE"), "quantity", 1))), 201);
         assertThat(backorder.get("allocationOutcome").asString()).isEqualTo("FULLY_BACKORDERED");

@@ -38,7 +38,7 @@ import io.github.piresrenan.orderhub.support.PostgreSqlTestConfiguration;
         properties =
                 "orderhub.orders.transaction.timeout=2s")
 @Import(PostgreSqlTestConfiguration.class)
-@TestPropertySource(properties = "orderhub.security.jwt.token-profile=GENERIC")
+@TestPropertySource(properties = {"orderhub.security.jwt.token-profile=GENERIC", "orderhub.security.jwt.algorithms=RS256"})
 class CreateOrderInventoryConcurrencyAcceptanceTest {
 
     private static final UUID TENANT_ID =

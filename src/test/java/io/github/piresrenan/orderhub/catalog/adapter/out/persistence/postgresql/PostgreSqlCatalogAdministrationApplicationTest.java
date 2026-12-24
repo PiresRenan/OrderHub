@@ -24,7 +24,7 @@ import io.github.piresrenan.orderhub.support.PostgreSqlTestConfiguration;
 /** Proves complete JDBC transactions, concurrent stale writers and failure rollback. */
 @SpringBootTest
 @Import(PostgreSqlTestConfiguration.class)
-@TestPropertySource(properties = "orderhub.security.jwt.token-profile=GENERIC")
+@TestPropertySource(properties = {"orderhub.security.jwt.token-profile=GENERIC", "orderhub.security.jwt.algorithms=RS256"})
 class PostgreSqlCatalogAdministrationApplicationTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired PlatformTransactionManager transactionManager;

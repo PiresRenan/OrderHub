@@ -22,7 +22,7 @@ import io.github.piresrenan.orderhub.support.PostgreSqlTestConfiguration;
 @ActiveProfiles("production")
 @AutoConfigureMockMvc
 @Import(PostgreSqlTestConfiguration.class)
-@TestPropertySource(properties = "orderhub.security.jwt.token-profile=GENERIC")
+@TestPropertySource(properties = {"orderhub.security.jwt.token-profile=GENERIC", "orderhub.security.jwt.algorithms=RS256"})
 class ProductionHttpPostureTest {
     @Autowired MockMvc mvc;
     @Autowired org.springframework.web.context.WebApplicationContext context;

@@ -16,6 +16,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param jwkSetUri trusted JWK Set endpoint used for signature verification
  * @param tokenProfile deliberately selected provider policy; never defaulted by binding
  * @param allowedClientIds admitted Cognito App Client IDs; required for COGNITO, rejected for GENERIC
+ * @param algorithms signature algorithms this issuer may use, from the closed list {@code ML-DSA-87} and
+ *                   {@code RS256}; mandatory, taken from configuration and never from the token
  */
 @ConfigurationProperties(prefix = "orderhub.security.jwt")
 public record JwtResourceServerProperties(
@@ -23,11 +25,12 @@ public record JwtResourceServerProperties(
         String audience,
         String jwkSetUri,
         JwtTokenProfile tokenProfile,
-        List<String> allowedClientIds) {
+        List<String> allowedClientIds,
+        List<String> algorithms) {
 
-    /** Preserves explicit generic-provider construction used by provider-neutral consumers. */
+    /** Preserves explicit generic-provider construction used by provider-neutral consumers; RS256 is stated here. */
     public JwtResourceServerProperties(String issuer, String audience, String jwkSetUri) {
-        this(issuer, audience, jwkSetUri, JwtTokenProfile.GENERIC, List.of());
+        this(issuer, audience, jwkSetUri, JwtTokenProfile.GENERIC, List.of(), List.of("RS256"));
     }
 
     /**
@@ -55,11 +58,19 @@ public record JwtResourceServerProperties(
             throw new IllegalArgumentException(
                     "JWT JWK Set URI is required");
         }
+        JwkSetUriPolicy.require(jwkSetUri);
         if (tokenProfile == null) {
             throw new IllegalArgumentException(
                     "JWT token profile is required");
         }
         tokenProfile.validateAudience(audience);
         allowedClientIds = tokenProfile.validateAllowedClientIds(allowedClientIds);
+        algorithms = List.copyOf(TokenAlgorithm.requireClosedList(algorithms).stream()
+                .map(TokenAlgorithm::jwsName).toList());
+    }
+
+    /** The validated algorithms of the primary issuer. */
+    public java.util.Set<TokenAlgorithm> tokenAlgorithms() {
+        return TokenAlgorithm.requireClosedList(algorithms);
     }
 }

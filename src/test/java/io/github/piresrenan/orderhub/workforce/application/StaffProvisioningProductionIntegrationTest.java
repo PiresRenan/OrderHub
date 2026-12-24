@@ -32,7 +32,7 @@ import io.github.piresrenan.orderhub.authorization.application.port.in.provision
  */
 @SpringBootTest
 @Import(PostgreSqlTestConfiguration.class)
-@TestPropertySource(properties = "orderhub.security.jwt.token-profile=GENERIC")
+@TestPropertySource(properties = {"orderhub.security.jwt.token-profile=GENERIC", "orderhub.security.jwt.algorithms=RS256"})
 class StaffProvisioningProductionIntegrationTest {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private PlatformTransactionManager manager;

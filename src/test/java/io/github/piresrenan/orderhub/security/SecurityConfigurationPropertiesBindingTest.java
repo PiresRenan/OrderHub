@@ -68,6 +68,7 @@ class SecurityConfigurationPropertiesBindingTest {
         contextRunner
                 .withPropertyValues(
                         "orderhub.security.jwt.token-profile=GENERIC",
+                        "orderhub.security.jwt.algorithms=RS256",
                         "orderhub.security.jwt.issuer=" + ISSUER,
                         "orderhub.security.jwt.audience=" + AUDIENCE,
                         "orderhub.security.jwt.jwk-set-uri=" + JWK_SET_URI)
@@ -127,6 +128,7 @@ class SecurityConfigurationPropertiesBindingTest {
         contextRunner
                 .withPropertyValues(
                         "orderhub.security.jwt.token-profile=GENERIC",
+                        "orderhub.security.jwt.algorithms=RS256",
                         "orderhub.security.jwt.issuer=   ",
                         "orderhub.security.jwt.audience=" + AUDIENCE,
                         "orderhub.security.jwt.jwk-set-uri=" + JWK_SET_URI)
@@ -154,6 +156,7 @@ class SecurityConfigurationPropertiesBindingTest {
         contextRunner
                 .withPropertyValues(
                         "orderhub.security.jwt.token-profile=GENERIC",
+                        "orderhub.security.jwt.algorithms=RS256",
                         "orderhub.security.jwt.issuer=" + ISSUER,
                         "orderhub.security.jwt.jwk-set-uri=" + JWK_SET_URI)
                 .run(context -> {
@@ -179,6 +182,7 @@ class SecurityConfigurationPropertiesBindingTest {
         contextRunner
                 .withPropertyValues(
                         "orderhub.security.jwt.token-profile=GENERIC",
+                        "orderhub.security.jwt.algorithms=RS256",
                         "orderhub.security.jwt.issuer=" + ISSUER,
                         "orderhub.security.jwt.audience=   ",
                         "orderhub.security.jwt.jwk-set-uri=" + JWK_SET_URI)
@@ -206,6 +210,7 @@ class SecurityConfigurationPropertiesBindingTest {
         contextRunner
                 .withPropertyValues(
                         "orderhub.security.jwt.token-profile=GENERIC",
+                        "orderhub.security.jwt.algorithms=RS256",
                         "orderhub.security.jwt.issuer=" + ISSUER,
                         "orderhub.security.jwt.audience=" + AUDIENCE)
                 .run(context -> {
@@ -231,6 +236,7 @@ class SecurityConfigurationPropertiesBindingTest {
         contextRunner
                 .withPropertyValues(
                         "orderhub.security.jwt.token-profile=GENERIC",
+                        "orderhub.security.jwt.algorithms=RS256",
                         "orderhub.security.jwt.issuer=" + ISSUER,
                         "orderhub.security.jwt.audience=" + AUDIENCE,
                         "orderhub.security.jwt.jwk-set-uri=   ")
@@ -245,5 +251,60 @@ class SecurityConfigurationPropertiesBindingTest {
                             .hasRootCauseMessage(
                                     "JWT JWK Set URI is required");
                 });
+    }
+
+    private ApplicationContextRunner withAlgorithms(String... algorithmProperties) {
+        return contextRunner.withPropertyValues(
+                "orderhub.security.jwt.token-profile=GENERIC",
+                "orderhub.security.jwt.issuer=" + ISSUER,
+                "orderhub.security.jwt.audience=" + AUDIENCE,
+                "orderhub.security.jwt.jwk-set-uri=" + JWK_SET_URI)
+                .withPropertyValues(algorithmProperties);
+    }
+
+    @Test
+    void algorithmsAreMandatoryForThePrimaryIssuer() {
+        // Why: the signature algorithm is a deployment decision; defaulting it would let the library or the token choose.
+        // Covers: no property at all, an empty value and a blank value.
+        // Prevents: starting with an undeclared algorithm.
+        withAlgorithms().run(context -> assertThat(context).hasFailed());
+        withAlgorithms("orderhub.security.jwt.algorithms=").run(context -> assertThat(context).hasFailed());
+        withAlgorithms("orderhub.security.jwt.algorithms= ").run(context -> assertThat(context).hasFailed());
+    }
+
+    @Test
+    void onlyTheClosedListOfAlgorithmsStarts() {
+        // Why: the list is closed; each deviation must stop start-up rather than be corrected.
+        // Covers: unknown names (none, HS256, ES256, other ML-DSA sets, wrong case), a repeat, and the valid forms.
+        // Prevents: widening trust through configuration.
+        for (var bad : new String[] {"none", "HS256", "ES256", "ML-DSA-65", "rs256", "RS256,RS256", "ML-DSA-87,,RS256",
+                "RS256,HS256", "ML-DSA-87,RS256,ML-DSA-87"}) {
+            withAlgorithms("orderhub.security.jwt.algorithms=" + bad)
+                    .run(context -> assertThat(context).as(bad).hasFailed());
+        }
+        for (var good : new String[] {"RS256", "ML-DSA-87", "ML-DSA-87,RS256", "RS256,ML-DSA-87"}) {
+            withAlgorithms("orderhub.security.jwt.algorithms=" + good)
+                    .run(context -> assertThat(context).as(good).hasNotFailed());
+        }
+    }
+
+    @Test
+    void everyAdditionalIssuerDeclaresItsOwnAlgorithms() {
+        // Why: each issuer signs with its own algorithm; one issuer's list must never stand in for another's.
+        // Covers: an additional issuer without, with a bad, with a repeated and with a valid list.
+        // Prevents: an additional issuer inheriting the primary algorithms or skipping the closed list.
+        var issuer = new String[] {"orderhub.security.jwt.additional-issuers[0].issuer=https://other.example.test",
+                "orderhub.security.jwt.additional-issuers[0].jwk-set-uri=https://other.example.test/jwks",
+                "orderhub.security.jwt.additional-issuers[0].token-profile=GENERIC"};
+        withAlgorithms("orderhub.security.jwt.algorithms=RS256").withPropertyValues(issuer)
+                .run(context -> assertThat(context).hasFailed());
+        for (var bad : new String[] {"HS256", "RS256,RS256", ""}) {
+            withAlgorithms("orderhub.security.jwt.algorithms=RS256").withPropertyValues(issuer)
+                    .withPropertyValues("orderhub.security.jwt.additional-issuers[0].algorithms=" + bad)
+                    .run(context -> assertThat(context).as(bad).hasFailed());
+        }
+        withAlgorithms("orderhub.security.jwt.algorithms=RS256").withPropertyValues(issuer)
+                .withPropertyValues("orderhub.security.jwt.additional-issuers[0].algorithms=ML-DSA-87")
+                .run(context -> assertThat(context).hasNotFailed());
     }
 }

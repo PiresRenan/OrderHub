@@ -9,7 +9,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -28,7 +27,10 @@ import io.github.piresrenan.orderhub.users.application.port.in.ResolveExternalId
 import io.github.piresrenan.orderhub.users.application.port.out.TrustedExternalIdentityProviders;
 import io.github.piresrenan.orderhub.security.adapter.in.authentication.jwt.AdditionalJwtTrustProperties;
 import io.github.piresrenan.orderhub.security.adapter.in.authentication.jwt.ConfiguredIssuerJwtDecoder;
+import io.github.piresrenan.orderhub.security.adapter.in.authentication.jwt.IssuerJwtDecoderFactory;
+import io.github.piresrenan.orderhub.security.adapter.in.authentication.jwt.JwkFetchProperties;
 import io.github.piresrenan.orderhub.security.adapter.in.authentication.jwt.JwtTokenProfile;
+import io.github.piresrenan.orderhub.security.adapter.in.authentication.jwt.TokenAlgorithm;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -41,7 +43,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
  */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(
-        {JwtResourceServerProperties.class, AdditionalJwtTrustProperties.class, BrowserCorsProperties.class})
+        {JwtResourceServerProperties.class, AdditionalJwtTrustProperties.class, BrowserCorsProperties.class,
+                JwkFetchProperties.class})
 public class SecurityConfiguration {
 
     /** Exact opt-in browser origins; preflight never grants identity or business authority. */
@@ -76,6 +79,7 @@ public class SecurityConfiguration {
                 .formLogin(login -> login.disable()).httpBasic(basic -> basic.disable()).logout(logout -> logout.disable())
                 .authorizeHttpRequests(requests -> requests.anyRequest().authenticated())
                 .oauth2ResourceServer(server -> server.authenticationEntryPoint((request, response, exception) -> {
+                    if (SanitizedBearerAuthenticationEntryPoint.answerWhenPublicKeysUnavailable(response, exception)) { return; }
                     response.setStatus(401); response.setContentType("application/problem+json");
                     response.setHeader("WWW-Authenticate", "Bearer"); response.setHeader("Cache-Control", "no-store");
                     response.getWriter().write("{\"type\":\"urn:orderhub:problem:bootstrap-authentication-required\",\"title\":\"Unauthorized\",\"status\":401,\"detail\":\"Valid bearer authentication is required\",\"code\":\"bootstrap-authentication-required\"}");
@@ -282,17 +286,17 @@ public class SecurityConfiguration {
      */
     @Bean
     JwtDecoder jwtDecoder(
-            JwtResourceServerProperties properties, AdditionalJwtTrustProperties additional) {
+            JwtResourceServerProperties properties, AdditionalJwtTrustProperties additional, JwkFetchProperties fetch) {
 
         var primary = decoder(properties.issuer(), properties.audience(), properties.jwkSetUri(),
-                properties.tokenProfile(), properties.allowedClientIds());
+                properties.tokenProfile(), properties.allowedClientIds(), properties.tokenAlgorithms(), fetch);
         if (additional.additionalIssuers().isEmpty()) { return primary; }
         var decoders = new java.util.HashMap<String, JwtDecoder>();
         decoders.put(properties.issuer(), primary);
         for (var provider : additional.additionalIssuers()) {
             if (decoders.containsKey(provider.issuer())) { throw new IllegalArgumentException("JWT trusted issuers must be unique"); }
             decoders.put(provider.issuer(), decoder(provider.issuer(), properties.audience(), provider.jwkSetUri(),
-                    provider.tokenProfile(), provider.allowedClientIds()));
+                    provider.tokenProfile(), provider.allowedClientIds(), provider.tokenAlgorithms(), fetch));
         }
         return new ConfiguredIssuerJwtDecoder(decoders);
     }
@@ -307,21 +311,10 @@ public class SecurityConfiguration {
         return configured::contains;
     }
 
-    /** Uses Nimbus verification and the shared issuer, audience and temporal policy for one configured provider. */
+    /** Builds one configured provider's decoder: its bounded key source and the shared validation policy. */
     private JwtDecoder decoder(String issuer, String audience, String jwkSetUri, JwtTokenProfile profile,
-            List<String> allowedClientIds) {
+            List<String> allowedClientIds, java.util.Set<TokenAlgorithm> algorithms, JwkFetchProperties fetch) {
 
-        var decoder =
-                NimbusJwtDecoder
-                        .withJwkSetUri(
-                                jwkSetUri)
-                        .build();
-
-        decoder.setJwtValidator(
-                new JwtValidationPolicy(
-                        issuer,
-                        audience, profile, allowedClientIds));
-
-        return decoder;
+        return IssuerJwtDecoderFactory.create(issuer, audience, jwkSetUri, profile, allowedClientIds, algorithms, fetch);
     }
 }

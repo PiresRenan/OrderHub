@@ -29,17 +29,25 @@ Compose file does not prove that the application consumed a value.
 | `spring.flyway.locations` | Location list / policy | `classpath:db/migration,classpath:db/baseline` | Keep both runtime locations. The versioned-only location is deliberate in historical migration tests, not the deployment configuration. |
 | `orderhub.security.jwt.issuer` | Exact string / environment | Required; no default | Null/blank rejects startup. Identity matching preserves the supplied value exactly. |
 | `orderhub.security.jwt.audience` | Exact string / environment | Required; no default | Null/blank rejects startup; tokens for another audience are rejected. |
-| `orderhub.security.jwt.jwk-set-uri` | URI string / environment | Required; no default | Null/blank rejects startup. Configure a trusted, reachable JWK endpoint. A nonblank value alone does not prove reachability. |
+| `orderhub.security.jwt.jwk-set-uri` | URI string / environment | Required; no default | Null/blank rejects startup. Configure a trusted, reachable JWK endpoint. A nonblank value alone does not prove reachability. `https` anywhere; plain `http` only to loopback (`localhost`, `127.0.0.0/8`, `[::1]`), any other `http` address rejects startup. In the image the endpoint must offer TLS 1.3 with `SecP384r1MLKEM1024` or `MLKEM1024`; for an issuer that does not, see [Transport profile](README.md#transport-profile). |
 | `orderhub.security.jwt.token-profile` | `GENERIC` / `COGNITO` | Required; no default | Omission rejects startup. Cognito requires access purpose, HTTPS resource audience and an allowed `client_id`. Environment: `ORDERHUB_SECURITY_JWT_TOKEN_PROFILE`. Invalid enum values reject binding. Every profile requires expiry. |
+| `orderhub.security.jwt.algorithms` | List from the closed set `ML-DSA-87`, `RS256` | Required; no default | Environment: `ORDERHUB_SECURITY_JWT_ALGORITHMS`, comma-separated. Empty, unknown or repeated entries reject startup. The algorithm of a token is never taken from the token: a header naming another algorithm is refused. |
+| `orderhub.security.jwt.additional-issuers[n].algorithms` | Same | Required per issuer | Each issuer declares its own list; none is inherited. |
+| `server.max-http-request-header-size` | `16KB` | Set in the packaged properties: an ML-DSA-87 signature is 4627 bytes, so the token alone is about 7 KB. |
 | `orderhub.security.jwt.allowed-client-ids` | Exact App Client ID list | Empty | Required non-empty for `COGNITO`; rejected for `GENERIC`. Environment: `ORDERHUB_SECURITY_JWT_ALLOWEDCLIENTIDS`, comma-separated. Admits an App Client only; never an audience fallback or business authority. |
 | `orderhub.security.jwt.additional-issuers[n].allowed-client-ids` | Indexed exact list | Empty | Same rules per issuer; each issuer uses only its own list. Environment example: `ORDERHUB_SECURITY_JWT_ADDITIONALISSUERS_0_ALLOWEDCLIENTIDS`. |
 | `orderhub.security.jwt.additional-issuers[n].token-profile` | `GENERIC` / `COGNITO` | Required per issuer | Omission rejects startup. Mixed provider migration keeps independent policies. Indexed environment example: `ORDERHUB_SECURITY_JWT_ADDITIONALISSUERS_0_TOKENPROFILE`. |
 | `orderhub.security.cors.allowed-origins` | Exact origin list | Empty | Environment: `ORDERHUB_SECURITY_CORS_ALLOWED_ORIGINS`, comma-separated. HTTPS or literal HTTP loopback only; no path, wildcard, userinfo, query, fragment or duplicates. Omit scheme-default ports (`:443`/`:80`); browsers omit them and explicit defaults reject startup. |
 | `orderhub.security.jwt.additional-issuers[n].issuer` | Indexed string / environment | Optional list; empty by default | Each configured provider requires both fields. Duplicate issuers, including the primary issuer, reject composition. |
-| `orderhub.security.jwt.additional-issuers[n].jwk-set-uri` | Indexed URI string / environment | Required for each additional issuer | No discovery or caller-selected endpoint; each decoder shares the primary audience policy. |
+| `orderhub.security.jwt.additional-issuers[n].jwk-set-uri` | Indexed URI string / environment | Required for each additional issuer | No discovery or caller-selected endpoint; each decoder shares the primary audience policy. Same `https`/loopback rule as the primary endpoint. |
+| `orderhub.security.jwt.key-fetch.connect-timeout` | Duration | `1s` | Time to connect to a key endpoint. Must be positive; with the response timeout it may not exceed 5 seconds, otherwise startup is rejected. The whole fetch, connection included, is held to the sum of both (3.5 s by default). |
+| `orderhub.security.jwt.key-fetch.response-timeout` | Duration | `2500ms` | Time added to the connect timeout to bound the whole fetch, headers and body included. Same validation. A key response is cut at 64 KiB, only status `200` is accepted and redirects are never followed. |
 | `spring.profiles.active` | Profile list / environment | No product production profile is required | `retained` (set by the Kubernetes base) enables the mandatory HTTPS listener ([ADR-0023](../adr/ADR-0023-retained-https-transport-boundary.md)). `dev` enables documentation properties. Anonymous documentation also requires absence of `prod`, `production`, `staging` and `pre-release`. |
 | `server.port` | Port / environment | `8080` plaintext without a profile (local/Compose); `8443` HTTPS under `retained` | Keep Service/container mappings aligned if changed. |
 | `server.ssl.bundle` / `spring.ssl.bundle.pem.orderhub-server.*` | SSL bundle / `retained` profile | `orderhub-server`, PEM from `file:/etc/orderhub/tls/tls.crt` and `tls.key` | Deployment-owned `orderhub-tls` Secret. Missing or unreadable material rejects startup; there is no HTTP fallback. Hot reload is not enabled: rotate with Secret update plus rolling restart. |
+| `spring.ssl.bundle.pem.orderhub-server.options.enabled-protocols`, `...options.ciphers` | SSL bundle options / `retained` profile | `TLSv1.3`; `TLS_AES_256_GCM_SHA384` | The listener offers TLS 1.3 and one cipher suite. Do not widen them: the retained profile reads what Tomcat enabled and refuses to start otherwise. |
+| `-Djdk.tls.namedGroups`, `-Djdk.tls.client.protocols`, `-Djdk.tls.client.cipherSuites`, `-Djdk.tls.server.cipherSuites`, `-Djdk.tls.client.SignatureSchemes`, `-Djdk.tls.server.SignatureSchemes` | JVM properties / `ENTRYPOINT` of the image | `MLKEM1024,SecP384r1MLKEM1024`; `TLSv1.3`; `TLS_AES_256_GCM_SHA384` twice; `ecdsa_secp384r1_sha384` twice | The transport profile of every connection the JVM opens or accepts: the listener, the key retrieval and the database. They are in the `ENTRYPOINT`, so the `migrate` and first-operator commands run with them too. The retained profile reads the effective values and refuses to start when one is missing or wider. The JDK offers the hybrid group `SecP384r1MLKEM1024` today; the pure `MLKEM1024` group is used when the JDK enables it. |
+| `spring.datasource.url` (retained) | JDBC URL / environment | Required | Under `retained` the URL must set `sslmode=verify-full` and `channelBinding=require`, and `sslrootcert` must name the authority of the database certificate (the Kubernetes base mounts it from the `orderhub-database-ca` Secret at `/etc/orderhub/database-ca/ca.crt`). `sslfactory`, `sslfactoryarg` and `sslhostnameverifier` are refused, because they replace that verification. The `migrate` and first-operator commands are refused in the same way. The server certificate must be ECDSA on P-384 for the host name in the URL. Otherwise the application does not start; the message names the setting and its expected value, never the URL. |
 | `server.address` | Bind address / environment | Shared file leaves framework binding unchanged | Compose publishes HTTP on host loopback. The explicit development launcher forces `127.0.0.1`. |
 
 Sources: [JWT properties](../../src/main/java/io/github/piresrenan/orderhub/security/adapter/in/authentication/jwt/JwtResourceServerProperties.java),
@@ -51,10 +59,10 @@ The committed launcher contracts are:
 
 | Surface | Inputs / behavior |
 | --- | --- |
-| Packaged application | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` (the application account); the `migrate` argument takes the same three variables with the schema owner account; `ORDERHUB_SECURITY_JWT_ISSUER`, `ORDERHUB_SECURITY_JWT_AUDIENCE`, `ORDERHUB_SECURITY_JWT_JWK_SET_URI`, `ORDERHUB_SECURITY_JWT_TOKEN_PROFILE`; `ORDERHUB_SECURITY_JWT_ALLOWEDCLIENTIDS` for Cognito. |
-| Compose | Requires `ORDERHUB_DB_NAME`, `ORDERHUB_DB_USER`, `ORDERHUB_DB_PASSWORD` (the PostgreSQL administrator), `ORDERHUB_DB_OWNER_PASSWORD`, `ORDERHUB_DB_APP_PASSWORD` and the four JWT variables including `ORDERHUB_SECURITY_JWT_TOKEN_PROFILE`; constructs datasource settings for the internal `postgres` service. `ORDERHUB_HTTP_PORT` defaults to `8080`. |
+| Packaged application | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` (the application account); the `migrate` argument takes the same three variables with the schema owner account; `ORDERHUB_SECURITY_JWT_ISSUER`, `ORDERHUB_SECURITY_JWT_AUDIENCE`, `ORDERHUB_SECURITY_JWT_JWK_SET_URI`, `ORDERHUB_SECURITY_JWT_TOKEN_PROFILE`, `ORDERHUB_SECURITY_JWT_ALGORITHMS`; `ORDERHUB_SECURITY_JWT_ALLOWEDCLIENTIDS` for Cognito. |
+| Compose | Requires `ORDERHUB_DB_NAME`, `ORDERHUB_DB_USER`, `ORDERHUB_DB_PASSWORD` (the PostgreSQL administrator), `ORDERHUB_DB_OWNER_PASSWORD`, `ORDERHUB_DB_APP_PASSWORD` and the five JWT variables including `ORDERHUB_SECURITY_JWT_TOKEN_PROFILE` and `ORDERHUB_SECURITY_JWT_ALGORITHMS`; constructs datasource settings for the internal `postgres` service. `ORDERHUB_HTTP_PORT` defaults to `8080`. |
 | Compose image metadata | Optional `ORDERHUB_APP_VERSION=1.0.0` and `ORDERHUB_VCS_REF=development` supply build labels; they do not select an application feature or release. |
-| Kubernetes | Required `orderhub-tls` Secret (`kubernetes.io/tls`, keys `tls.crt`, `tls.key`) mounted read-only at `/etc/orderhub/tls`; required `orderhub-database` Secret keys `url`, `username`, `password` (the application account) and, for the migration Job, `orderhub-database-migrator` with the same keys (the schema owner); required `orderhub-security` ConfigMap containing the JWT environment variables; `orderhub-runtime-config` supplies parser/Orders limits. |
+| Kubernetes | Required `orderhub-tls` Secret (`kubernetes.io/tls`, keys `tls.crt`, `tls.key`) mounted read-only at `/etc/orderhub/tls`; required `orderhub-database-ca` Secret (key `ca.crt`, the authority of the database certificate) mounted at `/etc/orderhub/database-ca` in the application and in the migration Job; required `orderhub-database` Secret keys `url`, `username`, `password` (the application account) and, for the migration Job, `orderhub-database-migrator` with the same keys (the schema owner); required `orderhub-security` ConfigMap containing the JWT environment variables; `orderhub-runtime-config` supplies parser/Orders limits. |
 | Disposable development launcher | Owns a new PostgreSQL Testcontainer and ephemeral loopback issuer; forces their connection/trust values. It does not consume `.env` or connect to an operator database. |
 
 The [synthetic `.env.example`](../../.env.example) documents the Compose contract.
@@ -78,6 +86,7 @@ All entries in this section are **policy**, supplied in the shared configuration
 | `spring.jackson.factory.constraints.read.max-document-length` | Long / `1048576` | Technical stream-length limit, 1 MiB for the byte-backed HTTP parser. Use a positive value. Alias: `ORDERHUB_JSON_MAX_DOCUMENT_LENGTH`. |
 | `spring.jackson.factory.constraints.read.max-nesting-depth` | Integer / `64` | Maximum JSON object/array depth. Negative values reject builder configuration; zero permits no nested structures. Use a positive operational limit. Alias: `ORDERHUB_JSON_MAX_NESTING_DEPTH`. |
 | `spring.jackson.factory.constraints.read.max-token-count` | Long / `100000` | Technical parser-token cap. Use a positive value. Alias: `ORDERHUB_JSON_MAX_TOKEN_COUNT`. |
+| `orderhub.http.max-request-body-bytes` | Integer / `1048576` | Largest request body in bytes, between 1 and 2147483646. The bytes are counted while the body is read, so a body without `Content-Length` is cut too; a larger one returns 413 (`request-too-large`). The filter runs after authentication, and `spring.mvc.formcontent.filter.enabled` is `false`, so a request without a valid token never makes the server read its body. |
 | `orderhub.orders.http.max-items` | Integer / `1000` | Required by the controller; at least 1. More items return 413. Environment contract: `ORDERHUB_ORDERS_HTTP_MAX_ITEMS`. |
 
 The three `ORDERHUB_JSON_*` variables are explicit placeholders in the shared
@@ -104,7 +113,7 @@ defaults unless the table explicitly identifies a Java fallback.
 | `orderhub.orders.idempotency.acquisition-timeout` | Duration / `500ms` | Required; must convert to at least 1 millisecond without long overflow. Submillisecond fractions are truncated by `Duration.toMillis`. PostgreSQL also has its own supported `lock_timeout` range; very large Java-valid values need not be usable by the database. |
 | `orderhub.catalog.administration.transaction-timeout-seconds` | Integer seconds / Java fallback `5` | At least 1; smaller values reject composition. |
 | `orderhub.inventory.administration.transaction-timeout-seconds` | Integer seconds / Java fallback `5` | At least 1; smaller values reject composition. |
-| `orderhub.workforce.staff-provisioning.intent-ttl` | Duration / `30m` | Required, positive; null/zero/negative rejects composition. No additional upper policy bound is implemented. |
+| `orderhub.workforce.staff-provisioning.intent-ttl` | Duration / `15m` | Required, positive; null/zero/negative rejects composition. No additional upper policy bound is implemented. |
 
 The idempotency timeout applies only while claiming a durable create-Order key;
 the adapter restores the previous PostgreSQL lock timeout before Catalog and
@@ -211,12 +220,10 @@ The five committed logger overrides are **policy**:
 | `logging.level.org.flywaydb.core.FlywayExecutor` | `WARN` | Avoids the startup JDBC URL discovery log. |
 | `logging.level.com.zaxxer.hikari.pool.ProxyConnection` | `ERROR` | Suppresses broken-connection cleanup exception chains. |
 
-OrderHub does not override Hikari pool sizing, Tomcat thread/connection sizing
-or Nimbus key-fetch transport. The following are **resolved dependency
-defaults**, verified from HikariCP 7.1.0 `HikariConfig`, Spring Boot 4.2.1 Tomcat
-configuration metadata, and Spring Security 7.2.1
-`NimbusJwtDecoder`/`JwtDecoderProviderConfigurationUtils`. They are not committed
-OrderHub tuning or tested production capacity.
+OrderHub does not override Hikari pool sizing or Tomcat thread/connection sizing.
+The following are **resolved dependency defaults**, verified from HikariCP 7.1.0
+`HikariConfig` and Spring Boot 4.2.1 Tomcat configuration metadata; the last line, the
+public key cache, is ours. They are not tested production capacity.
 
 | Inherited setting | Default without environment/JVM override | Interpretation |
 | --- | --- | --- |
@@ -230,10 +237,10 @@ OrderHub tuning or tested production capacity.
 | `server.tomcat.threads.max` / `.min-spare` | `200` / `10` | Platform-thread worker settings; not applicable if virtual threads are enabled. |
 | `server.tomcat.max-connections` / `.accept-count` | `8192` / `100` | Connector connections and accept backlog. |
 | `server.tomcat.accesslog.enabled` | `false` | No access log enabled by the application. |
-| Nimbus JWK HTTP connect / read timeout | `30000` milliseconds each | Framework transport reads JVM `sun.net.client.defaultConnectTimeout` and `sun.net.client.defaultReadTimeout` when supplied. |
+| Public key cache | 5 minutes, refreshed ahead; 1 hour of tolerance with the issuer down; one fetch per 30 seconds after a success, per 5 seconds after a failure | Fixed in code ([ADR-0029](../adr/ADR-0029-token-algorithms-key-retrieval-and-transport-profile.md)). With no keys and the issuer down, requests get `503` with `Retry-After`; an unknown `kid` with keys held is `401`. |
 
 The repository does not set `server.tomcat.connection-timeout`; no application
-value is claimed for it. There is no custom JWK cache policy, metrics exporter,
+value is claimed for it. There is no metrics exporter,
 trace exporter, permissive CORS defaults or body logging. The bounded
 [qualification experiment](release-qualification.md) measures pool contention
 and recovery without establishing production capacity. Use the

@@ -113,7 +113,7 @@ The Workforce intent freezes Tenant, issuer, department, position, optional
 initial role, operation fingerprint, correlation and expiry. It stores only a
 SHA-256 digest of 256 random bits. New issuance returns its credential once;
 matching replay returns only the intent ID, and changed frozen facts conflict.
-Staff TTL is required configuration, currently 30 minutes.
+Staff TTL is required configuration, currently 15 minutes (it was 30; every one-time credential now lives for 15).
 
 Consumption uses one conditional UPDATE RETURNING, revalidates issuer authority,
 resolves or creates the external User under the exact-pair PostgreSQL advisory

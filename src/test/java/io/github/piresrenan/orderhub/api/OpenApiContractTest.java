@@ -31,7 +31,7 @@ import tools.jackson.databind.json.JsonMapper;
 @ActiveProfiles("dev")
 @AutoConfigureMockMvc
 @Import(PostgreSqlTestConfiguration.class)
-@TestPropertySource(properties = "orderhub.security.jwt.token-profile=GENERIC")
+@TestPropertySource(properties = {"orderhub.security.jwt.token-profile=GENERIC", "orderhub.security.jwt.algorithms=RS256"})
 class OpenApiContractTest {
     @Autowired MockMvc mvc;
     @Autowired JsonMapper json;
@@ -80,9 +80,13 @@ class OpenApiContractTest {
         var document = document();
         var orders = document.at("/paths/~1orders/post");
         assertThat(orders.path("responses").propertyNames()).contains("201", "400", "401", "403", "409", "413", "422", "500", "503");
-        assertThat(orders.at("/responses/503/headers/Retry-After").isMissingNode()).isFalse();
+        // 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.
+        assertThat(orders.at("/responses/503/headers/Retry-After/schema/enum").valueStream().map(value -> value.asString()))
+                .containsExactly("1", "5");
         assertThat(document.at("/components/schemas/ProblemDetail/properties/status").isMissingNode()).isFalse();
         assertThat(document.at("/paths/~1identity~1bootstrap~1staff/post/responses/200/headers/Cache-Control").isMissingNode()).isFalse();
+        assertThat(document.at("/paths/~1identity~1bootstrap~1staff/post/responses/503/headers/Retry-After/schema/const").asString()).isEqualTo("5");
+        assertThat(document.at("/paths/~1identity~1bootstrap~1external-links/post/responses/503/headers/Retry-After/schema/const").asString()).isEqualTo("5");
         assertThat(document()).isEqualTo(document);
     }
 

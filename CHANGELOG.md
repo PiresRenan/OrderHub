@@ -31,6 +31,69 @@ The project follows Semantic Versioning.
   This is acceptable because no version has been published yet. Removing the 32-byte size from the
   checks is left for after 1.0.0.
 
+### Token algorithms per issuer and ML-DSA-87 (#69)
+
+- Breaking configuration change: `orderhub.security.jwt.algorithms` (`ORDERHUB_SECURITY_JWT_ALGORITHMS`)
+  and the same key on every additional issuer are mandatory, from the closed list `ML-DSA-87`, `RS256`.
+  Existing deployments add `RS256`. The algorithm comes from the configuration, never from the token.
+- ML-DSA-87 tokens are accepted: `AKP` keys (RFC 9964) are read from the same key set and verified with
+  the JDK signature. A key set carrying a private part, in any key family (RSA or EC `d`, a symmetric key,
+  `priv`), is refused whole. `server.max-http-request-header-size` is 16 KB.
+- The `/identity/bootstrap/*` routes answer `503` `authentication-unavailable` with `Retry-After: 5` when no
+  public key of the issuer can be obtained, as every other route does, instead of a `401`. The OpenAPI
+  document declares that `503` on both routes.
+### Request body limit and refusal matrix (#70)
+
+- A request body above `orderhub.http.max-request-body-bytes` (default 1 MiB) is refused with `413`
+  (`request-too-large`). The bytes are counted while the body is read, so a body without `Content-Length` is
+  cut too, and the check runs after authentication: a request without a valid token is still a `401`.
+- A test now derives one refusal case per operation from the stored OpenAPI contract (no token, unbound identity,
+  no permission, another Tenant, absent versus not-yours) and fails for an operation that has no row.
+
+### Bounded public key retrieval (#69)
+
+- The public keys of each token issuer are fetched with the JDK HTTP client under hard limits: up to 1 s
+  to connect and 3.5 s in total (body included), status `200` only, no redirects, at most 64 KiB, and at
+  most one fetch per window (30 s after a success, 5 s after a failure). The keys are cached for 5 minutes with refresh ahead and
+  stay usable for 1 hour while the issuer is down. With no key held, because the issuer is down or publishes none, requests now get
+  `503` with `Retry-After` instead of a `500`; a token with an unknown `kid` is a `401` and cannot cause
+  a `503`. A `jwk-set-uri` with plain `http` outside loopback no longer starts. The deadlines are
+  `orderhub.security.jwt.key-fetch.connect-timeout` and `.response-timeout`, and their sum may not exceed
+  5 s. See ADR-0029.
+
+### Transport profile: TLS 1.3 with ML-KEM-1024 (#69)
+
+- Breaking operational change: every TLS connection of the application, inbound and outbound, uses TLS 1.3, the
+  cipher suite `TLS_AES_256_GCM_SHA384` and the key exchange groups `MLKEM1024` and `SecP384r1MLKEM1024`
+  (today the JDK offers the hybrid one). The image sets this in its `ENTRYPOINT`, so the `migrate` and
+  first-operator commands follow it. Certificates, and the signatures on them, are ECDSA P-384 with SHA-384: a
+  database or a key endpoint with another certificate is refused, and a listener with one does not start. The
+  `retained` profile reads what is in effect and does not start outside the profile. An external token issuer that offers no such group is reached
+  through a gateway that does: point `jwk-set-uri` at it. See `docs/operations/README.md`.
+- The database URL of a `retained` deployment must set `sslmode=verify-full`, `channelBinding=require` and
+  `sslrootcert`, also for the migration Job and the first-operator command, and
+  the database must serve TLS 1.3 with a P-384 certificate (the Kubernetes base mounts the authority from a new
+  `orderhub-database-ca` Secret). Clients of the listener, such as `curl`, need `--curves SecP384r1MLKEM1024`, and the
+  probes need Kubernetes 1.36 or newer. See `docs/operations/README.md`.
+- `bootstrap-first-operator` runs under the `retained` profile without the certificate and private key of the server,
+  which it does not use. Before, it stopped with `PERSISTENCE_FAILURE` when they were absent.
+- A request without a valid token never makes the server read its body: the form filter of the framework, which read a
+  form sent with `PUT`, `PATCH` or `DELETE` before the token was checked, is off.
+- The contract names both waits of a `503`: `Retry-After` is `1` or `5` seconds.
+- The request body buffer grows with the bytes that arrive instead of reserving the declared length, and
+  activating a Product that does not exist in the Tenant answers `404`, as the contract declares.
+
+### Security documents and guards (#79)
+
+- New `docs/security/threat-model.md` links each threat to a control and to a test that exists; a test checks
+  every citation. The security overview now states that separation of duties is not active in 1.0.0, the
+  procedure for a person who comes back to a Tenant, and where the attempt rate of the bootstrap routes is limited.
+- The Staff invitation now lives for 15 minutes by default (it was 30), like every other one-time credential.
+  `orderhub.workforce.staff-provisioning.intent-ttl` keeps its meaning; a deployment that sets it explicitly is
+  not changed.
+- Anonymous API documentation is also refused under the `retained` profile, besides `production`, `prod`,
+  `staging` and `pre-release`.
+
 ### Build rules and support policy (#77)
 
 - The Maven build enforces dependency convergence, a JDK in `[25,26)`, bytecode for Java 25, Maven

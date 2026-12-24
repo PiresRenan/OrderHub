@@ -258,6 +258,7 @@ class SecurityConfigurationJwtDecoderTest {
     void explicitAdditionalProviderUsesTheSameSignatureIssuerAndAudienceValidation() {
         contextRunner().withPropertyValues(
                 "orderhub.security.jwt.additional-issuers[0].token-profile=GENERIC",
+                "orderhub.security.jwt.additional-issuers[0].algorithms=RS256",
                 "orderhub.security.jwt.additional-issuers[0].issuer=" + OTHER_ISSUER,
                 "orderhub.security.jwt.additional-issuers[0].jwk-set-uri=" + jwkSetUri)
                 .run(context -> {
@@ -280,6 +281,7 @@ class SecurityConfigurationJwtDecoderTest {
     void additionalProviderCannotShadowPrimaryTrustOrOmitItsKeyEndpoint() {
         contextRunner().withPropertyValues(
                 "orderhub.security.jwt.additional-issuers[0].token-profile=GENERIC",
+                "orderhub.security.jwt.additional-issuers[0].algorithms=RS256",
                 "orderhub.security.jwt.additional-issuers[0].issuer=" + ISSUER,
                 "orderhub.security.jwt.additional-issuers[0].jwk-set-uri=" + jwkSetUri)
                 .run(context -> assertThat(context).hasFailed());
@@ -310,6 +312,7 @@ class SecurityConfigurationJwtDecoderTest {
                         })
                 .withPropertyValues(
                         "orderhub.security.jwt.token-profile=GENERIC",
+                        "orderhub.security.jwt.algorithms=RS256",
                         "orderhub.security.jwt.issuer="
                                 + ISSUER,
                         "orderhub.security.jwt.audience="

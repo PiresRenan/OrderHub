@@ -24,7 +24,7 @@ import io.github.piresrenan.orderhub.support.PostgreSqlTestConfiguration;
  * Prevents: authoring APIs whose stale-write protection disappears across processes. */
 @SpringBootTest
 @Import(PostgreSqlTestConfiguration.class)
-@TestPropertySource(properties = "orderhub.security.jwt.token-profile=GENERIC")
+@TestPropertySource(properties = {"orderhub.security.jwt.token-profile=GENERIC", "orderhub.security.jwt.algorithms=RS256"})
 class PostgreSqlCatalogManagementExpansionTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired PlatformTransactionManager manager;

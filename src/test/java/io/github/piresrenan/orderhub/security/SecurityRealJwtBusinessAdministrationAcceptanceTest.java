@@ -47,6 +47,7 @@ import io.github.piresrenan.orderhub.support.PostgreSqlTestConfiguration;
  */
 @SpringBootTest(properties = {
         "orderhub.security.jwt.token-profile=GENERIC",
+        "orderhub.security.jwt.algorithms=RS256",
         "orderhub.security.jwt.issuer=https://business-admin.example.test",
         "orderhub.security.jwt.audience=orderhub-business-test",
         "orderhub.security.jwt.jwk-set-uri=http://127.0.0.1:1/business-admin-unused-jwks"
@@ -450,13 +451,12 @@ class SecurityRealJwtBusinessAdministrationAcceptanceTest {
         var id = UUID.randomUUID();
         var body = productBody(id).strip().replace("}", ",\"tenantId\":\"" + foreign.tenantId() + "\"}");
         var response = mvc.perform(as(actor, post("/catalog/products")).content(body)).andReturn().getResponse();
-        assertThat(response.getStatus()).isIn(201, 400);
+        // The contract rejects undeclared fields, so the forged Tenant makes the whole request a 400.
+        assertThat(response.getStatus()).isEqualTo(400);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM catalog.products WHERE tenant_id=? AND id=?",
                 Integer.class, foreign.tenantId(), id)).isZero();
-        if (response.getStatus() == 201) {
-            assertThat(jdbc.queryForObject("SELECT count(*) FROM catalog.products WHERE tenant_id=? AND id=?",
-                    Integer.class, actor.tenantId(), id)).isEqualTo(1);
-        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM catalog.products WHERE tenant_id=? AND id=?",
+                Integer.class, actor.tenantId(), id)).isZero();
     }
 
     @Test

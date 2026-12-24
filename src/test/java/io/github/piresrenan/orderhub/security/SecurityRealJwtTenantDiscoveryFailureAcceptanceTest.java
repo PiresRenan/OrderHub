@@ -73,6 +73,7 @@ class SecurityRealJwtTenantDiscoveryFailureAcceptanceTest {
 
     @DynamicPropertySource static void properties(DynamicPropertyRegistry registry) {
         registry.add("orderhub.security.jwt.token-profile", () -> "GENERIC");
+        registry.add("orderhub.security.jwt.algorithms", () -> "RS256");
         registry.add("orderhub.security.jwt.issuer", () -> ISSUER);
         registry.add("orderhub.security.jwt.audience", () -> AUDIENCE);
         registry.add("orderhub.security.jwt.jwk-set-uri", () -> "http://127.0.0.1:" + JWK_SERVER.getAddress().getPort() + "/jwks");

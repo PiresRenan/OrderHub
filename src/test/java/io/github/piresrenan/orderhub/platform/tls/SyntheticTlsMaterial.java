@@ -16,14 +16,20 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLParameters;
+import javax.net.ssl.SSLSession;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.TrustManagerFactory;
 
 /**
  * Generates synthetic, test-only TLS material with the JDK {@code keytool} and
  * performs production-shaped JSSE client requests against it.
+ *
+ * <p>Every key is ECDSA on P-384 and every signature is SHA-384, the certificate profile of the deployment. The one
+ * exception is {@link #generateWithRsaKey}, which exists to show that such a server is refused.</p>
  *
  * <p>Nothing produced here is a retained credential. Material is written only
  * to a caller-owned temporary directory and discarded with it. Clients use the
@@ -59,13 +65,40 @@ public final class SyntheticTlsMaterial {
             Path directory,
             String caName,
             String... dnsNames) throws Exception {
+        return generate(directory, caName, List.of("-keyalg", "EC", "-groupname", "secp384r1",
+                "-sigalg", "SHA384withECDSA"), dnsNames);
+    }
+
+    /**
+     * Creates a synthetic CA of the profile and a server certificate signed by it whose own key is RSA.
+     *
+     * @param directory empty temporary directory owned by the caller
+     * @param caName distinguishing CA common name
+     * @param dnsNames server certificate subject alternative DNS names
+     * @return generated material, valid in everything except the kind of the server key
+     * @throws Exception when keytool or key export fails
+     */
+    public static SyntheticTlsMaterial generateWithRsaKey(
+            Path directory,
+            String caName,
+            String... dnsNames) throws Exception {
+        return generate(directory, caName, List.of("-keyalg", "RSA", "-keysize", "3072",
+                "-sigalg", "SHA384withRSA"), dnsNames);
+    }
+
+    private static SyntheticTlsMaterial generate(
+            Path directory,
+            String caName,
+            List<String> serverKey,
+            String... dnsNames) throws Exception {
 
         var material = new SyntheticTlsMaterial(directory);
         var caStore = directory.resolve("ca.p12").toString();
         var serverStore = directory.resolve("server.p12").toString();
         var request = directory.resolve("server.csr").toString();
 
-        keytool("-genkeypair", "-alias", "ca", "-keyalg", "RSA", "-keysize", "2048",
+        keytool("-genkeypair", "-alias", "ca", "-keyalg", "EC", "-groupname", "secp384r1",
+                "-sigalg", "SHA384withECDSA",
                 "-dname", "CN=" + caName, "-ext", "bc:c", "-validity", "2",
                 "-storetype", "PKCS12", "-keystore", caStore,
                 "-storepass", STORE_PASSWORD);
@@ -73,10 +106,12 @@ public final class SyntheticTlsMaterial {
                 "-storepass", STORE_PASSWORD,
                 "-file", material.caCertificate.toString());
 
-        keytool("-genkeypair", "-alias", "server", "-keyalg", "RSA", "-keysize", "2048",
-                "-dname", "CN=" + dnsNames[0], "-validity", "2",
+        var generateServerKey = new ArrayList<>(List.of("-genkeypair", "-alias", "server"));
+        generateServerKey.addAll(serverKey);
+        generateServerKey.addAll(List.of("-dname", "CN=" + dnsNames[0], "-validity", "2",
                 "-storetype", "PKCS12", "-keystore", serverStore,
-                "-storepass", STORE_PASSWORD);
+                "-storepass", STORE_PASSWORD));
+        keytool(generateServerKey.toArray(String[]::new));
         keytool("-certreq", "-alias", "server", "-keystore", serverStore,
                 "-storepass", STORE_PASSWORD, "-file", request);
 
@@ -86,11 +121,11 @@ public final class SyntheticTlsMaterial {
         }
 
         keytool("-gencert", "-rfc", "-alias", "ca", "-keystore", caStore,
-                "-storepass", STORE_PASSWORD, "-infile", request,
+                "-storepass", STORE_PASSWORD, "-sigalg", "SHA384withECDSA", "-infile", request,
                 "-outfile", material.serverCertificate.toString(), "-validity", "2",
                 "-ext", san.toString(),
                 "-ext", "EKU=serverAuth",
-                "-ext", "KU=digitalSignature,keyEncipherment");
+                "-ext", "KU=digitalSignature");
 
         var store = KeyStore.getInstance("PKCS12");
         try (InputStream input = Files.newInputStream(Path.of(serverStore))) {
@@ -163,6 +198,76 @@ public final class SyntheticTlsMaterial {
             String path,
             String... headers) throws IOException, GeneralSecurityException {
 
+        return httpsGet(trustedCa, hostname, port, path, parameters -> { }, headers);
+    }
+
+    /**
+     * Performs a TLS handshake only and returns the negotiated session.
+     *
+     * @param trustedCa PEM CA the client trusts
+     * @param hostname service identity the client expects
+     * @param port loopback TLS port
+     * @param client changes the parameters the client offers
+     * @return the negotiated session
+     * @throws IOException including {@code SSLHandshakeException} when the server or the client refuses
+     * @throws GeneralSecurityException when the client trust store cannot be built
+     */
+    public static SSLSession handshake(
+            Path trustedCa,
+            String hostname,
+            int port,
+            Consumer<SSLParameters> client) throws IOException, GeneralSecurityException {
+
+        var plain = new Socket();
+        plain.connect(new InetSocketAddress("127.0.0.1", port), 5_000);
+        plain.setSoTimeout(10_000);
+        try (var socket = (SSLSocket) context(trustedCa).getSocketFactory()
+                .createSocket(plain, hostname, port, true)) {
+            var parameters = socket.getSSLParameters();
+            parameters.setEndpointIdentificationAlgorithm("HTTPS");
+            client.accept(parameters);
+            socket.setSSLParameters(parameters);
+            socket.startHandshake();
+            return socket.getSession();
+        }
+    }
+
+    /**
+     * Same as {@link #httpsGet(Path, String, int, String, String...)}, with the client parameters changed first.
+     *
+     * @param trustedCa PEM CA the client trusts
+     * @param hostname service identity the client expects
+     * @param port loopback TLS port
+     * @param path request path
+     * @param client changes the parameters the client offers
+     * @param headers additional raw header lines
+     * @return raw HTTP response
+     * @throws IOException including {@code SSLHandshakeException} on validation failure
+     * @throws GeneralSecurityException when the client trust store cannot be built
+     */
+    public static String httpsGet(
+            Path trustedCa,
+            String hostname,
+            int port,
+            String path,
+            Consumer<SSLParameters> client,
+            String... headers) throws IOException, GeneralSecurityException {
+
+        var plain = new Socket();
+        plain.connect(new InetSocketAddress("127.0.0.1", port), 5_000);
+        plain.setSoTimeout(10_000);
+        try (var socket = (SSLSocket) context(trustedCa).getSocketFactory()
+                .createSocket(plain, hostname, port, true)) {
+            var parameters = socket.getSSLParameters();
+            parameters.setEndpointIdentificationAlgorithm("HTTPS");
+            client.accept(parameters);
+            socket.setSSLParameters(parameters);
+            socket.startHandshake();
+            return exchange(socket, hostname, path, headers);
+        }
+    }
+
+    private static SSLContext context(Path trustedCa) throws IOException, GeneralSecurityException {
         var trustStore = KeyStore.getInstance("PKCS12");
         trustStore.load(null, null);
         try (InputStream input = new ByteArrayInputStream(Files.readAllBytes(trustedCa))) {
@@ -174,18 +279,7 @@ public final class SyntheticTlsMaterial {
         trustManagers.init(trustStore);
         var context = SSLContext.getInstance("TLS");
         context.init(null, trustManagers.getTrustManagers(), null);
-
-        var plain = new Socket();
-        plain.connect(new InetSocketAddress("127.0.0.1", port), 5_000);
-        plain.setSoTimeout(10_000);
-        try (var socket = (SSLSocket) context.getSocketFactory()
-                .createSocket(plain, hostname, port, true)) {
-            var parameters = socket.getSSLParameters();
-            parameters.setEndpointIdentificationAlgorithm("HTTPS");
-            socket.setSSLParameters(parameters);
-            socket.startHandshake();
-            return exchange(socket, hostname, path, headers);
-        }
+        return context;
     }
 
     /**

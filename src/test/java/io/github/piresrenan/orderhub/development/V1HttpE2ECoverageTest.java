@@ -6,6 +6,9 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.TreeSet;
@@ -100,6 +103,7 @@ class V1HttpE2ECoverageTest {
 
     @Test
     void everyServedBusinessOperationHasAnExistingRealSocketE2ETest() throws Exception {
+        var servedPaths = new LinkedHashMap<String, String>();
         try (var context = LocalDevelopmentApplication.start(0, 0)) {
             var app = "http://127.0.0.1:" + ((WebServerApplicationContext) context).getWebServer().getPort();
             var response = HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create(app + "/v3/api-docs")).GET().build(),
@@ -113,6 +117,7 @@ class V1HttpE2ECoverageTest {
                         .doesNotStartWith("/v3").doesNotStartWith("/swagger");
                 for (var method : paths.get(path).propertyNames()) {
                     served.add(paths.get(path).get(method).get("operationId").asString());
+                    servedPaths.put(paths.get(path).get(method).get("operationId").asString(), path);
                 }
             }
             assertThat(served).containsExactlyInAnyOrderElementsOf(COVERAGE.keySet());
@@ -123,6 +128,64 @@ class V1HttpE2ECoverageTest {
             var type = Class.forName(V1HttpE2ECoverageTest.class.getPackageName() + "." + parts[0]);
             var method = type.getDeclaredMethod(parts[1]);
             assertThat(method.isAnnotationPresent(Test.class)).as(entry.getValue()).isTrue();
+            var source = Files.readString(Path.of("src", "test", "java", type.getName().replace('.', '/') + ".java"),
+                    StandardCharsets.UTF_8);
+            var body = methodBody(source, parts[1]);
+            for (var fragment : pathFragments(servedPaths.get(entry.getKey()))) {
+                assertThat(body).as("%s must cite the path %s in %s", entry.getKey(), servedPaths.get(entry.getKey()),
+                        entry.getValue()).contains(fragment);
+            }
         }
+    }
+
+    /** The literal parts of a path template, without the variables and the trailing slash. */
+    static java.util.List<String> pathFragments(String template) {
+        var fragments = new java.util.ArrayList<String>();
+        for (var part : template.split("\\{[^}]*\\}")) {
+            var trimmed = part.replaceAll("/+$", "");
+            if (!trimmed.isEmpty()) {
+                fragments.add(trimmed);
+            }
+        }
+        return fragments;
+    }
+
+    /** The text of one method, found by name and delimited by its braces; strings and comments do not count. */
+    static String methodBody(String source, String name) {
+        var start = source.indexOf("void " + name + "(");
+        assertThat(start).as("method %s in the test source", name).isGreaterThanOrEqualTo(0);
+        var open = source.indexOf('{', start);
+        var depth = 0;
+        for (var i = open; i < source.length(); i++) {
+            var c = source.charAt(i);
+            if (source.startsWith("\"\"\"", i)) {
+                i = source.indexOf("\"\"\"", i + 3) + 2;
+            } else if (c == '"' || c == '\'') {
+                i++;
+                while (source.charAt(i) != c) {
+                    i += source.charAt(i) == '\\' ? 2 : 1;
+                }
+            } else if (source.startsWith("//", i)) {
+                i = source.indexOf('\n', i);
+            } else if (source.startsWith("/*", i)) {
+                i = source.indexOf("*/", i + 2) + 1;
+            } else if (c == '{') {
+                depth++;
+            } else if (c == '}' && --depth == 0) {
+                return source.substring(open, i + 1);
+            }
+        }
+        throw new AssertionError("Unbalanced method " + name);
+    }
+
+    @Test
+    void theCoverageRuleReadsPathsAndMethodsExactly() {
+        // Why: the rule that a test must cite its operation path is only as good as the helpers that implement it.
+        // Covers: path templates with variables, and a method body with braces inside strings and comments.
+        // Prevents: a method that cites nothing passing because the scanner stopped at a brace in a string.
+        assertThat(pathFragments("/catalog/variants/{id}/prices/{currency}")).containsExactly("/catalog/variants", "/prices");
+        assertThat(pathFragments("/orders")).containsExactly("/orders");
+        var source = "class T { void a() { var s = \"}{\"; // }\n /* } */ call(\"/x\"); } void b() { other(); } }";
+        assertThat(methodBody(source, "a")).contains("/x").doesNotContain("other");
     }
 }

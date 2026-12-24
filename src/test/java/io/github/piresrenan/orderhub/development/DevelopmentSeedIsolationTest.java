@@ -107,6 +107,7 @@ class DevelopmentSeedIsolationTest {
                         "orderhub.security.jwt.issuer", "https://issuer.isolation.test",
                         "orderhub.security.jwt.audience", "orderhub-isolation",
                         "orderhub.security.jwt.token-profile", "GENERIC",
+                        "orderhub.security.jwt.algorithms", "RS256",
                         "orderhub.security.jwt.jwk-set-uri", "http://127.0.0.1:1/isolation-jwks"))));
         try (var context = application.run()) {
             assertThat(context.getBeanNamesForType(DevelopmentIssuer.class)).isEmpty();

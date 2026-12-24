@@ -38,7 +38,7 @@ import io.github.piresrenan.orderhub.support.TestTables;
             OrderHubApplication.class,
             PostgreSqlTestConfiguration.class
         })
-@TestPropertySource(properties = "orderhub.security.jwt.token-profile=GENERIC")
+@TestPropertySource(properties = {"orderhub.security.jwt.token-profile=GENERIC", "orderhub.security.jwt.algorithms=RS256"})
 class PrivilegedPositionChangeExecutionAdversarialTest {
 
     @Autowired

@@ -136,7 +136,7 @@ discriminator property. Store/deliver the first credential securely. An uncertai
 issuance response cannot be repaired by retrieving a stored secret: cancel the
 pending proof when authorized and issue under a new operation identity.
 Successful lifecycle responses use `Cache-Control: no-store`. Staff TTL is
-configured (default 30 minutes); Customer/external-link TTL is 15 minutes.
+configured (default 15 minutes, like every other one-time credential); Customer/external-link TTL is 15 minutes.
 
 Application and authentication error bodies use `application/problem+json` with RFC 9457 fields and owner
 machine-readable `code` when provided. Validation errors may include field/code/

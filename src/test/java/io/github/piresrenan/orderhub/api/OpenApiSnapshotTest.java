@@ -44,7 +44,7 @@ import tools.jackson.databind.node.ObjectNode;
 @ActiveProfiles("dev")
 @AutoConfigureMockMvc
 @Import(PostgreSqlTestConfiguration.class)
-@TestPropertySource(properties = "orderhub.security.jwt.token-profile=GENERIC")
+@TestPropertySource(properties = {"orderhub.security.jwt.token-profile=GENERIC", "orderhub.security.jwt.algorithms=RS256"})
 class OpenApiSnapshotTest {
 
     private static final Path SNAPSHOT = Path.of("docs", "api", "openapi.snapshot.json");

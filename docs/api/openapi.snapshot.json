@@ -1655,7 +1655,7 @@
     "description": "Admitted v1 business surface; existing paths have no /v1 prefix. Stateless bearer authentication, owner-controlled authorization and PostgreSQL transactions. See the repository API and security guides for integration and retry contracts.",
     "title": "OrderHub API",
     "version": "1.0.0",
-    "x-contract-digest": "sha384:e6d968dcfe73e3e255e02b08262e27f20fbd97f725f977a5571e97e9af14cd18a693ca594f5769da5c2987095e4ea784"
+    "x-contract-digest": "sha384:13a97e9c37fd4ce58b9aa757e19ca56ff34be82591b8040f5a0b4784d06899bf589d9ea21f120e97f8263607d508f9f2"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -1792,8 +1792,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -1967,8 +1971,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -2142,8 +2150,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -2289,8 +2301,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -2436,8 +2452,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -2583,8 +2603,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -2730,8 +2754,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -2746,7 +2774,7 @@
     },
     "/administration/tenants/{tenantId}/staff-provisioning": {
       "post": {
-        "description": "Requires a bearer-bound internal User, active Tenant/membership and current TENANT_MEMBERS_MANAGE Staff authority within the workforce ceiling. Client operationId durably identifies issuance and correlationId attributes it. The first response returns the credential once; a matching replay returns only the identifier, never a recoverable credential. After a lost initial response, cancel the old proof and issue with a new operationId. Optional initialRoleCode additionally requires role-assignment/delegation authority, with independent privileged-role permission where applicable. Proof lifetime uses the configured Staff TTL (default 30 minutes). Successful responses carry Cache-Control: no-store.",
+        "description": "Requires a bearer-bound internal User, active Tenant/membership and current TENANT_MEMBERS_MANAGE Staff authority within the workforce ceiling. Client operationId durably identifies issuance and correlationId attributes it. The first response returns the credential once; a matching replay returns only the identifier, never a recoverable credential. After a lost initial response, cancel the old proof and issue with a new operationId. Optional initialRoleCode additionally requires role-assignment/delegation authority, with independent privileged-role permission where applicable. Proof lifetime uses the configured Staff TTL (default 15 minutes). Successful responses carry Cache-Control: no-store.",
         "operationId": "identityIssueStaffProvisioning",
         "parameters": [
           {
@@ -2905,8 +2933,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -3052,8 +3084,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -3206,8 +3242,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -3382,8 +3422,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -3530,8 +3574,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -3708,8 +3756,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -3886,8 +3938,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -4040,8 +4096,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -4206,8 +4266,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -4354,8 +4418,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -4532,8 +4600,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -4710,8 +4782,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -4888,8 +4964,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -5066,8 +5146,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -5240,8 +5324,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -5426,8 +5514,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -5574,8 +5666,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -5752,8 +5848,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -5930,8 +6030,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -6108,8 +6212,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -6286,8 +6394,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -6447,8 +6559,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -6636,8 +6752,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -6769,6 +6889,25 @@
               }
             },
             "description": "Technical uncertainty; sanitized failure without implementation details."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
+                "schema": {
+                  "const": "5",
+                  "type": "string"
+                }
+              }
+            }
           }
         },
         "summary": "Consume external identity linking proof",
@@ -6906,6 +7045,25 @@
               }
             },
             "description": "Technical uncertainty; sanitized failure without implementation details."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
+                "schema": {
+                  "const": "5",
+                  "type": "string"
+                }
+              }
+            }
           }
         },
         "summary": "Consume Staff provisioning proof",
@@ -7028,8 +7186,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -7165,8 +7327,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -7318,8 +7484,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -7455,8 +7625,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -7623,8 +7797,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -7761,8 +7939,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -7927,8 +8109,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -8081,8 +8267,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -8229,8 +8419,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -8403,8 +8597,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -8581,8 +8779,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -8749,8 +8951,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -8939,8 +9145,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -9087,8 +9297,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -9228,8 +9442,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -9347,8 +9565,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -9491,8 +9713,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -9642,8 +9868,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -9813,8 +10043,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -9966,8 +10200,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -10117,8 +10355,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -10248,8 +10490,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -10377,8 +10623,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -10528,8 +10778,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -10674,8 +10928,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -10805,8 +11063,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -10934,8 +11196,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -11087,8 +11353,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }
@@ -11244,8 +11514,12 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
                 "schema": {
-                  "const": "1",
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
                   "type": "string"
                 }
               }

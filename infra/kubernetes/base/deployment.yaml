@@ -187,6 +187,12 @@ spec:
               mountPath: /etc/orderhub/tls
               readOnly: true
 
+            # Authority that signed the certificate of the database; the URL
+            # of the database names it with sslrootcert.
+            - name: orderhub-database-ca
+              mountPath: /etc/orderhub/database-ca
+              readOnly: true
+
       volumes:
         - name: tmp
           emptyDir:
@@ -198,5 +204,11 @@ spec:
         - name: orderhub-tls
           secret:
             secretName: orderhub-tls
+            optional: false
+            defaultMode: 0440
+
+        - name: orderhub-database-ca
+          secret:
+            secretName: orderhub-database-ca
             optional: false
             defaultMode: 0440

@@ -13,9 +13,12 @@ import org.springframework.boot.context.event.ApplicationEnvironmentPreparedEven
 import org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.context.ApplicationListener;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 import org.springframework.core.env.MapPropertySource;
+
+import io.github.piresrenan.orderhub.security.transport.TlsProfileGuard;
 
 /**
  * Offline, one-shot command that applies the database migrations and nothing else (#68).
@@ -27,9 +30,12 @@ import org.springframework.core.env.MapPropertySource;
  * connection URL, a user name nor a password can reach the output, and a failure is never rendered.</p>
  *
  * <p>A failure line carries only closed fields, never free text: {@code MIGRATE: FAILED stage=<stage>
- * [version=<version>] [sqlstate=<SQLSTATE>]}, where the stage is {@code connect}, {@code validate} or
- * {@code migrate}, the version is that of the migration involved and the SQLSTATE is the five-character code of the
- * database error, each only when known. {@link MigrationFailureClassifier} builds it.</p>
+ * [version=<version>] [sqlstate=<SQLSTATE>]}, where the stage is {@code configuration}, {@code connect},
+ * {@code validate} or {@code migrate}, the version is that of the migration involved and the SQLSTATE is the
+ * five-character code of the database error, each only when known. {@link MigrationFailureClassifier} builds it.</p>
+ *
+ * <p>Under the {@code retained} profile the command holds the schema owner credential, so it refuses the same
+ * transport settings the application refuses, before it opens a connection.</p>
  *
  * <p>Deployments run it as a Job with the schema owner credential; the application itself never migrates.</p>
  */
@@ -97,6 +103,7 @@ public final class MigrateCommand {
         application.setBannerMode(Banner.Mode.OFF);
         application.setLogStartupInfo(false);
         application.addListeners(new CommandOverrides());
+        application.addInitializers(MigrateCommand::requireTransportProfile);
         try (var context = application.run(args)) {
             return Result.MIGRATED;
         } catch (RuntimeException exception) {
@@ -104,6 +111,13 @@ public final class MigrateCommand {
             // fields of the classification leave this method.
             failure.set(MigrationFailureClassifier.describe(exception));
             return Result.FAILED;
+        }
+    }
+
+    private static void requireTransportProfile(ConfigurableApplicationContext context) {
+        var environment = context.getEnvironment();
+        if (environment.matchesProfiles("retained")) {
+            TlsProfileGuard.requireWithoutListener(environment);
         }
     }
 

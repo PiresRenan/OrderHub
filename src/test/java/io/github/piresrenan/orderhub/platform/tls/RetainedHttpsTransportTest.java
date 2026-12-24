@@ -14,6 +14,7 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
+import javax.net.ssl.SSLException;
 import javax.net.ssl.SSLHandshakeException;
 
 import org.junit.jupiter.api.AfterAll;
@@ -39,7 +40,6 @@ import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.jwk.RSAKey;
 
 import io.github.piresrenan.orderhub.security.support.RealJwtTestSupport;
-import io.github.piresrenan.orderhub.support.PostgreSqlTestConfiguration;
 import io.github.piresrenan.orderhub.users.application.port.in.IsTenantMembershipOperationallyActiveUseCase;
 import io.github.piresrenan.orderhub.users.application.port.in.ResolveExternalIdentityQuery;
 import io.github.piresrenan.orderhub.users.application.port.in.ResolveExternalIdentityUseCase;
@@ -57,15 +57,13 @@ import io.github.piresrenan.orderhub.users.application.port.in.ResolvedUserIdent
                 // The retained profile does not migrate; this test owns a disposable database and migrates it itself.
                 "spring.flyway.enabled=true",
                 "orderhub.security.jwt.token-profile=GENERIC",
+                "orderhub.security.jwt.algorithms=RS256",
                 "orderhub.security.jwt.issuer=https://issuer.example.test",
                 "orderhub.security.jwt.audience=orderhub-api",
                 "orderhub.security.jwt.jwk-set-uri=http://127.0.0.1:1/unused-tls-test-jwks"
         })
 @ActiveProfiles("retained")
-@Import({
-        PostgreSqlTestConfiguration.class,
-        RetainedHttpsTransportTest.RealJwtConfiguration.class
-})
+@Import(RetainedHttpsTransportTest.RealJwtConfiguration.class)
 class RetainedHttpsTransportTest {
 
     static final String SERVICE_IDENTITY = "orderhub.orderhub-test.svc";
@@ -80,6 +78,7 @@ class RetainedHttpsTransportTest {
     private static final Path ROOT;
     private static final SyntheticTlsMaterial SERVER_MATERIAL;
     private static final SyntheticTlsMaterial FOREIGN_MATERIAL;
+    private static final TlsPostgreSql DATABASE;
 
     static {
         try {
@@ -93,6 +92,7 @@ class RetainedHttpsTransportTest {
                     Files.createDirectory(ROOT.resolve("foreign")),
                     "Unrelated Synthetic CA",
                     SERVICE_IDENTITY);
+            DATABASE = TlsPostgreSql.start(Files.createDirectory(ROOT.resolve("database")));
         } catch (Exception exception) {
             throw new ExceptionInInitializerError(exception);
         }
@@ -113,10 +113,16 @@ class RetainedHttpsTransportTest {
                 () -> SERVER_MATERIAL.serverCertificate().toUri().toString());
         registry.add("spring.ssl.bundle.pem.orderhub-server.keystore.private-key",
                 () -> SERVER_MATERIAL.serverPrivateKey().toUri().toString());
+        // The retained profile requires a database that is verified and bound to the channel.
+        registry.add("spring.datasource.url",
+                () -> DATABASE.url(TlsPostgreSql.NAME, DATABASE.material().caCertificate()));
+        registry.add("spring.datasource.username", () -> TlsPostgreSql.USERNAME);
+        registry.add("spring.datasource.password", () -> TlsPostgreSql.PASSWORD);
     }
 
     @AfterAll
     static void deleteMaterial() {
+        DATABASE.close();
         try {
             FileSystemUtils.deleteRecursively(ROOT);
         } catch (IOException exception) {
@@ -140,6 +146,71 @@ class RetainedHttpsTransportTest {
                 assertThat(response).startsWith("HTTP/1.1 200").contains("\"status\":\"UP\"");
             }
         }
+    }
+
+    /**
+     * Why: the profile offers the hybrid ML-KEM-1024 exchange with TLS 1.3 and the one cipher suite.
+     * Covers: a client that offers only the hybrid group, and the protocol and cipher suite it negotiates.
+     * Prevents: a profile that no real client can complete.
+     */
+    @Test
+    void acceptsTheHybridKeyExchangeOnTls13WithTheOneCipherSuite() throws Exception {
+        var session = SyntheticTlsMaterial.handshake(
+                SERVER_MATERIAL.caCertificate(), SERVICE_IDENTITY, port,
+                parameters -> parameters.setNamedGroups(new String[] {"SecP384r1MLKEM1024"}));
+
+        assertThat(session.getProtocol()).isEqualTo("TLSv1.3");
+        assertThat(session.getCipherSuite()).isEqualTo("TLS_AES_256_GCM_SHA384");
+    }
+
+    /**
+     * Why: a classical key exchange can be recorded today and broken later.
+     * Covers: a client that offers only x25519, refused by the server and not by the client.
+     * Prevents: a listener that falls back to a key exchange outside the profile.
+     */
+    @Test
+    void refusesAClientThatOffersOnlyX25519() {
+        assertThatThrownBy(() -> SyntheticTlsMaterial.handshake(
+                SERVER_MATERIAL.caCertificate(), SERVICE_IDENTITY, port,
+                parameters -> parameters.setNamedGroups(new String[] {"x25519"})))
+                .isInstanceOf(SSLException.class)
+                .hasMessageContaining("Received fatal alert");
+    }
+
+    /**
+     * Why: TLS 1.2 has no hybrid key exchange.
+     * Covers: a client that offers TLS 1.2 with a TLS 1.2 suite on the curve of the certificate, refused by the
+     * server with a protocol alert.
+     * Prevents: a downgrade to TLS 1.2.
+     */
+    @Test
+    void refusesATls12Client() {
+        assertThatThrownBy(() -> SyntheticTlsMaterial.handshake(
+                SERVER_MATERIAL.caCertificate(), SERVICE_IDENTITY, port,
+                parameters -> {
+                    parameters.setProtocols(new String[] {"TLSv1.2"});
+                    parameters.setCipherSuites(new String[] {"TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"});
+                    parameters.setNamedGroups(new String[] {"secp384r1"});
+                }))
+                .isInstanceOf(SSLHandshakeException.class)
+                .hasMessageContaining("Received fatal alert: protocol_version");
+    }
+
+    /**
+     * Why: the profile has one cipher suite.
+     * Covers: a TLS 1.3 client that offers only AES-128, refused by the server.
+     * Prevents: a weaker suite being negotiated.
+     */
+    @Test
+    void refusesAClientThatOffersOnlyAes128() {
+        assertThatThrownBy(() -> SyntheticTlsMaterial.handshake(
+                SERVER_MATERIAL.caCertificate(), SERVICE_IDENTITY, port,
+                parameters -> {
+                    parameters.setCipherSuites(new String[] {"TLS_AES_128_GCM_SHA256"});
+                    parameters.setNamedGroups(new String[] {"SecP384r1MLKEM1024"});
+                }))
+                .isInstanceOf(SSLHandshakeException.class)
+                .hasMessageContaining("Received fatal alert");
     }
 
     /**

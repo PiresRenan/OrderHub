@@ -16,17 +16,19 @@ class ReleaseSecurityEnvironmentTest {
     @Test void deploymentEnvironmentSelectsCognitoAndExactOrigins() {
         new ApplicationContextRunner().withUserConfiguration(Properties.class)
                 .withInitializer(context -> context.getEnvironment().getPropertySources().addFirst(
-                        new SystemEnvironmentPropertySource("systemEnvironment", Map.of(
-                                "ORDERHUB_SECURITY_JWT_ISSUER", "https://issuer.example.test",
-                                "ORDERHUB_SECURITY_JWT_AUDIENCE", "https://api.example.test",
-                                "ORDERHUB_SECURITY_JWT_JWK_SET_URI", "https://issuer.example.test/jwks",
-                                "ORDERHUB_SECURITY_JWT_TOKEN_PROFILE", "COGNITO",
-                                "ORDERHUB_SECURITY_JWT_ALLOWEDCLIENTIDS", "spa-client,mobile-client",
-                                "ORDERHUB_SECURITY_CORS_ALLOWED_ORIGINS", "https://frontend.example.test,http://localhost:5173",
-                                "ORDERHUB_SECURITY_JWT_ADDITIONALISSUERS_0_ISSUER", "https://other.example.test",
-                                "ORDERHUB_SECURITY_JWT_ADDITIONALISSUERS_0_JWKSETURI", "https://other.example.test/jwks",
-                                "ORDERHUB_SECURITY_JWT_ADDITIONALISSUERS_0_TOKENPROFILE", "COGNITO",
-                                "ORDERHUB_SECURITY_JWT_ADDITIONALISSUERS_0_ALLOWEDCLIENTIDS", "next-spa-client"))))
+                        new SystemEnvironmentPropertySource("systemEnvironment", Map.ofEntries(
+                                Map.entry("ORDERHUB_SECURITY_JWT_ISSUER", "https://issuer.example.test"),
+                                Map.entry("ORDERHUB_SECURITY_JWT_AUDIENCE", "https://api.example.test"),
+                                Map.entry("ORDERHUB_SECURITY_JWT_JWK_SET_URI", "https://issuer.example.test/jwks"),
+                                Map.entry("ORDERHUB_SECURITY_JWT_TOKEN_PROFILE", "COGNITO"),
+                                Map.entry("ORDERHUB_SECURITY_JWT_ALGORITHMS", "RS256"),
+                                Map.entry("ORDERHUB_SECURITY_JWT_ALLOWEDCLIENTIDS", "spa-client,mobile-client"),
+                                Map.entry("ORDERHUB_SECURITY_CORS_ALLOWED_ORIGINS", "https://frontend.example.test,http://localhost:5173"),
+                                Map.entry("ORDERHUB_SECURITY_JWT_ADDITIONALISSUERS_0_ISSUER", "https://other.example.test"),
+                                Map.entry("ORDERHUB_SECURITY_JWT_ADDITIONALISSUERS_0_JWKSETURI", "https://other.example.test/jwks"),
+                                Map.entry("ORDERHUB_SECURITY_JWT_ADDITIONALISSUERS_0_TOKENPROFILE", "COGNITO"),
+                                Map.entry("ORDERHUB_SECURITY_JWT_ADDITIONALISSUERS_0_ALGORITHMS", "ML-DSA-87"),
+                                Map.entry("ORDERHUB_SECURITY_JWT_ADDITIONALISSUERS_0_ALLOWEDCLIENTIDS", "next-spa-client")))))
                 .withInitializer(new ConfigDataApplicationContextInitializer())
                 .run(context -> {
                     assertThat(context).hasNotFailed();
@@ -45,12 +47,13 @@ class ReleaseSecurityEnvironmentTest {
     @Test void composeEmptyClientAllowlistBindsAsNoneForExplicitGenericProfile() {
         new ApplicationContextRunner().withUserConfiguration(Properties.class)
                 .withInitializer(context -> context.getEnvironment().getPropertySources().addFirst(
-                        new SystemEnvironmentPropertySource("systemEnvironment", Map.of(
-                                "ORDERHUB_SECURITY_JWT_ISSUER", "https://issuer.example.test",
-                                "ORDERHUB_SECURITY_JWT_AUDIENCE", "orderhub-api",
-                                "ORDERHUB_SECURITY_JWT_JWK_SET_URI", "https://issuer.example.test/jwks",
-                                "ORDERHUB_SECURITY_JWT_TOKEN_PROFILE", "GENERIC",
-                                "ORDERHUB_SECURITY_JWT_ALLOWEDCLIENTIDS", ""))))
+                        new SystemEnvironmentPropertySource("systemEnvironment", Map.ofEntries(
+                                Map.entry("ORDERHUB_SECURITY_JWT_ISSUER", "https://issuer.example.test"),
+                                Map.entry("ORDERHUB_SECURITY_JWT_AUDIENCE", "orderhub-api"),
+                                Map.entry("ORDERHUB_SECURITY_JWT_JWK_SET_URI", "https://issuer.example.test/jwks"),
+                                Map.entry("ORDERHUB_SECURITY_JWT_TOKEN_PROFILE", "GENERIC"),
+                                Map.entry("ORDERHUB_SECURITY_JWT_ALGORITHMS", "RS256"),
+                                Map.entry("ORDERHUB_SECURITY_JWT_ALLOWEDCLIENTIDS", "")))))
                 .withInitializer(new ConfigDataApplicationContextInitializer())
                 .run(context -> assertThat(context.getBean(JwtResourceServerProperties.class).allowedClientIds()).isEmpty());
     }
@@ -58,10 +61,10 @@ class ReleaseSecurityEnvironmentTest {
     @Test void deploymentEnvironmentWithoutTokenProfileFailsStartup() {
         new ApplicationContextRunner().withUserConfiguration(Properties.class)
                 .withInitializer(context -> context.getEnvironment().getPropertySources().addFirst(
-                        new SystemEnvironmentPropertySource("systemEnvironment", Map.of(
-                                "ORDERHUB_SECURITY_JWT_ISSUER", "https://issuer.example.test",
-                                "ORDERHUB_SECURITY_JWT_AUDIENCE", "https://api.example.test",
-                                "ORDERHUB_SECURITY_JWT_JWK_SET_URI", "https://issuer.example.test/jwks"))))
+                        new SystemEnvironmentPropertySource("systemEnvironment", Map.ofEntries(
+                                Map.entry("ORDERHUB_SECURITY_JWT_ISSUER", "https://issuer.example.test"),
+                                Map.entry("ORDERHUB_SECURITY_JWT_AUDIENCE", "https://api.example.test"),
+                                Map.entry("ORDERHUB_SECURITY_JWT_JWK_SET_URI", "https://issuer.example.test/jwks")))))
                 .withInitializer(new ConfigDataApplicationContextInitializer())
                 .run(context -> assertThat(context).hasFailed());
     }

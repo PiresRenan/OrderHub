@@ -10,7 +10,7 @@ import org.springframework.security.web.SecurityFilterChain;
 
 /** Only an explicit development runtime permits anonymous documentation; business chains remain authoritative. */
 @Configuration(proxyBeanMethods = false)
-@Profile("dev & !production & !prod & !staging & !pre-release")
+@Profile("dev & !retained & !production & !prod & !staging & !pre-release")
 public class DevelopmentDocumentationSecurityConfiguration {
     /** Matches documentation assets exclusively and never grants an application route additional access. */
     @Bean

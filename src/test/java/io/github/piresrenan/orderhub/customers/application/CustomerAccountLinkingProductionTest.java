@@ -28,7 +28,7 @@ import io.github.piresrenan.orderhub.customers.application.port.out.CustomerAcco
  */
 @SpringBootTest
 @Import(PostgreSqlTestConfiguration.class)
-@TestPropertySource(properties = "orderhub.security.jwt.token-profile=GENERIC")
+@TestPropertySource(properties = {"orderhub.security.jwt.token-profile=GENERIC", "orderhub.security.jwt.algorithms=RS256"})
 class CustomerAccountLinkingProductionTest {
     @Autowired private CustomerAccountLinkingUseCase api;
     @Autowired private JdbcTemplate jdbc;
