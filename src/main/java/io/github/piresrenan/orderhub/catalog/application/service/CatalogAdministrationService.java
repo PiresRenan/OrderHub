@@ -62,13 +62,13 @@ public final class CatalogAdministrationService {
     /** Reads administrative Product data only after its explicit read permission. */
     public CatalogRevision<Product> product(CatalogAdminContext actor, UUID id) {
         authorizer.require(actor,CatalogAdminPermission.VIEW);
-        return transactions.execute(() -> repository.product(actor.tenantId(),id,false)
+        return transactions.execute(() -> repository.readProduct(actor.tenantId(),id)
                 .orElseThrow(CatalogAdminNotFoundException::new));
     }
     /** Reads administrative Variant data only after its explicit read permission. */
     public CatalogRevision<ProductVariant> variant(CatalogAdminContext actor, UUID id) {
         authorizer.require(actor,CatalogAdminPermission.VIEW);
-        return transactions.execute(() -> repository.variant(actor.tenantId(),id,false)
+        return transactions.execute(() -> repository.readVariant(actor.tenantId(),id)
                 .orElseThrow(CatalogAdminNotFoundException::new));
     }
     /** Retires a Product without deleting or reusing its commercial identity. */

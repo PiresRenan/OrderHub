@@ -25,7 +25,7 @@ public final class CatalogAdministrationReadService {
     public List<CatalogVariantSummary> variants(CatalogAdminContext actor,UUID productId,UUID afterId,int limit) {
         authorization.require(actor,CatalogAdminPermission.VIEW); bounded(limit);
         return transactions.execute(()-> {
-            repository.product(actor.tenantId(),productId,false).orElseThrow(CatalogAdminNotFoundException::new);
+            repository.readProduct(actor.tenantId(),productId).orElseThrow(CatalogAdminNotFoundException::new);
             return repository.variants(actor.tenantId(),productId,afterId,limit);
         });
     }
