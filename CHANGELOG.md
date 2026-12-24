@@ -101,6 +101,8 @@ The project follows Semantic Versioning.
   not changed.
 - Anonymous API documentation is also refused under the `retained` profile, besides `production`, `prod`,
   `staging` and `pre-release`.
+- `SECURITY.md` says how to report a vulnerability in private, through GitHub's private vulnerability reporting, and
+  when to expect an answer.
 
 ### Build rules and support policy (#77)
 

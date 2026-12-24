@@ -154,6 +154,8 @@ class SecurityDocumentsTest {
                 .contains("private vulnerability reporting")
                 .contains("https://github.com/PiresRenan/OrderHub/security/advisories/new")
                 .contains("Do not open a public issue")
+                .contains("within 5 business days")
+                .contains("within 10 business days")
                 .containsPattern("aligned with CNSA 2\\.0")
                 .doesNotContainPattern("(?i)\\b(certified|approved)\\b");
         var links = Pattern.compile("\\]\\(((?:docs)/[^)#]+)(?:#[^)]*)?\\)").matcher(content);

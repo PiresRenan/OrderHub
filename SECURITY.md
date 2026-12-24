@@ -11,8 +11,12 @@ Useful in a report: the affected version or commit, what an attacker needs (netw
 the steps to reproduce, and what is exposed or changed. A minimal proof of concept helps. Do not include real
 credentials, personal data or data from a system you do not own.
 
-We read every report, tell you whether we consider it a vulnerability, and keep you informed until it is fixed or
-closed. Once a fix is released, the advisory is published and credits the reporter if they wish.
+What to expect:
+
+- a confirmation that we received the report within 5 business days;
+- our assessment, and whether we consider it a vulnerability, within 10 business days;
+- news until it is fixed or closed, with the most severe problems first;
+- once a fix is released, a published advisory that credits you if you wish.
 
 ## Supported versions
 
