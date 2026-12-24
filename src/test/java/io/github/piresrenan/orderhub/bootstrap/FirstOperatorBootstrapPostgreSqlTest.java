@@ -106,8 +106,11 @@ class FirstOperatorBootstrapPostgreSqlTest {
         assertThat(count("users.users")).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM users.external_identity_bindings WHERE issuer = ? AND subject = ? AND user_id = ?",
                 Long.class, TRUSTED, SUBJECT, userId)).isEqualTo(1);
-        assertThat(jdbc.queryForList("SELECT user_id, scope_type, scope_id, permission_code FROM access_control.administrative_grants"))
-                .containsExactly(row("user_id", userId, "scope_type", "PLATFORM", "scope_id", null, "permission_code", "PLATFORM_TENANTS_MANAGE"));
+        assertThat(jdbc.queryForList("SELECT permission_code FROM access_control.administrative_grants "
+                + "WHERE user_id = ? AND scope_type = 'PLATFORM' AND scope_id IS NULL", String.class, userId))
+                .containsExactlyInAnyOrder("PLATFORM_ORGANIZATIONS_VIEW", "PLATFORM_ORGANIZATIONS_MANAGE",
+                        "PLATFORM_TENANTS_MANAGE", "PLATFORM_ORGANIZATION_GRANTS_MANAGE", "PLATFORM_GRANTS_MANAGE");
+        assertThat(count("access_control.administrative_grants")).isEqualTo(5);
         assertThat(count("access_control.administrative_grant_audit_events")).isZero();
         assertThat(count("access_control.role_assignments")).isZero();
         assertThat(count("access_control.user_permission_overrides")).isZero();
@@ -118,6 +121,9 @@ class FirstOperatorBootstrapPostgreSqlTest {
         assertThat(jdbc.queryForObject("SELECT operator_user_id FROM bootstrap.first_operator_ceremony", UUID.class)).isEqualTo(userId);
         assertThat(jdbc.queryForList("SELECT outcome, operator_user_id, granted_permission FROM bootstrap.first_operator_ceremony_events"))
                 .containsExactly(row("outcome", "COMPLETED", "operator_user_id", userId, "granted_permission", "PLATFORM_TENANTS_MANAGE"));
+        assertThat(jdbc.queryForObject("SELECT array_to_string(granted_permissions, ',') FROM bootstrap.first_operator_ceremony_events",
+                String.class)).isEqualTo(String.join(",", "PLATFORM_ORGANIZATIONS_VIEW", "PLATFORM_ORGANIZATIONS_MANAGE",
+                        "PLATFORM_TENANTS_MANAGE", "PLATFORM_ORGANIZATION_GRANTS_MANAGE", "PLATFORM_GRANTS_MANAGE"));
         assertThat(bootstrapText()).doesNotContain(SUBJECT, TRUSTED);
         assertThat(jdbc.queryForObject("SELECT request_fingerprint FROM bootstrap.first_operator_ceremony", String.class))
                 .matches("[0-9a-f]{96}");
@@ -287,7 +293,7 @@ class FirstOperatorBootstrapPostgreSqlTest {
         var operator = resolver().resolve(identity()).orElseThrow().userId();
         assertThat(operator).isNotEqualTo(unrelated);
         assertThat(count("users.users")).isEqualTo(2);
-        assertThat(jdbc.queryForList("SELECT user_id FROM access_control.administrative_grants", UUID.class)).containsExactly(operator);
+        assertThat(jdbc.queryForList("SELECT DISTINCT user_id FROM access_control.administrative_grants", UUID.class)).containsExactly(operator);
     }
 
     @Test
@@ -519,6 +525,29 @@ class FirstOperatorBootstrapPostgreSqlTest {
         assertThat(count("bootstrap.first_operator_ceremony_events")).isEqualTo(1);
     }
 
+    @Test
+    void thePreviousApplicationEvidenceStatementStillWritesOnTheNewSchema() {
+        // The statement of the previous application version, which names no permission list.
+        jdbc.update("""
+                INSERT INTO bootstrap.first_operator_ceremony_events
+                    (event_id, ceremony, operation_id, outcome, operator_user_id, granted_permission)
+                VALUES (?, ?, ?, 'COMPLETED', ?, 'PLATFORM_TENANTS_MANAGE')
+                """, UUID.randomUUID(), "RETAINED_FIRST_OPERATOR_BOOTSTRAP", UUID.randomUUID(), UUID.randomUUID());
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM bootstrap.first_operator_ceremony_events WHERE granted_permissions IS NULL",
+                Long.class)).isEqualTo(1);
+    }
+
+    @Test
+    void theEvidencePermissionListIsEitherAbsentOrTheWholeSet() {
+        ConstraintViolations.assertViolates("ck_bootstrap_first_operator_ceremony_events_permissions", () -> jdbc.update("""
+                INSERT INTO bootstrap.first_operator_ceremony_events
+                    (event_id, ceremony, operation_id, outcome, operator_user_id, granted_permission, granted_permissions)
+                VALUES (?, 'RETAINED_FIRST_OPERATOR_BOOTSTRAP', ?, 'COMPLETED', ?, 'PLATFORM_TENANTS_MANAGE',
+                    ARRAY['PLATFORM_TENANTS_MANAGE'])
+                """, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()));
+    }
+
     /** Holds the first attempt inside its locked transaction until the second is observed blocked in PostgreSQL. */
     private List<FirstOperatorBootstrapOutcome> race(FirstOperatorBootstrapRequest first, FirstOperatorBootstrapRequest second) throws Exception {
         var locked = new CountDownLatch(1);
@@ -572,7 +601,7 @@ class FirstOperatorBootstrapPostgreSqlTest {
     private void assertSingleOperator() {
         assertThat(count("users.users")).isEqualTo(1);
         assertThat(count("users.external_identity_bindings")).isEqualTo(1);
-        assertThat(count("access_control.administrative_grants")).isEqualTo(1);
+        assertThat(count("access_control.administrative_grants")).isEqualTo(5);
         assertThat(count("bootstrap.first_operator_ceremony")).isEqualTo(1);
         assertThat(state()).isEqualTo("COMPLETED");
         assertThat(count("bootstrap.first_operator_ceremony_events")).isEqualTo(1);
@@ -580,7 +609,7 @@ class FirstOperatorBootstrapPostgreSqlTest {
                 SELECT count(*) FROM users.users u
                 WHERE NOT EXISTS (SELECT 1 FROM users.external_identity_bindings b WHERE b.user_id = u.id)
                 """, Long.class)).isZero();
-        assertThat(jdbc.queryForObject("SELECT user_id FROM access_control.administrative_grants", UUID.class))
+        assertThat(jdbc.queryForObject("SELECT DISTINCT user_id FROM access_control.administrative_grants", UUID.class))
                 .isEqualTo(resolver().resolve(identity()).orElseThrow().userId());
     }
 
@@ -600,7 +629,8 @@ class FirstOperatorBootstrapPostgreSqlTest {
                 jdbc.queryForList("SELECT * FROM access_control.administrative_grants ORDER BY grant_id"),
                 jdbc.queryForList("SELECT * FROM access_control.administrative_grant_audit_events"),
                 jdbc.queryForList("SELECT * FROM bootstrap.first_operator_ceremony"),
-                jdbc.queryForList("SELECT * FROM bootstrap.first_operator_ceremony_events"));
+                jdbc.queryForList("SELECT event_id, ceremony, operation_id, outcome, operator_user_id, granted_permission, "
+                        + "granted_permissions::text AS granted_permissions, occurred_at FROM bootstrap.first_operator_ceremony_events"));
     }
 
     private String bootstrapText() {

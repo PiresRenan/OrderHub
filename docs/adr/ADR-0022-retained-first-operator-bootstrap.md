@@ -37,6 +37,15 @@ by the explicit 2026-09-24 amendment recorded in ADR-0020. The public HTTP contr
 at 61 operations. The accepted migrations become V1–V46. The earlier OH-023 qualification
 of the 61-operation, V1–V45 tree remains historical evidence.
 
+## Amendment — the ceremony grants the whole Platform set (OH-030)
+
+[ADR-0031](ADR-0031-platform-grant-administration.md) replaces the grant of this decision: the ceremony now
+grants the five Platform permissions in the same transaction and records them in `granted_permissions`.
+Where the sections below say that only `PLATFORM_TENANTS_MANAGE` is granted, or that no public path can
+establish a second Platform administrator, they describe the earlier design. Installations whose ceremony
+completed with the earlier single permission are not supported; none exists. Every other guarantee of this
+decision is unchanged.
+
 ## Problem
 
 OrderHub deliberately has no public signup and no first-admin registration. In a fresh

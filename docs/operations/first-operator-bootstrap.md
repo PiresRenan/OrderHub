@@ -72,8 +72,9 @@ with the same database configuration.
 
 ## Result
 
-Exactly one internal User, one binding for the exact issuer + subject, one Platform grant
-`PLATFORM_TENANTS_MANAGE`, one row in `bootstrap.first_operator_ceremony_events`, and
+Exactly one internal User, one binding for the exact issuer + subject, the five Platform grants
+(`PLATFORM_ORGANIZATIONS_VIEW`, `PLATFORM_ORGANIZATIONS_MANAGE`, `PLATFORM_TENANTS_MANAGE`,
+`PLATFORM_ORGANIZATION_GRANTS_MANAGE` and `PLATFORM_GRANTS_MANAGE`, ADR-0031), one row in `bootstrap.first_operator_ceremony_events`, and
 `bootstrap.first_operator_ceremony.state = 'COMPLETED'`. No Tenant, membership, role, Staff
 or Customer is created.
 

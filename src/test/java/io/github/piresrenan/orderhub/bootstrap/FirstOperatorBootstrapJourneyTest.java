@@ -91,16 +91,14 @@ class FirstOperatorBootstrapJourneyTest {
                 .isEqualTo(FirstOperatorBootstrapOutcome.COMPLETED);
         var operator = jdbc.queryForObject("SELECT operator_user_id FROM bootstrap.first_operator_ceremony", UUID.class);
 
-        // Exact Platform authority, and nothing else.
+        // The whole Platform set, and nothing else.
         for (var permission : Arrays.stream(PermissionCode.values()).filter(p -> p.supportsAdministrativeScope(
                 io.github.piresrenan.orderhub.authorization.domain.model.AdministrativeScopeType.PLATFORM)).toList()) {
             assertThat(administration.authorize(new AdministrativeGrant(operator, AdministrativeScope.platform(), permission)))
                     .as(permission.name())
-                    .isEqualTo(permission == PermissionCode.PLATFORM_TENANTS_MANAGE ? AuthorizationDecision.ALLOW : AuthorizationDecision.DENY);
+                    .isEqualTo(AuthorizationDecision.ALLOW);
         }
-        mvc.perform(get("/platform/organizations").header(HttpHeaders.AUTHORIZATION, bearer())).andExpect(status().isForbidden());
-        mvc.perform(post("/platform/organizations").header(HttpHeaders.AUTHORIZATION, bearer())
-                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Not allowed\"}")).andExpect(status().isForbidden());
+        mvc.perform(get("/platform/organizations").header(HttpHeaders.AUTHORIZATION, bearer())).andExpect(status().isOk());
 
         // Not Tenant Staff: no selectable Tenant, no membership, no role.
         mvc.perform(get("/tenants").header(HttpHeaders.AUTHORIZATION, bearer()))
@@ -124,7 +122,8 @@ class FirstOperatorBootstrapJourneyTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM customers.customer_profiles", Long.class)).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM access_control.user_permission_overrides WHERE user_id = ?", Long.class, operator)).isZero();
         assertThat(jdbc.queryForList("SELECT permission_code FROM access_control.administrative_grants WHERE user_id = ?", String.class, operator))
-                .containsExactly("PLATFORM_TENANTS_MANAGE");
+                .containsExactlyInAnyOrder("PLATFORM_ORGANIZATIONS_VIEW", "PLATFORM_ORGANIZATIONS_MANAGE",
+                        "PLATFORM_TENANTS_MANAGE", "PLATFORM_ORGANIZATION_GRANTS_MANAGE", "PLATFORM_GRANTS_MANAGE");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM users.users", Long.class)).isEqualTo(1);
     }
 

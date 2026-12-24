@@ -46,6 +46,7 @@ public enum PermissionCode {
     PLATFORM_ORGANIZATIONS_MANAGE(AdministrativeScopeType.PLATFORM),
     PLATFORM_TENANTS_MANAGE(AdministrativeScopeType.PLATFORM),
     PLATFORM_ORGANIZATION_GRANTS_MANAGE(AdministrativeScopeType.PLATFORM),
+    PLATFORM_GRANTS_MANAGE(AdministrativeScopeType.PLATFORM),
 
     ORGANIZATION_TENANTS_VIEW(AdministrativeScopeType.ORGANIZATION);
 

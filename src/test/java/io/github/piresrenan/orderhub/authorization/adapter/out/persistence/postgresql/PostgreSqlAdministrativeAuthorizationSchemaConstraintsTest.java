@@ -89,6 +89,7 @@ class PostgreSqlAdministrativeAuthorizationSchemaConstraintsTest {
                         "PLATFORM_ORGANIZATIONS_MANAGE:PLATFORM",
                         "PLATFORM_TENANTS_MANAGE:PLATFORM",
                         "PLATFORM_ORGANIZATION_GRANTS_MANAGE:PLATFORM",
+                        "PLATFORM_GRANTS_MANAGE:PLATFORM",
                         "ORGANIZATION_TENANTS_VIEW:ORGANIZATION");
     }
 

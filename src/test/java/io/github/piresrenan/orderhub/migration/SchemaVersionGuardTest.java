@@ -68,7 +68,7 @@ class SchemaVersionGuardTest {
 
         assertThatThrownBy(() -> SchemaVersionGuard.verify(app(database), LOCATIONS))
                 .isInstanceOf(SchemaVersionGuard.SchemaNotReadyException.class)
-                .hasMessageContaining("Missing migrations: 47, 48, 49, 50, 51, 52.")
+                .hasMessageContaining("Missing migrations: 47, 48, 49, 50, 51, 52, 53, 54.")
                 .hasMessageNotContaining("Failed migrations");
     }
 
@@ -81,7 +81,7 @@ class SchemaVersionGuardTest {
         // The owner reads the empty history; the baseline is a shortcut for the migrator, so the versions after it stay pending.
         assertThatThrownBy(() -> SchemaVersionGuard.verify(owner(name), LOCATIONS))
                 .isInstanceOf(SchemaVersionGuard.SchemaNotReadyException.class)
-                .hasMessageContaining("Missing migrations: 45, 46, 47, 48, 49, 50, 51, 52.");
+                .hasMessageContaining("Missing migrations: 45, 46, 47, 48, 49, 50, 51, 52, 53, 54.");
     }
 
     @Test

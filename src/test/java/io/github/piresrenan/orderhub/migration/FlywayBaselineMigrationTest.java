@@ -129,7 +129,7 @@ class FlywayBaselineMigrationTest {
         // are easily lost by a hand-maintained schema reconstruction.
         assertThat(columns(fresh)).isEqualTo(columns(historical));
         assertThat(constraints(fresh)).isEqualTo(constraints(historical));
-        assertThat(permissions(fresh)).hasSize(24).isEqualTo(permissions(historical));
+        assertThat(permissions(fresh)).hasSize(25).isEqualTo(permissions(historical));
         // The ceremony table holds its single system row, created by a migration and not by the application.
         assertThat(new JdbcTemplate(fresh).queryForList("SELECT * FROM bootstrap.first_operator_ceremony"))
                 .hasSize(1).isEqualTo(new JdbcTemplate(historical).queryForList("SELECT * FROM bootstrap.first_operator_ceremony"));

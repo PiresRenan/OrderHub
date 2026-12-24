@@ -87,8 +87,9 @@ class FirstOperatorBootstrapCommandTest {
 
         assertThat(jdbc.queryForObject("SELECT count(*) FROM users.users", Long.class)).isEqualTo(1);
         assertThat(jdbc.queryForList("SELECT permission_code FROM access_control.administrative_grants", String.class))
-                .containsExactly("PLATFORM_TENANTS_MANAGE");
-        assertThat(history(jdbc)).containsExactly("44", "45", "46", "47", "48", "49", "50", "51", "52");
+                .containsExactlyInAnyOrder("PLATFORM_ORGANIZATIONS_VIEW", "PLATFORM_ORGANIZATIONS_MANAGE",
+                        "PLATFORM_TENANTS_MANAGE", "PLATFORM_ORGANIZATION_GRANTS_MANAGE", "PLATFORM_GRANTS_MANAGE");
+        assertThat(history(jdbc)).containsExactly("44", "45", "46", "47", "48", "49", "50", "51", "52", "53", "54");
     }
 
     @Test
@@ -210,7 +211,8 @@ class FirstOperatorBootstrapCommandTest {
                 jdbc.queryForList("SELECT * FROM users.external_identity_bindings"),
                 jdbc.queryForList("SELECT * FROM access_control.administrative_grants"),
                 jdbc.queryForList("SELECT * FROM bootstrap.first_operator_ceremony"),
-                jdbc.queryForList("SELECT * FROM bootstrap.first_operator_ceremony_events"));
+                jdbc.queryForList("SELECT event_id, ceremony, operation_id, outcome, operator_user_id, granted_permission, "
+                        + "granted_permissions::text AS granted_permissions, occurred_at FROM bootstrap.first_operator_ceremony_events"));
     }
 
     private static List<String> history(JdbcTemplate jdbc) {
@@ -222,9 +224,9 @@ class FirstOperatorBootstrapCommandTest {
         var name = "command_case_" + DATABASES.incrementAndGet();
         new JdbcTemplate(new DriverManagerDataSource(POSTGRES.getJdbcUrl(), USERNAME, PASSWORD)).execute("CREATE DATABASE " + name);
         var flyway = Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(url(name), USERNAME, PASSWORD).locations("classpath:db/migration", "classpath:db/baseline");
-        // Pinned to the newest version this ceremony is qualified on (V50-V52 add the administrative read model);
+        // Pinned to the newest version this ceremony is qualified on (V53-V54 widen the Platform authority evidence);
         // later forward migrations are qualified by their own tests.
-        flyway.target(target == null ? "52" : target);
+        flyway.target(target == null ? "54" : target);
         flyway.load().migrate();
         return name;
     }
