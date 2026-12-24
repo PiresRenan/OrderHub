@@ -345,6 +345,21 @@ jobs:
           docker compose down \
             --remove-orphans
 
+      # The previous release must start on the schema the new migrations produce
+      # (docs/operations/migrations.md, "Previous version and rollback"). The
+      # previous release is the newest v* tag or, while there is none, the base
+      # commit of the pull request (the commit before the push otherwise). A git
+      # error, or neither a tag nor a base commit, fails this step.
+      - name: Verify the previous version on the migrated schema
+        shell: bash
+        env:
+          PREVIOUS_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+
+          bash scripts/test-previous-version.sh
+          bash scripts/previous-version.sh verify
+
       # The development profile proves that the smallest reproducible cluster
       # can admit the Restricted workload and run two healthy replicas.
       - name: Verify development Kubernetes profile

@@ -23,8 +23,9 @@ Compose file does not prove that the application consumed a value.
 | Property | Type / classification | Required / default | Validity and failure behavior |
 | --- | --- | --- | --- |
 | `spring.datasource.url` | JDBC URL / environment | Required; no product default | Must reach the intended PostgreSQL database; missing/invalid configuration or failed migration prevents startup. |
-| `spring.datasource.username` | String / environment | Required runtime contract; no default | Database authentication must succeed. |
-| `spring.datasource.password` | String / secret | Required runtime contract; no default | Supply through environment secret management; authentication failure is not a fallback to another database. |
+| `spring.datasource.username` | String / environment | Required runtime contract; no default | The application account `orderhub_app` in a retained deployment and in Compose; the schema owner `orderhub_owner` only for the `migrate` command (Job `orderhub-migrate`, Secret `orderhub-database-migrator`). Authentication must succeed. |
+| `spring.datasource.password` | String / secret | Required runtime contract; no default | Supply through environment secret management; one distinct secret per account. Authentication failure is not a fallback to another database or account. |
+| `spring.flyway.enabled` | Boolean / policy | `true`; `false` under the `retained` profile and in Compose | When `false` the application does not migrate: at start it reads the Flyway history and refuses to start while a migration is pending or failed, naming the missing versions. A schema newer than the application is accepted (the previous version during a rollout). The `migrate` command always migrates. See [Migrations](migrations.md). |
 | `spring.flyway.locations` | Location list / policy | `classpath:db/migration,classpath:db/baseline` | Keep both runtime locations. The versioned-only location is deliberate in historical migration tests, not the deployment configuration. |
 | `orderhub.security.jwt.issuer` | Exact string / environment | Required; no default | Null/blank rejects startup. Identity matching preserves the supplied value exactly. |
 | `orderhub.security.jwt.audience` | Exact string / environment | Required; no default | Null/blank rejects startup; tokens for another audience are rejected. |
@@ -50,10 +51,10 @@ The committed launcher contracts are:
 
 | Surface | Inputs / behavior |
 | --- | --- |
-| Packaged application | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`; `ORDERHUB_SECURITY_JWT_ISSUER`, `ORDERHUB_SECURITY_JWT_AUDIENCE`, `ORDERHUB_SECURITY_JWT_JWK_SET_URI`, `ORDERHUB_SECURITY_JWT_TOKEN_PROFILE`; `ORDERHUB_SECURITY_JWT_ALLOWEDCLIENTIDS` for Cognito. |
-| Compose | Requires `ORDERHUB_DB_NAME`, `ORDERHUB_DB_USER`, `ORDERHUB_DB_PASSWORD` and the four JWT variables including `ORDERHUB_SECURITY_JWT_TOKEN_PROFILE`; constructs datasource settings for the internal `postgres` service. `ORDERHUB_HTTP_PORT` defaults to `8080`. |
+| Packaged application | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` (the application account); the `migrate` argument takes the same three variables with the schema owner account; `ORDERHUB_SECURITY_JWT_ISSUER`, `ORDERHUB_SECURITY_JWT_AUDIENCE`, `ORDERHUB_SECURITY_JWT_JWK_SET_URI`, `ORDERHUB_SECURITY_JWT_TOKEN_PROFILE`; `ORDERHUB_SECURITY_JWT_ALLOWEDCLIENTIDS` for Cognito. |
+| Compose | Requires `ORDERHUB_DB_NAME`, `ORDERHUB_DB_USER`, `ORDERHUB_DB_PASSWORD` (the PostgreSQL administrator), `ORDERHUB_DB_OWNER_PASSWORD`, `ORDERHUB_DB_APP_PASSWORD` and the four JWT variables including `ORDERHUB_SECURITY_JWT_TOKEN_PROFILE`; constructs datasource settings for the internal `postgres` service. `ORDERHUB_HTTP_PORT` defaults to `8080`. |
 | Compose image metadata | Optional `ORDERHUB_APP_VERSION=1.0.0` and `ORDERHUB_VCS_REF=development` supply build labels; they do not select an application feature or release. |
-| Kubernetes | Required `orderhub-tls` Secret (`kubernetes.io/tls`, keys `tls.crt`, `tls.key`) mounted read-only at `/etc/orderhub/tls`; required `orderhub-database` Secret keys `url`, `username`, `password`; required `orderhub-security` ConfigMap containing the JWT environment variables; `orderhub-runtime-config` supplies parser/Orders limits. |
+| Kubernetes | Required `orderhub-tls` Secret (`kubernetes.io/tls`, keys `tls.crt`, `tls.key`) mounted read-only at `/etc/orderhub/tls`; required `orderhub-database` Secret keys `url`, `username`, `password` (the application account) and, for the migration Job, `orderhub-database-migrator` with the same keys (the schema owner); required `orderhub-security` ConfigMap containing the JWT environment variables; `orderhub-runtime-config` supplies parser/Orders limits. |
 | Disposable development launcher | Owns a new PostgreSQL Testcontainer and ephemeral loopback issuer; forces their connection/trust values. It does not consume `.env` or connect to an operator database. |
 
 The [synthetic `.env.example`](../../.env.example) documents the Compose contract.
