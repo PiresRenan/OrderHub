@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -65,15 +66,15 @@ class CreateOrderDatabaseFailureIntegrationTest {
     private ResolveTrustedTenantContextUseCase resolveTrustedTenantContextUseCase;
 
     /**
-     * Verifies that a PostgreSQL outage during order creation produces a stable
-     * privacy-safe internal error instead of leaking infrastructure details.
+     * Verifies that a PostgreSQL outage during order creation says that the request can be
+     * repeated, instead of leaking infrastructure details.
      *
      * @param output captured application output used to verify outage log
      *               sanitization
      * @throws Exception when MockMvc cannot execute the request
      */
     @Test
-    void returnsSanitizedInternalProblemWhenPostgreSqlFailsDuringCreation(
+    void returnsSanitizedRepeatableProblemWhenPostgreSqlFailsDuringCreation(
             CapturedOutput output)
             throws Exception {
 
@@ -148,26 +149,30 @@ class CreateOrderDatabaseFailureIntegrationTest {
                                 .content(
                                         requestBody))
                 .andExpect(
-                        status().isInternalServerError())
+                        status().isServiceUnavailable())
+                .andExpect(
+                        header().string(
+                                "Retry-After",
+                                "1"))
                 .andExpect(
                         content().contentTypeCompatibleWith(
                                 MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(
                         jsonPath("$.type")
                                 .value(
-                                        "urn:orderhub:problem:internal-error"))
+                                        "urn:orderhub:problem:temporarily-unavailable"))
                 .andExpect(
                         jsonPath("$.title")
                                 .value(
-                                        "Internal server error"))
+                                        "Service Unavailable"))
                 .andExpect(
                         jsonPath("$.detail")
                                 .value(
-                                        "The request could not be completed."))
+                                        "The service is temporarily unavailable. The request can be repeated."))
                 .andExpect(
                         jsonPath("$.code")
                                 .value(
-                                        "INTERNAL_ERROR"))
+                                        "TEMPORARILY_UNAVAILABLE"))
                 .andExpect(
                         content().string(
                                 not(containsString(

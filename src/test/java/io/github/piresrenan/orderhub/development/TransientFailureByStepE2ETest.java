@@ -204,7 +204,6 @@ class TransientFailureByStepE2ETest {
                 if (response.statusCode() == 503) {
                     violations.add(where + "503 after a durable write");
                 }
-                System.out.println("AFTER-WRITE " + where + response.statusCode());
             } else if (!retryable(response)) {
                 violations.add(where + response.statusCode() + " Retry-After="
                         + response.headers().firstValue("Retry-After").orElse("none") + " " + response.body());

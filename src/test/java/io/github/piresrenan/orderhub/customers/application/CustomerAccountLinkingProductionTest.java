@@ -234,6 +234,8 @@ class CustomerAccountLinkingProductionTest {
             }));
             assertThat(locked.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
             var consumer = executor.submit(() -> new org.springframework.transaction.support.TransactionTemplate(transactionManager).execute(status -> {
+                // The wait must outlive the proof: without this the pool's own lock timeout could end it first.
+                jdbc.execute("SET LOCAL lock_timeout = '10s'");
                 pidQueue.add(jdbc.queryForObject("SELECT pg_backend_pid()", Integer.class));
                 return api.consume(user, f.tenant(), issued.credential());
             }));
