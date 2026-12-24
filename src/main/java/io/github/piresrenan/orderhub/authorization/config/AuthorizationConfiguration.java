@@ -135,6 +135,17 @@ public class AuthorizationConfiguration {
     }
 
     @Bean
+    io.github.piresrenan.orderhub.authorization.application.port.in.administration.PlatformGrantAdministrationUseCase platformGrantAdministrationUseCase(
+            AuthorizationTransactionExecutor transactions,
+            JdbcTemplate jdbcTemplate,
+            AuditedAdministrativeGrantMutationService mutations) {
+        return new io.github.piresrenan.orderhub.authorization.application.service.PlatformGrantAdministrationService(
+                transactions,
+                new io.github.piresrenan.orderhub.authorization.adapter.out.persistence.postgresql.PostgreSqlPlatformGrantLockRepository(jdbcTemplate),
+                mutations);
+    }
+
+    @Bean
     MutateAdministrativeGrantUseCase mutateAdministrativeGrantUseCase(
             AuditedAdministrativeGrantMutationService service) {
         return new MutateAdministrativeGrantUseCase() {

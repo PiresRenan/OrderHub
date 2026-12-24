@@ -31,6 +31,15 @@ public interface AdministrativeGrantReadUseCase {
     GrantHolderPage organizationGrantHolders(UUID organizationId, UUID afterUserId, int limit);
 
     /**
+     * The holders of Platform grants, one item per User, by User identifier.
+     *
+     * @param afterUserId exclusive cursor, or null
+     * @param limit page size, 1 to {@link #MAX_LIMIT}
+     * @return one page
+     */
+    GrantHolderPage platformGrantHolders(UUID afterUserId, int limit);
+
+    /**
      * The distinct Organizations in which one User holds a grant, by Organization identifier.
      *
      * @param userId the User

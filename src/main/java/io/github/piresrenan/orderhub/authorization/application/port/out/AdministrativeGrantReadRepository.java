@@ -25,6 +25,15 @@ public interface AdministrativeGrantReadRepository {
     List<HolderRow> holders(UUID organizationId, UUID afterUserId, int limit);
 
     /**
+     * Platform grant holders after a cursor, at most {@code limit} of them.
+     *
+     * @param afterUserId exclusive cursor, or null
+     * @param limit number of rows to return
+     * @return the holders by User identifier
+     */
+    List<HolderRow> platformHolders(UUID afterUserId, int limit);
+
+    /**
      * Reads the distinct Organizations of a User's grants.
      *
      * @param userId the User

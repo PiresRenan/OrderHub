@@ -73,6 +73,13 @@ public class UsersConfiguration {
                         coordinator, providers);
         }
 
+        /** Composes the read of whether a User can sign in. */
+        @Bean
+        io.github.piresrenan.orderhub.users.application.port.in.ExternalIdentityPresenceUseCase externalIdentityPresenceUseCase(JdbcTemplate jdbc) {
+                return new io.github.piresrenan.orderhub.users.application.service.ExternalIdentityPresenceService(
+                        new PostgreSqlExternalIdentityLifecycleRepository(jdbc));
+        }
+
         /**
          * Composes the PostgreSQL implementation of the User persistence boundary.
          *

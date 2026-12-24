@@ -1,6 +1,6 @@
 # Using the HTTP API
 
-The admitted v1.0.0 contract has 74 explicit operations in ten controllers,
+The admitted v1.0.0 contract has 77 explicit operations in eleven controllers,
 including OH-023 self-scoped Tenant discovery
 ([ADR-0021](../adr/ADR-0021-self-scoped-tenant-discovery.md)), admitted to v1 by an
 explicit scope amendment (see [ADR-0020](../adr/ADR-0020-v1-release-qualification.md)). Paths are

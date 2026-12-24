@@ -1,5 +1,6 @@
 package io.github.piresrenan.orderhub.authorization.application.service;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -25,7 +26,16 @@ public final class AdministrativeGrantReadService implements AdministrativeGrant
     public GrantHolderPage organizationGrantHolders(UUID organizationId, UUID afterUserId, int limit) {
         Objects.requireNonNull(organizationId, "organizationId");
         checkLimit(limit);
-        var rows = grants.holders(organizationId, afterUserId, limit + 1);
+        return page(grants.holders(organizationId, afterUserId, limit + 1), limit);
+    }
+
+    @Override
+    public GrantHolderPage platformGrantHolders(UUID afterUserId, int limit) {
+        checkLimit(limit);
+        return page(grants.platformHolders(afterUserId, limit + 1), limit);
+    }
+
+    private static GrantHolderPage page(List<AdministrativeGrantReadRepository.HolderRow> rows, int limit) {
         var page = rows.stream().limit(limit).map(row -> new GrantHolder(row.userId(), row.permissionCodes())).toList();
         return new GrantHolderPage(page, rows.size() > limit ? page.getLast().userId() : null);
     }

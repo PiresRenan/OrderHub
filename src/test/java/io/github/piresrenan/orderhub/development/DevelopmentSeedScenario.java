@@ -92,7 +92,8 @@ final class DevelopmentSeedScenario {
         var platform = bind("platform");
         // Initial Platform trust is the explicit fixture ceremony using the owner grant/audit primitive.
         for (var permission : List.of(PermissionCode.PLATFORM_TENANTS_MANAGE, PermissionCode.PLATFORM_ORGANIZATIONS_VIEW,
-                PermissionCode.PLATFORM_ORGANIZATIONS_MANAGE, PermissionCode.PLATFORM_ORGANIZATION_GRANTS_MANAGE)) {
+                PermissionCode.PLATFORM_ORGANIZATIONS_MANAGE, PermissionCode.PLATFORM_ORGANIZATION_GRANTS_MANAGE,
+                PermissionCode.PLATFORM_GRANTS_MANAGE)) {
             boundaries.grants().grant(platform, new AdministrativeGrant(platform, AdministrativeScope.platform(), permission),
                     operation("grant", permission.name()));
         }
@@ -313,7 +314,8 @@ final class DevelopmentSeedScenario {
             if ("unbound".equals(persona.name())) {
                 DevelopmentSeedCatalog.TENANTS.forEach(tenant -> tenantAccess.put(tenant.key(), "UNBOUND"));
             }
-            var platform = "platform".equals(persona.name()) ? List.of("PLATFORM_ORGANIZATIONS_MANAGE", "PLATFORM_ORGANIZATIONS_VIEW",
+            var platform = "platform".equals(persona.name()) ? List.of("PLATFORM_GRANTS_MANAGE", "PLATFORM_ORGANIZATIONS_MANAGE",
+                    "PLATFORM_ORGANIZATIONS_VIEW",
                     "PLATFORM_ORGANIZATION_GRANTS_MANAGE", "PLATFORM_TENANTS_MANAGE") : List.<String>of();
             var organization = "org-viewer".equals(persona.name())
                     ? List.of(entry("organization", "north", "permission", "ORGANIZATION_TENANTS_VIEW")) : List.<Map<String, Object>>of();

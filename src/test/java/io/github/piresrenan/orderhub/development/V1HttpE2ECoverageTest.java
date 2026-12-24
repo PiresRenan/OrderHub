@@ -33,6 +33,7 @@ class V1HttpE2ECoverageTest {
     private static final String SIO = "SeededInventoryOrderE2ETest#";
     private static final String SIL = "SeededIdentityLifecycleE2ETest#";
     private static final String SXE = "SeededExternalIdentityE2ETest#";
+    private static final String SPG = "SeededPlatformGrantsE2ETest#";
 
     /** One primary proving test per operation; shared boundaries are documented in the local HTTP matrix. */
     static final Map<String, String> COVERAGE = coverage();
@@ -113,6 +114,10 @@ class V1HttpE2ECoverageTest {
         map.put("identityListWorkforceDepartments", STW + "catalogsListDepartmentsPositionsAndAssignableRoles");
         map.put("identityListWorkforcePositions", STW + "catalogsListDepartmentsPositionsAndAssignableRoles");
         map.put("identityListWorkforceRoles", STW + "catalogsListDepartmentsPositionsAndAssignableRoles");
+        // OH-030 (ADR-0031): Platform grant administration.
+        map.put("platformListPlatformGrants", SPG + "holdersAreListedByUserAndPaged");
+        map.put("platformGrantPlatformPermission", SPG + "grantAndRevokeStateTheWantedStateAndAlwaysLeaveEvidence");
+        map.put("platformRevokePlatformPermission", SPG + "grantAndRevokeStateTheWantedStateAndAlwaysLeaveEvidence");
         // OH-023 (ADR-0021): self-scoped Tenant discovery, admitted to v1.0.0 by scope amendment.
         map.put("tenantsDiscoverSelectable", "SeededTenantDiscoveryE2ETest#everyPersonaDiscoversExactlyItsSelectableTenants");
         return java.util.Collections.unmodifiableMap(map);

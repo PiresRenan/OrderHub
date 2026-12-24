@@ -101,6 +101,17 @@ public class OrganizationsConfiguration {
     }
 
     @Bean
+    io.github.piresrenan.orderhub.organizations.application.port.in.administration.PlatformGrantsUseCase platformGrantsUseCase(
+            AuthorizeAdministrativeActionUseCase authorization,
+            io.github.piresrenan.orderhub.authorization.application.port.in.administration.AdministrativeGrantReadUseCase reads,
+            io.github.piresrenan.orderhub.authorization.application.port.in.administration.PlatformGrantAdministrationUseCase grants,
+            io.github.piresrenan.orderhub.users.application.port.in.UserExistenceUseCase users,
+            io.github.piresrenan.orderhub.users.application.port.in.ExternalIdentityPresenceUseCase identities) {
+        return new io.github.piresrenan.orderhub.organizations.application.service.PlatformGrantsService(
+                authorization, reads, grants, users, identities);
+    }
+
+    @Bean
     PlatformTenantViewUseCase platformTenantViewUseCase(
             PlatformTenantDirectoryUseCase directory,
             OrganizationTenantPlacementRepository placements) {
