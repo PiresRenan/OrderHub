@@ -137,7 +137,7 @@ class SecurityDocumentsTest {
         var content = Files.readString(THREAT_MODEL);
 
         assertThat(content)
-                .contains("Separation of duties is not active in 1.0.0")
+                .contains("Separation of duties does not exist in 1.0.0")
                 .contains("rate limit")
                 .contains("JDK-8381641");
         assertThat(List.of(Files.readString(Path.of("docs/security/README.md"))))

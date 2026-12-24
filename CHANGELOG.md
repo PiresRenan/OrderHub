@@ -6,6 +6,14 @@ The project follows Semantic Versioning.
 
 ## [Unreleased]
 
+### Stronger tests and checked module boundaries (#71, #78)
+
+- Lock tests observe the wait in PostgreSQL instead of sleeping, and a test of refused data names the constraint.
+- Every module declares its dependencies. Tests guard the layers of each module, the two writers of the memberships and the
+  tenant in every SQL statement; ADR-0028 defers row-level security.
+- Production code that nothing used is gone, the separation of duties constraint among it. `docs/testing.md` has the starting
+  coverage and mutation numbers.
+
 ### Database accounts, migration step and SHA-384 digests (#68)
 
 - The application connects as `orderhub_app`, which holds only the privileges its code needs; the
@@ -86,7 +94,7 @@ The project follows Semantic Versioning.
 ### Security documents and guards (#79)
 
 - New `docs/security/threat-model.md` links each threat to a control and to a test that exists; a test checks
-  every citation. The security overview now states that separation of duties is not active in 1.0.0, the
+  every citation. The security overview now states that separation of duties does not exist in 1.0.0, the
   procedure for a person who comes back to a Tenant, and where the attempt rate of the bootstrap routes is limited.
 - The Staff invitation now lives for 15 minutes by default (it was 30), like every other one-time credential.
   `orderhub.workforce.staff-provisioning.intent-ttl` keeps its meaning; a deployment that sets it explicitly is
