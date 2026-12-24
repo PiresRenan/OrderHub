@@ -7,6 +7,7 @@ are separate concepts. No JWT claim or caller-supplied Tenant UUID replaces
 those checks.
 
 The [threat model](threat-model.md) lists each threat, the control against it and the test that fails without it.
+To report a vulnerability, follow the [security policy](../../SECURITY.md); never use a public issue.
 Configuration and operational procedures live in the
 [configuration reference](../operations/configuration.md) and
 [operations guide](../operations/README.md). The accepted design is recorded in
