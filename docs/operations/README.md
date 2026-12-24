@@ -23,7 +23,7 @@ route, startup seed or manual SQL establishes it.
 | Disposable developer launcher | Owned PostgreSQL Testcontainer; ephemeral loopback RSA issuer and owner-service fixtures | Real authenticated Catalog/Inventory and Customer/Order flows. |
 | Compose | Private `postgres` service; mandatory external JWT settings | Packaged image, startup, probes, immutable filesystem and graceful shutdown. |
 | Kubernetes local/scale | Environment-provided database Secret, `orderhub-tls` Secret and JWT ConfigMap; CI supplies a disposable database fixture and synthetic CA | Admission, two replicas, HTTPS Service endpoints, CA/SAN validation, leaf rotation, rollout and worker placement. |
-| Staging/production | Deployment-owned PostgreSQL, credentials, JWT provider and network controls | Must qualify the actual deployment. Repository fixtures do not supply these services. |
+| Staging/production | Deployment-owned PostgreSQL, credentials and JWT provider, on the overlays [described below](#kubernetes-production-shape) | Must qualify the actual deployment. Repository fixtures do not supply these services. |
 
 Compose publishes application HTTP on `127.0.0.1`, with no PostgreSQL host port.
 The PostgreSQL service has no explicitly named retained volume. Do not rely on
@@ -36,6 +36,53 @@ the application base/overlays, and uses `emptyDir`. It is disposable validation
 infrastructure. The reusable base consumes `orderhub-database` and
 `orderhub-security`; a missing required Secret/ConfigMap prevents a working
 deployment rather than selecting a fallback.
+
+## Kubernetes production shape
+
+`infra/kubernetes/overlays/staging` and `.../production` are the deployable shape; the `local` and `scale` rehearsal
+profiles share the same base. The base guarantees, in all four:
+
+- a `ServiceAccount` `orderhub` whose token is mounted neither in the application nor in the migration Job;
+- a 5-second `preStop` pause and a 35-second termination grace period;
+- a network closed by default in the namespace, in both directions, for every pod. The allows are:
+
+| Pods | Direction | Peer | Port |
+| --- | --- | --- | --- |
+| Application | in | `app.kubernetes.io/name: orderhub-bff` | 8443 |
+| Application and migration Job | out | cluster DNS (`kube-system`, `k8s-app: kube-dns`) | 53 UDP and TCP |
+| Application and migration Job | out | `orderhub.io/role: database` | 5432 |
+| Application | out | `app.kubernetes.io/name: orderhub-identity` | 8443 |
+| Application | out | `app.kubernetes.io/name: otel-collector` | 4318 |
+
+The peers are pods of the same namespace, except DNS. The overlays add the `restricted` Pod Security Standard on the
+namespace, a soft spread across zones, three replicas in production and two in staging.
+
+The deployment owns, and adds in its own manifests:
+
+- the Secrets `orderhub-database`, `orderhub-database-migrator`, `orderhub-database-ca` and `orderhub-tls`, and the
+  ConfigMap `orderhub-security`, all referenced by name and never committed;
+- the egress rules of the BFF and of the other workloads of the namespace, which default deny also closes;
+- an egress rule for a database, token issuer or collector that is not a pod with those labels, such as a managed
+  PostgreSQL or an external identity provider. Without it the application does not start or cannot read the keys;
+- a network plugin that enforces `NetworkPolicy`. Without one the policies are accepted and do nothing;
+- anything else that must reach the pods, such as a monitoring agent or the API server proxy;
+- the edge (ingress), its certificates, DNS, the database instance, the image registry and release approval. None of
+  these is in this repository.
+
+### Image digest
+
+Each environment names its image once, in `overlays/<environment>/image/kustomization.yaml`, for the application and
+its migration Job. Set `newName` to the repository in your registry and `digest` to the digest of the published
+image. The committed value is `sha256:` followed by 64 zeros, because no image is published yet. Before a release:
+
+```bash
+kubectl apply --dry-run=server --validate=strict -o json -k infra/kubernetes/overlays/production > app.json
+kubectl apply --dry-run=server --validate=strict -o json -k infra/kubernetes/overlays/production/migration > job.json
+node scripts/check-production-manifests.mjs --release app.json job.json
+```
+
+The namespace must exist for the server to validate the rest
+(`kubectl apply -f infra/kubernetes/overlays/production/namespace.yaml`). `--release` rejects the placeholder.
 
 ## Database accounts and the migration step
 
@@ -54,7 +101,9 @@ The retained application and Compose never migrate. A Job with the same image ru
 Secret `orderhub-database-migrator` (`url`, `username`, `password`: the owner account). The application reads the
 Flyway history at start and refuses to start while a migration is pending or failed; the message lists the missing
 versions. A schema newer than the application is accepted, because that is the previous version during a rollout.
-Order for Kubernetes, in the application namespace:
+Order for Kubernetes, in the application namespace: migrate, then apply the application. For staging and production
+apply `namespace.yaml` of the overlay first, use `<overlay>/migration` in step 2 and add `--namespace` to the other
+commands.
 
 1. `kubectl delete job orderhub-migrate --ignore-not-found` (a Job spec cannot be changed).
 2. `kubectl apply -k infra/kubernetes/migration`.
@@ -88,7 +137,8 @@ curl.exe --fail --silent --show-error http://127.0.0.1:8080/actuator/health
 ```
 
 In the retained Kubernetes topology the same paths are served only over HTTPS on
-`8443`. Kubelet probes use `scheme: HTTPS` on that listener (the kubelet does not
+`8443`. The network policies admit only the BFF, so a check from inside the cluster runs from a pod allowed by
+them. Kubelet probes use `scheme: HTTPS` on that listener (the kubelet does not
 verify probe certificates; probes carry no credentials). Operators verify with the
 issuing CA and the Service identity, for example
 `curl --curves SecP384r1MLKEM1024 --cacert <ca.crt> https://orderhub.<namespace>.svc:8443/readyz`
@@ -147,15 +197,17 @@ already executing request. Avoid replacing liveness with a database probe or a
 business request.
 
 The [Deployment](../../infra/kubernetes/base/deployment.yaml) uses startup
-`/livez` checks every second with failure threshold 30, readiness every 2 seconds
+`/livez` checks every 2 seconds with failure threshold 60 (up to two minutes, because a CPU-limited start takes
+about 46 seconds), readiness every 2 seconds
 with failure threshold 3, and liveness every 10 seconds with failure threshold
 3. Each probe has a 1-second timeout. These are configured intervals, not an
 exact end-to-end failover deadline: scheduling and endpoint convergence add
 their own timing.
 
 The JVM is PID 1 in the image and receives SIGTERM directly. Spring has a
-25-second shutdown-phase budget; Compose and Kubernetes allow 30 seconds
-before forced termination. Existing requests get a bounded completion window.
+25-second shutdown-phase budget. Compose allows 30 seconds before forced termination. Kubernetes pauses 5 seconds
+before SIGTERM, while the pod leaves the Service endpoints, and allows 35 seconds in total. Existing requests get a
+bounded completion window.
 Keep routing/drain behavior and outer grace periods aligned with those values.
 An orderly stop is preferable to forced termination, but committed database
 state and durable publication recovery must also survive an abrupt stop.
@@ -163,7 +215,7 @@ state and durable publication recovery must also survive an abrupt stop.
 ## Rollouts and connection budgets
 
 The base requests two replicas, `maxUnavailable: 0`, `maxSurge: 1`, three
-seconds of minimum readiness, a 120-second progress deadline and a three-revision
+seconds of minimum readiness, a 300-second progress deadline and a three-revision
 history. Its PDB allows one voluntary disruption and uses `AlwaysAllow` for
 unhealthy-pod eviction. Replicas spread across node hostnames; the scale overlay
 restricts them to the two labelled workers. None of these controls guarantees

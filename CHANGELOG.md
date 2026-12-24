@@ -6,6 +6,19 @@ The project follows Semantic Versioning.
 
 ## [Unreleased]
 
+### Production shape on Kubernetes (#74)
+
+- Staging and production overlays reference images by digest, with their own migration overlay.
+- The namespace network is closed by default, with explicit allows for the BFF, DNS, the database, the token issuer and
+  the telemetry collector. **A deployment that applies this base must add the rules for what is not a labelled pod of
+  the namespace, and the egress of its other workloads** (see `docs/operations/README.md`).
+- A dedicated `ServiceAccount` without a token, a 5 s `preStop` pause and a 35 s grace period.
+- The startup probe allows two minutes instead of 30 s, which killed a slow but healthy start, and the progress
+  deadline is 300 s.
+- Platform CI validates every overlay on the API server and against the rules of
+  `scripts/check-production-manifests.mjs`, proves the policies with connections and replaces every replica under
+  continuous requests.
+
 ### Stronger tests and checked module boundaries (#71, #78)
 
 - Lock tests observe the wait in PostgreSQL instead of sleeping, and a test of refused data names the constraint.

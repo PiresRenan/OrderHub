@@ -33,6 +33,7 @@ spec:
       restartPolicy: Never
 
       # The migration does not call the Kubernetes API.
+      serviceAccountName: orderhub
       automountServiceAccountToken: false
 
       securityContext:

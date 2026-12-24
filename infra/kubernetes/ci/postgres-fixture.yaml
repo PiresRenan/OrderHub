@@ -59,6 +59,8 @@ spec:
         app.kubernetes.io/name: orderhub-postgres-fixture
         app.kubernetes.io/component: database-fixture
         app.kubernetes.io/part-of: orderhub-platform-validation
+        # The label the egress policy of OrderHub selects.
+        orderhub.io/role: database
 
     spec:
       # This fixture has no reason to access the Kubernetes API.
@@ -196,3 +198,26 @@ spec:
         - name: access-rules
           configMap:
             name: orderhub-postgres-fixture-config
+---
+# The database accepts OrderHub and its migration Job, nothing else.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: orderhub-postgres-fixture
+  labels:
+    app.kubernetes.io/name: orderhub-postgres-fixture
+    app.kubernetes.io/part-of: orderhub-platform-validation
+spec:
+  podSelector:
+    matchLabels:
+      orderhub.io/role: database
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: orderhub
+      ports:
+        - protocol: TCP
+          port: 5432

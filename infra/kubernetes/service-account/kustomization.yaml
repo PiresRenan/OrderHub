@@ -1,0 +1,7 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Its own directory: the base and the migration Job both need the account, and a
+# first installation runs the migration before the application is applied.
+resources:
+  - serviceaccount.yaml

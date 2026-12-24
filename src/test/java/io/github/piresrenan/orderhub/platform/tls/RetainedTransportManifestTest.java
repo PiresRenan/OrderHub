@@ -87,7 +87,7 @@ class RetainedTransportManifestTest {
 
     /**
      * Why: TLS must not weaken the accepted resiliency/security envelope.
-     * Covers: replicas, rollout, grace, pod and container security context.
+     * Covers: replicas, rollout, pause, grace, service account, pod and container security context.
      * Prevents: root, writable root filesystem or token mount to support TLS.
      */
     @Test
@@ -100,8 +100,12 @@ class RetainedTransportManifestTest {
         assertThat(map(map(spec.get("strategy")).get("rollingUpdate")))
                 .containsEntry("maxUnavailable", 0).containsEntry("maxSurge", 1);
         assertThat(pod)
+                .containsEntry("serviceAccountName", "orderhub")
                 .containsEntry("automountServiceAccountToken", false)
-                .containsEntry("terminationGracePeriodSeconds", 30);
+                .containsEntry("terminationGracePeriodSeconds", 35);
+        assertThat(map(map(map(container.get("lifecycle")).get("preStop")).get("sleep")))
+                .as("the pause and the 25 s shutdown phase must fit in the grace period")
+                .containsEntry("seconds", 5);
         assertThat(map(pod.get("securityContext")))
                 .containsEntry("runAsNonRoot", true)
                 .containsEntry("runAsUser", 10001)

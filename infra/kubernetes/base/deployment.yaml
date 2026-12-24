@@ -14,7 +14,7 @@ spec:
   # A newly-ready replica must remain ready briefly before Kubernetes counts it
   # as available during rollout progression.
   minReadySeconds: 3
-  progressDeadlineSeconds: 120
+  progressDeadlineSeconds: 300
   revisionHistoryLimit: 3
 
   strategy:
@@ -37,11 +37,12 @@ spec:
         app.kubernetes.io/part-of: orderhub
     spec:
       # OrderHub does not currently call the Kubernetes API.
+      serviceAccountName: orderhub
       automountServiceAccountToken: false
 
-      # Spring receives up to 25 seconds for its shutdown phase, leaving a
-      # five-second margin before Kubernetes may force termination.
-      terminationGracePeriodSeconds: 30
+      # The preStop pause (5 s), then Spring's shutdown phase (up to 25 s), then
+      # a five-second margin before Kubernetes may force termination.
+      terminationGracePeriodSeconds: 35
 
       securityContext:
         runAsNonRoot: true
@@ -73,6 +74,13 @@ spec:
         - name: orderhub
           image: orderhub:1.0.0
           imagePullPolicy: IfNotPresent
+
+          # The pod keeps serving while its removal from the Service endpoints
+          # reaches every node; only then does the process receive SIGTERM.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
 
           # Retained transport (ADR-0023): the embedded server terminates TLS
           # itself. No plaintext application listener exists in this topology.
@@ -150,9 +158,11 @@ spec:
               path: /livez
               port: https
               scheme: HTTPS
-            periodSeconds: 1
+            # Up to two minutes: with the CPU limit a start takes about 46 s, and
+            # a slow node must not kill a replica that would become ready.
+            periodSeconds: 2
             timeoutSeconds: 1
-            failureThreshold: 30
+            failureThreshold: 60
 
           # Readiness controls whether this replica may receive Service traffic.
           readinessProbe:

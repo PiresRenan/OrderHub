@@ -5,6 +5,7 @@ kind: Kustomization
 # Deployment never carries the schema owner credential. Apply it with an
 # explicit namespace (`kubectl apply --namespace <ns> -k infra/kubernetes/migration`).
 resources:
+  - ../service-account
   - job.yaml
 
 images:

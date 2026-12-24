@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: orderhub-staging
+
+# Applied on its own, before the application, with the same image.
+resources:
+  - ../../../migration
+
+components:
+  - ../image

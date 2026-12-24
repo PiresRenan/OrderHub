@@ -1,0 +1,10 @@
+# Validation fixture: the API server must reject the unknown field.
+apiVersion: v1
+kind: Service
+metadata:
+  name: orderhub-invalid-fixture
+spec:
+  selecter:
+    app.kubernetes.io/name: orderhub
+  ports:
+    - port: 8443
