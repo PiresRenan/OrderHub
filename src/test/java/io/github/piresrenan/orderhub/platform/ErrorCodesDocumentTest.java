@@ -73,7 +73,7 @@ class ErrorCodesDocumentTest {
             }
             // The orders handler uses upper case codes; the body-size filter writes its own as JSON text.
             if (source.contains("@RestControllerAdvice")) {
-                var upper = Pattern.compile("\"([A-Z][A-Z0-9_]{3,})\"\\s*\\)").matcher(source);
+                var upper = Pattern.compile("\"([A-Z][A-Z0-9_]{3,})\"\\s*[);]").matcher(source);
                 while (upper.find()) {
                     codes.add(upper.group(1));
                 }

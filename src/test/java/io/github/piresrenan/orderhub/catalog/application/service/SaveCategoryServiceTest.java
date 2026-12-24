@@ -3,6 +3,8 @@ package io.github.piresrenan.orderhub.catalog.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -11,6 +13,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import io.github.piresrenan.orderhub.catalog.application.port.in.CategoryDepthExceededException;
 import io.github.piresrenan.orderhub.catalog.application.port.in.CategoryHierarchyViolationException;
 import io.github.piresrenan.orderhub.catalog.application.port.in.SaveCategoryUseCase;
 import io.github.piresrenan.orderhub.catalog.application.port.out.CategoryRepository;
@@ -406,6 +409,137 @@ class SaveCategoryServiceTest {
                 .isEqualTo(rootBId);
     }
 
+    private UUID chainOfDepth(
+            int depth) {
+
+        UUID parent =
+                null;
+
+        for (var level = 1; level <= depth; level++) {
+
+            var id =
+                    UUID.randomUUID();
+
+            service.save(
+                    category(
+                            id,
+                            TENANT_A,
+                            parent,
+                            "level-" + level));
+
+            parent =
+                    id;
+        }
+
+        return parent;
+    }
+
+    @Test
+    void acceptsACategoryAtTheTenthLevel() {
+
+        var ninth =
+                chainOfDepth(9);
+
+        var tenth =
+                category(
+                        UUID.randomUUID(),
+                        TENANT_A,
+                        ninth,
+                        "tenth");
+
+        assertThat(service.save(tenth))
+                .isSameAs(tenth);
+    }
+
+    @Test
+    void rejectsACategoryAtTheEleventhLevelBeforePersistence() {
+
+        var tenth =
+                chainOfDepth(10);
+
+        var saves =
+                repository.saveCalls();
+
+        assertThatThrownBy(() ->
+                service.save(
+                        category(
+                                UUID.randomUUID(),
+                                TENANT_A,
+                                tenth,
+                                "eleventh")))
+                .isInstanceOf(
+                        CategoryDepthExceededException.class);
+
+        assertThat(repository.saveCalls())
+                .isEqualTo(saves);
+    }
+
+    @Test
+    void countsTheHeightOfTheSubtreeThatMovesWithTheCategory() {
+
+        var movedRoot =
+                UUID.randomUUID();
+
+        service.save(
+                category(
+                        movedRoot,
+                        TENANT_A,
+                        null,
+                        "moved-root"));
+
+        var child =
+                movedRoot;
+
+        for (var level = 2; level <= 3; level++) {
+
+            var id =
+                    UUID.randomUUID();
+
+            service.save(
+                    category(
+                            id,
+                            TENANT_A,
+                            child,
+                            "moved-" + level));
+
+            child =
+                    id;
+        }
+
+        var branch =
+                chainOfDepth(7);
+
+        var movedRootCategory =
+                repository.findById(
+                        TENANT_A,
+                        movedRoot).orElseThrow();
+
+        // Parent at depth 7 plus a subtree of height 3 reaches level 10.
+        var moved =
+                category(
+                        movedRoot,
+                        TENANT_A,
+                        branch,
+                        movedRootCategory.slug());
+
+        assertThat(service.save(moved))
+                .isSameAs(moved);
+
+        var deeper =
+                chainOfDepth(8);
+
+        // Parent at depth 8 plus a subtree of height 3 reaches level 11.
+        assertThatThrownBy(() ->
+                service.save(
+                        category(
+                                movedRoot,
+                                TENANT_A,
+                                deeper,
+                                movedRootCategory.slug())))
+                .isInstanceOf(
+                        CategoryDepthExceededException.class);
+    }
+
     private static Category category(
             UUID id,
             UUID tenantId,
@@ -454,6 +588,86 @@ class SaveCategoryServiceTest {
                             new CategoryKey(
                                     tenantId,
                                     categoryId)));
+        }
+
+        @Override
+        public List<CategoryLink> ancestorChain(
+                UUID tenantId,
+                UUID categoryId,
+                int limit) {
+
+            var chain =
+                    new ArrayList<CategoryLink>();
+
+            var current =
+                    findById(
+                            tenantId,
+                            categoryId);
+
+            while (current.isPresent()
+                    && chain.size() < limit) {
+
+                chain.add(
+                        new CategoryLink(
+                                current.get().id(),
+                                current.get().parentCategoryId()));
+
+                current =
+                        current.get().parentCategoryId() == null
+                                ? Optional.empty()
+                                : findById(
+                                        tenantId,
+                                        current.get().parentCategoryId());
+            }
+
+            return chain;
+        }
+
+        @Override
+        public int subtreeHeight(
+                UUID tenantId,
+                UUID categoryId,
+                int limit) {
+
+            if (findById(
+                    tenantId,
+                    categoryId).isEmpty()) {
+
+                return 0;
+            }
+
+            var height =
+                    1;
+
+            var level =
+                    List.of(categoryId);
+
+            while (height < limit) {
+
+                var parents =
+                        level;
+
+                var next =
+                        categories.values().stream()
+                                .filter(category ->
+                                        category.tenantId().equals(tenantId)
+                                                && category.parentCategoryId() != null
+                                                && parents.contains(
+                                                        category.parentCategoryId()))
+                                .map(Category::id)
+                                .toList();
+
+                if (next.isEmpty()) {
+                    break;
+                }
+
+                height++;
+
+                level =
+                        next;
+            }
+
+            return height;
         }
 
         void seed(

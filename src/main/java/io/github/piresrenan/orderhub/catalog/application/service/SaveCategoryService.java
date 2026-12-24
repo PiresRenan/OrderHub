@@ -4,6 +4,7 @@ import java.util.HashSet;
 import java.util.Objects;
 import java.util.UUID;
 
+import io.github.piresrenan.orderhub.catalog.application.port.in.CategoryDepthExceededException;
 import io.github.piresrenan.orderhub.catalog.application.port.in.CategoryHierarchyViolationException;
 import io.github.piresrenan.orderhub.catalog.application.port.in.SaveCategoryUseCase;
 import io.github.piresrenan.orderhub.catalog.application.port.out.CategoryHierarchyMutationExecutor;
@@ -65,57 +66,73 @@ public final class SaveCategoryService
             return;
         }
 
+        var limit =
+                CategoryDepthExceededException.MAXIMUM_DEPTH + 1;
+
         /*
-         * The candidate itself starts in the visited set. If traversal from
-         * its proposed parent reaches the candidate, the mutation would
-         * create a cycle.
-         *
-         * The same set also detects an ancestry chain that was already
-         * cyclic before this operation, preventing an infinite traversal and
-         * failing closed instead.
+         * One bounded query returns the proposed parent and its ancestors,
+         * nearest first. The list must be a straight chain: it starts at the
+         * parent, each element is the parent of the one before, and it never
+         * meets the candidate (a cycle) or the same Category twice (a chain
+         * that was already cyclic). A chain that ends before the root without
+         * a missing link means the parent, or an ancestor, is absent.
          */
+        var chain =
+                categoryRepository.ancestorChain(
+                        candidate.tenantId(),
+                        parentCategoryId,
+                        limit);
+
+        if (chain.isEmpty()) {
+
+            throw new CategoryHierarchyViolationException();
+        }
+
         var visitedCategoryIds =
                 new HashSet<UUID>();
 
         visitedCategoryIds.add(
                 candidate.id());
 
-        var currentCategoryId =
+        var expectedCategoryId =
                 parentCategoryId;
 
-        while (currentCategoryId != null) {
+        for (var link : chain) {
 
-            if (!visitedCategoryIds.add(
-                    currentCategoryId)) {
-
-                throw new CategoryHierarchyViolationException();
-            }
-
-            var ancestor =
-                    categoryRepository
-                            .findById(
-                                    candidate.tenantId(),
-                                    currentCategoryId)
-                            .orElseThrow(
-                                    CategoryHierarchyViolationException::new);
-
-            /*
-             * CategoryRepository is tenant-scoped by contract. Verify the
-             * returned identity anyway so a broken adapter cannot silently
-             * weaken the application boundary.
-             */
-            if (
-                !ancestor.tenantId().equals(
-                        candidate.tenantId())
-                || !ancestor.id().equals(
-                        currentCategoryId)
-            ) {
+            if (!link.id().equals(
+                    expectedCategoryId)
+                    || !visitedCategoryIds.add(
+                            link.id())) {
 
                 throw new CategoryHierarchyViolationException();
             }
 
-            currentCategoryId =
-                    ancestor.parentCategoryId();
+            expectedCategoryId =
+                    link.parentCategoryId();
+        }
+
+        if (chain.size() < limit
+                && expectedCategoryId != null) {
+
+            throw new CategoryHierarchyViolationException();
+        }
+
+        /*
+         * The new depth of the deepest node is the depth of the parent plus
+         * the height of what moves with the candidate (one for a new leaf).
+         */
+        var movedHeight =
+                Math.max(
+                        1,
+                        categoryRepository.subtreeHeight(
+                                candidate.tenantId(),
+                                candidate.id(),
+                                CategoryDepthExceededException.MAXIMUM_DEPTH));
+
+        if (chain.size() + movedHeight
+                > CategoryDepthExceededException.MAXIMUM_DEPTH) {
+
+            throw new CategoryDepthExceededException();
         }
     }
 }

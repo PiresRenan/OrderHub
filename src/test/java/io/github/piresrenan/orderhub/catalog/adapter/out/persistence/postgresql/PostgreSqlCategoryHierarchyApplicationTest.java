@@ -224,6 +224,79 @@ class PostgreSqlCategoryHierarchyApplicationTest {
                 .isEqualTo(4);
     }
 
+    @Test
+    void limitsTheDepthToTenLevelsIncludingTheSubtreeThatMoves() {
+
+        var chain =
+                new java.util.ArrayList<UUID>();
+
+        UUID parent =
+                null;
+
+        for (var level = 1; level <= 10; level++) {
+
+            var id =
+                    UUID.randomUUID();
+
+            service.save(
+                    category(
+                            id,
+                            parent,
+                            "level-" + level));
+
+            chain.add(id);
+
+            parent =
+                    id;
+        }
+
+        assertThatThrownBy(() ->
+                service.save(
+                        category(
+                                UUID.randomUUID(),
+                                chain.get(9),
+                                "eleventh")))
+                .isInstanceOf(
+                        io.github.piresrenan.orderhub.catalog.application.port.in
+                                .CategoryDepthExceededException.class);
+
+        var movedRoot =
+                UUID.randomUUID();
+
+        var movedChild =
+                UUID.randomUUID();
+
+        service.save(
+                category(
+                        movedRoot,
+                        null,
+                        "moved-root"));
+
+        service.save(
+                category(
+                        movedChild,
+                        movedRoot,
+                        "moved-child"));
+
+        // Parent at level 8 plus a subtree of two levels reaches level 10.
+        service.save(
+                category(
+                        movedRoot,
+                        chain.get(7),
+                        "moved-root"));
+
+        // Parent at level 9 plus a subtree of two levels reaches level 11.
+        assertThatThrownBy(() ->
+                service.save(
+                        category(
+                                movedRoot,
+                                chain.get(8),
+                                "moved-root")))
+                .isInstanceOf(
+                        io.github.piresrenan.orderhub.catalog.application.port.in
+                                .CategoryDepthExceededException.class);
+    }
+
     private static Category category(
             UUID id,
             UUID parentCategoryId,

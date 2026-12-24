@@ -126,7 +126,8 @@ response, re-read the resource before mutating again.
 
 **Categories.** `PUT /catalog/categories/{id}/parent` moves a Category. A cycle is rejected with 409. A parent from
 another Tenant and a parent that never existed both return 409 and change nothing, so the response cannot be used to
-detect existence.
+detect existence. A hierarchy has at most 10 levels, the root counting as level one; creating a Category or moving
+one beyond that, counting the subtree that moves with it, returns 409 with the code `CATEGORY_DEPTH_EXCEEDED`.
 
 **Prices.** `PUT /catalog/variants/{id}/prices/{currency}` creates with `expectedRevision: 0` and updates with the
 observed revision. `minorUnits` is an exact integer from 0 to 9007199254740991 (2^53 - 1): 1290 BRL means BRL 12.90. Reading an absent currency

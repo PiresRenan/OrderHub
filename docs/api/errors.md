@@ -44,6 +44,9 @@ page fails the build.
 
 ## Administration, identity, catalog, inventory and discovery
 
+A Category hierarchy has at most 10 levels, the root counting as level one. Creating a Category or changing its parent
+beyond that answers `CATEGORY_DEPTH_EXCEEDED`; changing a parent counts the height of the subtree that moves.
+
 Each module answers with its own codes. A `*-request-rejected` code carries the status of the framework error (for
 example 405, 406 or 415).
 
@@ -61,6 +64,7 @@ example 405, 406 or 415).
 | `invalid-identity-lifecycle-request` | `invalid-identity-lifecycle-request` | 400 |
 | `identity-lifecycle-request-rejected` | `identity-lifecycle-request-rejected` | framework |
 | `identity-lifecycle-technical-failure` | `identity-lifecycle-technical-failure` | 500 |
+| `CATEGORY_DEPTH_EXCEEDED` | `category-depth-exceeded` | 409 |
 | `catalog-access-denied` | `catalog-access-denied` | 403 |
 | `catalog-authentication-required` | `catalog-authentication-required` | 401 |
 | `catalog-target-not-found` | `catalog-target-not-found` | 404 |
