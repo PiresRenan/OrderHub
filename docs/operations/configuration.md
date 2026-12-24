@@ -243,9 +243,36 @@ restarts it; the other replicas keep serving. Change the percentage together wit
 measurement that justifies it in [release-qualification.md](release-qualification.md). The same options apply to the
 `migrate` and first-operator commands, which use the same entry point.
 
+## Telemetry and structured logs
+
+| Property | Environment | Default | Validity and failure behavior |
+| --- | --- | --- | --- |
+| `orderhub.telemetry.otlp-endpoint` | `ORDERHUB_OTLP_ENDPOINT` | Empty: nothing is sent | Root address of the collector, for example `https://otel-collector:4318`. `https`, or `http` only to `localhost`, `127.0.0.1` or `[::1]`; no user information, path, query or fragment. Anything else rejects startup and names the key. The server certificate is verified with the trust of the JVM. |
+| `orderhub.telemetry.trace-sampling-ratio` | `ORDERHUB_TRACE_SAMPLING_RATIO` | `0.1` | From 0 to 1, else startup is rejected. |
+| `logging.structured.format.console` | | `ecs`; empty under the `dev` profile | Exception messages are excluded and stack traces carry classes and lines only. |
+
+The rest is **policy**, fixed in `application.properties`. There are no OTLP logs.
+
+| Property | Value | Purpose |
+| --- | --- | --- |
+| `spring.application.name` | `orderhub` | Service name of the signals and the logs. |
+| `management.otlp.metrics.export.step` | `1m` | One send of metrics a minute. |
+| `management.otlp.metrics.export.connect-timeout` | `500ms` | Bound of one metrics send, with the read timeout. |
+| `management.otlp.metrics.export.read-timeout` | `2s` | Same. |
+| `management.opentelemetry.tracing.export.otlp.connect-timeout` | `500ms` | Bound of the connection for one trace send. |
+| `management.opentelemetry.tracing.export.otlp.timeout` | `2500ms` | Bound of one trace send. |
+| `management.opentelemetry.tracing.export.timeout` | `2500ms` | Bound of one export of the trace queue. |
+| `management.opentelemetry.tracing.export.max-queue-size` | `2048` | Spans waiting to be sent; more are dropped. |
+| `management.logging.export.otlp.enabled` | `false` | Logs stay on the console. |
+| `management.opentelemetry.map-environment-variables` | `false` | `OTEL_*` variables are not mapped to Spring settings. |
+| `management.tracing.baggage.enabled` | `false` | The baggage of a caller is ignored. |
+| `management.observations.enable.spring.security` | `false` | No spans or labels naming security framework classes. |
+| `logging.structured.json.exclude` | `error.message` | Exception messages stay out of the structured console. |
+| `management.health.db.enabled` | `false` | Readiness asks the database through a connection of its own, not through the default indicator. |
+
 ## Logging and inherited infrastructure defaults
 
-The five committed logger overrides are **policy**:
+The six committed logger overrides are **policy**:
 
 | Property | Value | Purpose |
 | --- | --- | --- |
@@ -254,6 +281,7 @@ The five committed logger overrides are **policy**:
 | `logging.level.com.zaxxer.hikari.pool.HikariPool` | `WARN` | Avoids ordinary concrete connection startup details. |
 | `logging.level.org.flywaydb.core.FlywayExecutor` | `WARN` | Avoids the startup JDBC URL discovery log. |
 | `logging.level.com.zaxxer.hikari.pool.ProxyConnection` | `ERROR` | Suppresses broken-connection cleanup exception chains. |
+| `logging.level.org.springframework.web` | `INFO` | Its `DEBUG` lines print request and response bodies; this holds when only `org.springframework` is set to `DEBUG`. |
 
 OrderHub sets the Hikari pool and the database session limits (next section) and does not override Tomcat
 thread/connection sizing. The following are **resolved dependency defaults**, verified from HikariCP 7.1.0
@@ -275,8 +303,7 @@ public key cache, is ours. They are not tested production capacity.
 | Public key cache | 5 minutes, refreshed ahead; 1 hour of tolerance with the issuer down; one fetch per 30 seconds after a success, per 5 seconds after a failure | Fixed in code ([ADR-0029](../adr/ADR-0029-token-algorithms-key-retrieval-and-transport-profile.md)). With no keys and the issuer down, requests get `503` with `Retry-After`; an unknown `kid` with keys held is `401`. |
 
 The repository does not set `server.tomcat.connection-timeout`; no application
-value is claimed for it. There is no metrics exporter,
-trace exporter, permissive CORS defaults or body logging. The bounded
+value is claimed for it. There is no permissive CORS default or body logging. The bounded
 [qualification experiment](release-qualification.md) measures pool contention
 and recovery without establishing production capacity. Use the
 [operations procedure](README.md) to assess these boundaries

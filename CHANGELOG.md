@@ -6,10 +6,26 @@ The project follows Semantic Versioning.
 
 ## [Unreleased]
 
-### Database failures keep their cause (#72)
+### Telemetry and structured logs (#73)
 
-- A transient database failure keeps its cause through every translation, so it is answered with a retryable `503` at
-  any step of a request, never with `500` or a denial. A test guards the `catch` blocks.
+- With `ORDERHUB_OTLP_ENDPOINT` set, metrics and traces are sent over OTLP to a collector with the JDK HTTP client;
+  without it nothing is sent. `ORDERHUB_TRACE_SAMPLING_RATIO` decides the sampled fraction. There is no metrics route.
+- The console is ECS JSON (text under the development profile), with the trace id, six fixed event codes and stack
+  traces without exception messages. A failure that nothing answered gives the documented `500` problem.
+- ADR-0030 records the choice.
+
+### Production limits and transient failures (#72)
+
+- Database connections: a pool of 10 per replica (`ORDERHUB_DB_POOL_SIZE`), bounded lock, statement and transaction
+  times, and a separate connection for readiness.
+- A transient database failure answers `503` with `Retry-After: 1` and `TEMPORARILY_UNAVAILABLE`; a lost connection
+  does so only on order creation. The cause is kept through every translation, so this holds at any step of a request,
+  and a test guards the `catch` blocks. `docs/api/errors.md` lists every code.
+- A category hierarchy is at most ten levels deep (`409`, `CATEGORY_DEPTH_EXCEEDED`, type
+  `urn:orderhub:problem:category-depth-exceeded`). Catalog problem types are lower case with hyphens, like those of the
+  other modules.
+- Pure catalog reads take no row locks, and the position change takes the governance lock first.
+- The JVM heap follows the container limit (60%) and the process exits on out-of-memory.
 
 ### Administrative read model and retry-safe creation (#62)
 

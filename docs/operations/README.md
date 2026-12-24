@@ -324,12 +324,39 @@ accepted lifecycle and concurrency semantics.
 
 ## Logs and metrics
 
-The application has no configured request-body logger, access-log sink or custom
-global tracing pipeline. Narrow logger levels suppress expected JDBC/Hikari and
-Flyway infrastructure details while preserving health status and relevant
-lifecycle logs. They are not a general sanitizer for arbitrary DEBUG output.
-Do not enable SQL bind values, bearer headers or payload logging as a routine
-diagnostic step.
+The application has no request-body logger and no access log. Do not enable SQL
+bind values, bearer headers or payload logging as a routine diagnostic step.
+
+### What leaves the process
+
+| Signal | Where | Condition |
+| --- | --- | --- |
+| Logs | Console, ECS JSON (text under the development profile) | Always; never sent over OTLP. |
+| Metrics | `<ORDERHUB_OTLP_ENDPOINT>/v1/metrics`, once a minute | Only with an endpoint. |
+| Traces | `<ORDERHUB_OTLP_ENDPOINT>/v1/traces`, the sampled fraction | Only with an endpoint. |
+
+Each send is given up after 2.5 seconds, the trace queue is bounded, and a collector
+that is down does not delay or fail a request: what cannot be sent is lost. The
+sampled fraction is `ORDERHUB_TRACE_SAMPLING_RATIO`; a caller's `traceparent` gives
+the trace id, not the decision.
+
+Besides the meters below, the framework meters (HTTP server, JVM, connection pool,
+executors) are sent. Labels of all meters come from a closed list; `uri` is the route
+template. Spans and structured logs carry exception classes, never messages.
+
+### Events to search for during an incident
+
+Each line has the code in `event.code` and, for a request, the trace id in `traceId`,
+which finds the trace in the collector when it was sampled.
+
+| `event.code` | Level | Meaning | Look next at |
+| --- | --- | --- | --- |
+| `access_denied` | WARN | A request was answered `403`. | `orderhub.authorization.decisions` |
+| `authentication_unavailable` | WARN | A token could not be verified for the moment (`503`). | Issuer and database reachability |
+| `transient_failure` | WARN | A database failure answered with a retryable `503`. | Pool meters, lock waits |
+| `unexpected_failure` | ERROR | A request was answered `500`. | Exception classes and lines of the line |
+| `projection_failed` | ERROR | A workforce projection failed; its publication stays. | [Durable internal publications](#durable-internal-publications) |
+| `cleanup_failed` | ERROR | A housekeeping batch failed. | [Analytical housekeeping](#analytical-housekeeping) |
 
 Micrometer records these application meters:
 
@@ -347,9 +374,9 @@ Micrometer records these application meters:
 No Tenant, User, Staff, Customer, Order, Variant, subject, correlation,
 idempotency-key or fingerprint value is a meter label. Counters are process
 telemetry, not durable audit/accounting records. The application does not expose
-`/actuator/metrics` or `/actuator/prometheus`, and it configures no exporter.
-Meter existence alone does not establish remote monitoring or alert delivery;
-that requires an explicit deployment integration and exposure decision.
+`/actuator/metrics` or `/actuator/prometheus`. Sending signals does not by itself
+establish monitoring or alert delivery; the collector and what reads it belong to
+the deployment.
 
 ## Backup, restore and retained state
 
