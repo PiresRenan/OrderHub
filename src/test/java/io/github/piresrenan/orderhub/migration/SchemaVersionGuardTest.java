@@ -56,6 +56,35 @@ class SchemaVersionGuardTest {
     }
 
     @Test
+    void aDatabaseMigratedVersionByVersionIsCompleteAlthoughTheBaselineIsListedAsIgnored() {
+        var database = database(null, "classpath:db/migration");
+
+        assertThatCode(() -> SchemaVersionGuard.verify(app(database), LOCATIONS)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void aDatabaseMigratedVersionByVersionAndStoppedAtV46IsRefusedWithTheExactList() {
+        var database = database("46", "classpath:db/migration");
+
+        assertThatThrownBy(() -> SchemaVersionGuard.verify(app(database), LOCATIONS))
+                .isInstanceOf(SchemaVersionGuard.SchemaNotReadyException.class)
+                .hasMessageContaining("Missing migrations: 47, 48, 49.")
+                .hasMessageNotContaining("Failed migrations");
+    }
+
+    @Test
+    void anEmptyDatabaseIsRefusedWithEveryVersionAfterTheBaselinePending() {
+        var name = "guard_empty_" + (++databases);
+        new JdbcTemplate(new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()))
+                .execute("CREATE DATABASE " + name);
+        DatabaseAccounts.install(POSTGRES, name);
+        // The owner reads the empty history; the baseline is a shortcut for the migrator, so the versions after it stay pending.
+        assertThatThrownBy(() -> SchemaVersionGuard.verify(owner(name), LOCATIONS))
+                .isInstanceOf(SchemaVersionGuard.SchemaNotReadyException.class)
+                .hasMessageContaining("Missing migrations: 45, 46, 47, 48, 49.");
+    }
+
+    @Test
     void aCompleteHistoryPassesWithTheApplicationAccount() {
         var database = database(null);
 
@@ -136,11 +165,15 @@ class SchemaVersionGuardTest {
 
     /** Creates a database with both accounts and migrates it as the owner, optionally only to a target version. */
     private static String database(String target) {
+        return database(target, LOCATIONS);
+    }
+
+    private static String database(String target, String... locations) {
         var name = "guard_case_" + (++databases);
         new JdbcTemplate(new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()))
                 .execute("CREATE DATABASE " + name);
         DatabaseAccounts.install(POSTGRES, name);
-        var flyway = Flyway.configure().dataSource(owner(name)).locations(LOCATIONS);
+        var flyway = Flyway.configure().dataSource(owner(name)).locations(locations);
         if (target != null) {
             flyway.target(target);
         }

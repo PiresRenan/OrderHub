@@ -16,8 +16,8 @@ import org.flywaydb.core.api.MigrationState;
  *
  * <p>When the application does not migrate (the retained deployment and Compose), it reads the Flyway history and
  * requires every migration it knows to be applied and none to have failed. Versions newer than its own are
- * accepted: that is the previous version running while a rollout is in progress. The check only reads; it never
- * changes the schema.</p>
+ * accepted: that is the previous version running while a rollout is in progress. Baseline migrations do not count:
+ * they only shortcut an empty database. The check only reads; it never changes the schema.</p>
  */
 public final class SchemaVersionGuard {
 
@@ -39,6 +39,9 @@ public final class SchemaVersionGuard {
         var pending = new ArrayList<String>();
         var failed = new ArrayList<String>();
         for (MigrationInfo migration : flyway.info().all()) {
+            if (isBaseline(migration)) {
+                continue;
+            }
             var state = migration.getState();
             if (state.isFailed()) {
                 failed.add(label(migration));
@@ -58,6 +61,16 @@ public final class SchemaVersionGuard {
         }
         message.append(" Run the migration step before starting the application.");
         throw new SchemaNotReadyException(message.toString());
+    }
+
+    /** Baseline migrations only shortcut an empty database; the normal versions stay pending there. */
+    private static boolean isBaseline(MigrationInfo migration) {
+        var script = migration.getScript();
+        if (script == null) {
+            return false;
+        }
+        var name = script.substring(Math.max(script.lastIndexOf('/'), script.lastIndexOf('\\')) + 1);
+        return name.length() > 1 && name.charAt(0) == 'B' && Character.isDigit(name.charAt(1));
     }
 
     private static String label(MigrationInfo migration) {
