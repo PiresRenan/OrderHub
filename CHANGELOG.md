@@ -42,6 +42,14 @@ The project follows Semantic Versioning.
 - The `/identity/bootstrap/*` routes answer `503` `authentication-unavailable` with `Retry-After: 5` when no
   public key of the issuer can be obtained, as every other route does, instead of a `401`. The OpenAPI
   document declares that `503` on both routes.
+### Request body limit and refusal matrix (#70)
+
+- A request body above `orderhub.http.max-request-body-bytes` (default 1 MiB) is refused with `413`
+  (`request-too-large`). The bytes are counted while the body is read, so a body without `Content-Length` is
+  cut too, and the check runs after authentication: a request without a valid token is still a `401`.
+- A test now derives one refusal case per operation from the stored OpenAPI contract (no token, unbound identity,
+  no permission, another Tenant, absent versus not-yours) and fails for an operation that has no row.
+
 ### Bounded public key retrieval (#69)
 
 - The public keys of each token issuer are fetched with the JDK HTTP client under hard limits: up to 1 s

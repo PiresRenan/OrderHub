@@ -34,6 +34,7 @@ must pass. A test run with failures or skips is not final qualification.
 | Modulith/ArchUnit | Dependency boundaries and exposed interfaces |
 | OpenAPI contract tests | Actual handler coverage, unique operation IDs, wire types/errors, UI and production defaults |
 | Baseline tests | Full schema/system data, accepted byte checksums, old-history upgrades and later migrations |
+| Negative authorization matrix | Every operation of the stored OpenAPI contract over a real socket: no token, unbound identity, a persona without the permission, a persona of another Tenant, and a target that is absent versus one that is not the caller's must refuse alike; an operation without a row (or a justified exception) fails; no case changes data; request bodies are counted in bytes while they are read |
 | Local development acceptance | Real issuer + application + disposable DB, authorized stock, Customer Order/replay and denied personas |
 | Platform checks | Compose/image hardening, probes/shutdown, Restricted Kubernetes, replica placement, retained HTTPS (CA/SAN negatives, fail-closed Secret, rotation, key canaries) |
 | Retained TLS tests | Real Tomcat TLS from external PEM, wrong CA/hostname, plaintext refusal, fail-closed material, JWT semantics over HTTPS, manifest contract |

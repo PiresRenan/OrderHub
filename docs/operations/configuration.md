@@ -83,6 +83,7 @@ All entries in this section are **policy**, supplied in the shared configuration
 | `spring.jackson.factory.constraints.read.max-document-length` | Long / `1048576` | Technical stream-length limit, 1 MiB for the byte-backed HTTP parser. Use a positive value. Alias: `ORDERHUB_JSON_MAX_DOCUMENT_LENGTH`. |
 | `spring.jackson.factory.constraints.read.max-nesting-depth` | Integer / `64` | Maximum JSON object/array depth. Negative values reject builder configuration; zero permits no nested structures. Use a positive operational limit. Alias: `ORDERHUB_JSON_MAX_NESTING_DEPTH`. |
 | `spring.jackson.factory.constraints.read.max-token-count` | Long / `100000` | Technical parser-token cap. Use a positive value. Alias: `ORDERHUB_JSON_MAX_TOKEN_COUNT`. |
+| `orderhub.http.max-request-body-bytes` | Integer / `1048576` | Largest request body in bytes, between 1 and 2147483646. The bytes are counted while the body is read, so a body without `Content-Length` is cut too; a larger one returns 413 (`request-too-large`). The filter runs after authentication, so a request without a valid token never makes the server read its body. |
 | `orderhub.orders.http.max-items` | Integer / `1000` | Required by the controller; at least 1. More items return 413. Environment contract: `ORDERHUB_ORDERS_HTTP_MAX_ITEMS`. |
 
 The three `ORDERHUB_JSON_*` variables are explicit placeholders in the shared

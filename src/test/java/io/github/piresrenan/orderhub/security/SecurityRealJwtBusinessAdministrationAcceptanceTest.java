@@ -451,13 +451,12 @@ class SecurityRealJwtBusinessAdministrationAcceptanceTest {
         var id = UUID.randomUUID();
         var body = productBody(id).strip().replace("}", ",\"tenantId\":\"" + foreign.tenantId() + "\"}");
         var response = mvc.perform(as(actor, post("/catalog/products")).content(body)).andReturn().getResponse();
-        assertThat(response.getStatus()).isIn(201, 400);
+        // The contract rejects undeclared fields, so the forged Tenant makes the whole request a 400.
+        assertThat(response.getStatus()).isEqualTo(400);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM catalog.products WHERE tenant_id=? AND id=?",
                 Integer.class, foreign.tenantId(), id)).isZero();
-        if (response.getStatus() == 201) {
-            assertThat(jdbc.queryForObject("SELECT count(*) FROM catalog.products WHERE tenant_id=? AND id=?",
-                    Integer.class, actor.tenantId(), id)).isEqualTo(1);
-        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM catalog.products WHERE tenant_id=? AND id=?",
+                Integer.class, actor.tenantId(), id)).isZero();
     }
 
     @Test

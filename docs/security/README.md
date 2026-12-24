@@ -196,6 +196,9 @@ dispatch.
 When the issuer's public keys cannot be obtained at all, every chain, the two bootstrap paths included,
 answers the same `503` (`authentication-unavailable`) with `Retry-After: 5`: a `401` would send the client to sign
 in again for no reason. A token with an unknown `kid` is still a `401`.
+A request body above `orderhub.http.max-request-body-bytes` (1 MiB by default) receives `413` with the
+`request-too-large` code. The bytes are counted while the body is read, with or without `Content-Length`, and
+only after authentication, so an unauthenticated caller gets `401` without the server reading the body.
 The two bootstrap paths use their dedicated bounded authentication code. No
 decoder exception, raw token, claim value or subject is reflected in those
 responses. Business/framework failures retain operation-specific HTTP semantics;
