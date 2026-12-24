@@ -155,6 +155,7 @@ jobs:
         run: |
           node --test scripts/verify-production-artifact-isolation.test.mjs
           node scripts/verify-production-artifact-isolation.mjs
+          node --test scripts/check-production-manifests.test.mjs
 
       - name: Verify generated text contracts in ECMAScript
         run: node scripts/verify-openapi-text.mjs
