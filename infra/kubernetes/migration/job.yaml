@@ -97,8 +97,18 @@ spec:
             - name: tmp
               mountPath: /tmp
 
+            - name: orderhub-database-ca
+              mountPath: /etc/orderhub/database-ca
+              readOnly: true
+
       volumes:
         - name: tmp
           emptyDir:
             medium: Memory
             sizeLimit: 64Mi
+
+        - name: orderhub-database-ca
+          secret:
+            secretName: orderhub-database-ca
+            optional: false
+            defaultMode: 0440

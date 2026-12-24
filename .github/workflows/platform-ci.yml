@@ -136,8 +136,13 @@ jobs:
           sans="DNS:orderhub.orderhub-local.svc,DNS:orderhub.orderhub-local.svc.cluster.local"
           sans="${sans},DNS:orderhub.orderhub-scale.svc,DNS:orderhub.orderhub-scale.svc.cluster.local"
 
-          for ca in ca foreign-ca; do
-            openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
+          # ECDSA on P-384 with SHA-384 signatures: the certificate profile of the
+          # deployment (ADR-0029). No RSA material is generated.
+          curve="-newkey ec -pkeyopt ec_paramgen_curve:secp384r1"
+
+          for ca in ca foreign-ca db-ca; do
+            # shellcheck disable=SC2086
+            openssl req -x509 ${curve} -sha384 -nodes -days 1 \
               -subj "/CN=OrderHub CI synthetic ${ca}" \
               -addext "basicConstraints=critical,CA:TRUE" \
               -addext "keyUsage=critical,keyCertSign,cRLSign" \
@@ -145,18 +150,34 @@ jobs:
           done
 
           for leaf in leaf rotated; do
-            openssl req -new -newkey rsa:2048 -nodes \
+            # shellcheck disable=SC2086
+            openssl req -new ${curve} -sha384 -nodes \
               -subj "/CN=orderhub" \
               -keyout "${leaf}.key" -out "${leaf}.csr" 2>/dev/null
             printf '%s\n' \
               "subjectAltName=${sans}" \
               "basicConstraints=critical,CA:FALSE" \
-              "keyUsage=critical,digitalSignature,keyEncipherment" \
+              "keyUsage=critical,digitalSignature" \
               "extendedKeyUsage=serverAuth" > "${leaf}.ext"
-            openssl x509 -req -in "${leaf}.csr" -days 1 \
+            openssl x509 -req -sha384 -in "${leaf}.csr" -days 1 \
               -CA ca.crt -CAkey ca.key -CAcreateserial \
               -extfile "${leaf}.ext" -out "${leaf}.crt" 2>/dev/null
           done
+
+          # The PostgreSQL fixture certificate, from its own authority. The
+          # application connects to the short Service name.
+          # shellcheck disable=SC2086
+          openssl req -new ${curve} -sha384 -nodes \
+            -subj "/CN=orderhub-postgres-fixture" \
+            -keyout database.key -out database.csr 2>/dev/null
+          printf '%s\n' \
+            "subjectAltName=DNS:orderhub-postgres-fixture,DNS:orderhub-postgres-fixture.orderhub-local.svc,DNS:orderhub-postgres-fixture.orderhub-scale.svc" \
+            "basicConstraints=critical,CA:FALSE" \
+            "keyUsage=critical,digitalSignature" \
+            "extendedKeyUsage=serverAuth" > database.ext
+          openssl x509 -req -sha384 -in database.csr -days 1 \
+            -CA db-ca.crt -CAkey db-ca.key -CAcreateserial \
+            -extfile database.ext -out database.crt 2>/dev/null
 
           # One line of each synthetic private key is a canary for image and
           # log absence checks.
@@ -394,9 +415,26 @@ jobs:
             --output yaml |
             kubectl apply --filename -
 
+          # The fixture serves TLS 1.3 with its own certificate; the application
+          # and the migration Job verify it against this authority.
+          kubectl create secret tls orderhub-postgres-tls \
+            --namespace orderhub-local \
+            --cert /tmp/orderhub-tls/database.crt \
+            --key /tmp/orderhub-tls/database.key \
+            --dry-run=client \
+            --output yaml |
+            kubectl apply --filename -
+
+          kubectl create secret generic orderhub-database-ca \
+            --namespace orderhub-local \
+            --from-file=ca.crt=/tmp/orderhub-tls/db-ca.crt \
+            --dry-run=client \
+            --output yaml |
+            kubectl apply --filename -
+
           kubectl create secret generic orderhub-database \
             --namespace orderhub-local \
-            --from-literal="url=jdbc:postgresql://orderhub-postgres-fixture:5432/${ORDERHUB_DB_NAME}" \
+            --from-literal="url=jdbc:postgresql://orderhub-postgres-fixture:5432/${ORDERHUB_DB_NAME}?sslmode=verify-full&channelBinding=require&sslrootcert=/etc/orderhub/database-ca/ca.crt" \
             --from-literal="username=orderhub_app" \
             --from-literal="password=${ORDERHUB_DB_APP_PASSWORD}" \
             --dry-run=client \
@@ -405,7 +443,7 @@ jobs:
 
           kubectl create secret generic orderhub-database-migrator \
             --namespace orderhub-local \
-            --from-literal="url=jdbc:postgresql://orderhub-postgres-fixture:5432/${ORDERHUB_DB_NAME}" \
+            --from-literal="url=jdbc:postgresql://orderhub-postgres-fixture:5432/${ORDERHUB_DB_NAME}?sslmode=verify-full&channelBinding=require&sslrootcert=/etc/orderhub/database-ca/ca.crt" \
             --from-literal="username=orderhub_owner" \
             --from-literal="password=${ORDERHUB_DB_OWNER_PASSWORD}" \
             --dry-run=client \
@@ -540,7 +578,6 @@ jobs:
             -- env PGPASSWORD="${ORDERHUB_DB_APP_PASSWORD}" \
             psql \
               --no-psqlrc \
-              --host 127.0.0.1 \
               --username orderhub_app \
               --dbname "${ORDERHUB_DB_NAME}" \
               --command 'ALTER TABLE users.users ADD COLUMN ci_probe integer' \
@@ -551,6 +588,43 @@ jobs:
           fi
 
           grep --quiet 'must be owner of table users' /tmp/orderhub-alter.err
+
+          # The database serves TLS 1.3 only and accepts nothing but hostssl:
+          # plaintext and TLS 1.2 are refused by the server.
+          if kubectl exec \
+            --namespace orderhub-local \
+            deployment/orderhub-postgres-fixture \
+            -- env PGPASSWORD="${ORDERHUB_DB_APP_PASSWORD}" PGSSLMODE=disable \
+            psql \
+              --no-psqlrc \
+              --host 127.0.0.1 \
+              --username orderhub_app \
+              --dbname "${ORDERHUB_DB_NAME}" \
+              --command 'SELECT 1' \
+              2> /tmp/orderhub-plaintext.err
+          then
+            echo "The database accepted a connection without TLS."
+            exit 1
+          fi
+
+          grep --quiet 'no pg_hba.conf entry' /tmp/orderhub-plaintext.err
+
+          if kubectl exec \
+            --namespace orderhub-local \
+            deployment/orderhub-postgres-fixture \
+            -- env PGPASSWORD="${ORDERHUB_DB_APP_PASSWORD}" PGSSLMODE=require \
+              PGSSLMAXPROTOCOLVERSION=TLSv1.2 \
+            psql \
+              --no-psqlrc \
+              --host 127.0.0.1 \
+              --username orderhub_app \
+              --dbname "${ORDERHUB_DB_NAME}" \
+              --command 'SELECT 1' \
+              > /dev/null 2>&1
+          then
+            echo "The database accepted a TLS 1.2 connection."
+            exit 1
+          fi
 
           test "$(
             kubectl get deployment orderhub \
@@ -634,6 +708,7 @@ jobs:
 
             for attempt in $(seq 1 30); do
               if curl --silent --output /dev/null \
+                --curves SecP384r1MLKEM1024 \
                 --cacert /tmp/orderhub-tls/ca.crt \
                 --resolve "${host}:18443:127.0.0.1" \
                 "https://${host}:18443/livez"
@@ -646,6 +721,7 @@ jobs:
             # Correct CA + canonical and alternate Service identities succeed.
             for name in "${host}" "${alternate}"; do
               curl --fail --silent --show-error \
+                --curves SecP384r1MLKEM1024 \
                 --cacert /tmp/orderhub-tls/ca.crt \
                 --resolve "${name}:18443:127.0.0.1" \
                 "https://${name}:18443/readyz" |
@@ -655,6 +731,7 @@ jobs:
             # Wrong CA: certificate verification failure (curl exit 60).
             status=0
             curl --silent --output /dev/null \
+              --curves SecP384r1MLKEM1024 \
               --cacert /tmp/orderhub-tls/foreign-ca.crt \
               --resolve "${host}:18443:127.0.0.1" \
               "https://${host}:18443/readyz" || status=$?
@@ -663,10 +740,21 @@ jobs:
             # Wrong hostname: SAN mismatch (curl exit 60).
             status=0
             curl --silent --output /dev/null \
+              --curves SecP384r1MLKEM1024 \
               --cacert /tmp/orderhub-tls/ca.crt \
               --resolve "orderhub.wrong-namespace.svc:18443:127.0.0.1" \
               "https://orderhub.wrong-namespace.svc:18443/readyz" || status=$?
             test "${status}" -eq 60
+
+            # No classical key exchange: a client that offers only x25519 is
+            # refused, whatever it trusts (curl exit 35, handshake failure).
+            status=0
+            curl --silent --output /dev/null \
+              --curves x25519 \
+              --cacert /tmp/orderhub-tls/ca.crt \
+              --resolve "${host}:18443:127.0.0.1" \
+              "https://${host}:18443/readyz" || status=$?
+            test "${status}" -eq 35
 
             # No downgrade: plaintext HTTP on the Service port never succeeds.
             if curl --silent --max-time 5 \
@@ -679,6 +767,7 @@ jobs:
 
             served_serial="$(
               openssl s_client \
+                -groups SecP384r1MLKEM1024 \
                 -connect 127.0.0.1:18443 \
                 -servername "${host}" \
                 -verify_return_error \
@@ -803,9 +892,26 @@ jobs:
             --output yaml |
             kubectl apply --filename -
 
+          # The fixture serves TLS 1.3 with its own certificate; the application
+          # and the migration Job verify it against this authority.
+          kubectl create secret tls orderhub-postgres-tls \
+            --namespace orderhub-scale \
+            --cert /tmp/orderhub-tls/database.crt \
+            --key /tmp/orderhub-tls/database.key \
+            --dry-run=client \
+            --output yaml |
+            kubectl apply --filename -
+
+          kubectl create secret generic orderhub-database-ca \
+            --namespace orderhub-scale \
+            --from-file=ca.crt=/tmp/orderhub-tls/db-ca.crt \
+            --dry-run=client \
+            --output yaml |
+            kubectl apply --filename -
+
           kubectl create secret generic orderhub-database \
             --namespace orderhub-scale \
-            --from-literal="url=jdbc:postgresql://orderhub-postgres-fixture:5432/${ORDERHUB_DB_NAME}" \
+            --from-literal="url=jdbc:postgresql://orderhub-postgres-fixture:5432/${ORDERHUB_DB_NAME}?sslmode=verify-full&channelBinding=require&sslrootcert=/etc/orderhub/database-ca/ca.crt" \
             --from-literal="username=orderhub_app" \
             --from-literal="password=${ORDERHUB_DB_APP_PASSWORD}" \
             --dry-run=client \
@@ -814,7 +920,7 @@ jobs:
 
           kubectl create secret generic orderhub-database-migrator \
             --namespace orderhub-scale \
-            --from-literal="url=jdbc:postgresql://orderhub-postgres-fixture:5432/${ORDERHUB_DB_NAME}" \
+            --from-literal="url=jdbc:postgresql://orderhub-postgres-fixture:5432/${ORDERHUB_DB_NAME}?sslmode=verify-full&channelBinding=require&sslrootcert=/etc/orderhub/database-ca/ca.crt" \
             --from-literal="username=orderhub_owner" \
             --from-literal="password=${ORDERHUB_DB_OWNER_PASSWORD}" \
             --dry-run=client \

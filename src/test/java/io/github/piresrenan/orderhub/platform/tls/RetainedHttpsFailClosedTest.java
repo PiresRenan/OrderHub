@@ -30,6 +30,10 @@ import io.github.piresrenan.orderhub.OrderHubApplication;
 @ExtendWith(OutputCaptureExtension.class)
 class RetainedHttpsFailClosedTest {
 
+    /** A database URL that meets the transport profile; nothing listens there, and no test reaches it. */
+    private static final String PROFILE_URL =
+            "jdbc:postgresql://127.0.0.1:1/unreachable?sslmode=verify-full&channelBinding=require";
+
     private static final String KEY_CANARY =
             "ORDERHUB-SYNTHETIC-PRIVATE-KEY-CANARY-7f3c";
 
@@ -91,6 +95,72 @@ class RetainedHttpsFailClosedTest {
         assertThat(output.getAll()).doesNotContain(KEY_CANARY);
     }
 
+    /**
+     * Why: the listener must offer TLS 1.3 only, whatever a deployment writes.
+     * Covers: a bundle that enables TLS 1.2 as well, read back from what Tomcat enabled.
+     * Prevents: a downgrade to TLS 1.2 through a configuration change.
+     */
+    @Test
+    void refusesAListenerThatEnablesTls12() throws Exception {
+        var material = SyntheticTlsMaterial.generate(
+                directory, "Protocol CA", RetainedHttpsTransportTest.SERVICE_IDENTITY);
+
+        assertThatThrownBy(() -> start(withMaterial(material, Map.of(
+                "spring.ssl.bundle.pem.orderhub-server.options.enabled-protocols", "TLSv1.3,TLSv1.2"))))
+                .isNotInstanceOf(AssertionError.class)
+                .hasStackTraceContaining("spring.ssl.bundle.pem.orderhub-server.options.enabled-protocols must be TLSv1.3")
+                .hasStackTraceContaining("has TLSv1.2, TLSv1.3");
+    }
+
+    /**
+     * Why: the listener must offer the one cipher suite of the profile.
+     * Covers: a bundle that adds an AES-128 suite, read back from what Tomcat enabled.
+     * Prevents: a weaker suite negotiated through a configuration change.
+     */
+    @Test
+    void refusesAListenerThatEnablesAnotherCipherSuite() throws Exception {
+        var material = SyntheticTlsMaterial.generate(
+                directory, "Cipher CA", RetainedHttpsTransportTest.SERVICE_IDENTITY);
+
+        assertThatThrownBy(() -> start(withMaterial(material, Map.of(
+                "spring.ssl.bundle.pem.orderhub-server.options.ciphers",
+                "TLS_AES_256_GCM_SHA384,TLS_AES_128_GCM_SHA256"))))
+                .isNotInstanceOf(AssertionError.class)
+                .hasStackTraceContaining("spring.ssl.bundle.pem.orderhub-server.options.ciphers must be TLS_AES_256_GCM_SHA384")
+                .hasStackTraceContaining("has TLS_AES_128_GCM_SHA256, TLS_AES_256_GCM_SHA384");
+    }
+
+    /**
+     * Why: a database connection that does not verify the server certificate and name, or that does not bind the login
+     * to the channel, can be intercepted.
+     * Covers: a URL without the settings, whose password must not reach the message.
+     * Prevents: starting against an unauthenticated database, and a credential in the startup log.
+     */
+    @Test
+    void refusesADatabaseUrlWithoutFullVerificationAndChannelBinding(CapturedOutput output) throws Exception {
+        var material = SyntheticTlsMaterial.generate(
+                directory, "Database CA", RetainedHttpsTransportTest.SERVICE_IDENTITY);
+
+        assertThatThrownBy(() -> start(withMaterial(material, Map.of(
+                "spring.datasource.url", "jdbc:postgresql://db-user:db-secret@127.0.0.1:1/unreachable"))))
+                .isNotInstanceOf(AssertionError.class)
+                .hasStackTraceContaining("spring.datasource.url must set sslmode=verify-full")
+                .hasStackTraceContaining("spring.datasource.url must set channelBinding=require")
+                .satisfies(failure -> assertThat(stackTrace(failure)).doesNotContain("db-secret").doesNotContain("db-user"));
+
+        assertThat(output.getAll()).doesNotContain("db-secret").doesNotContain("db-user");
+    }
+
+    private static Map<String, Object> withMaterial(SyntheticTlsMaterial material, Map<String, Object> overrides) {
+        var all = new HashMap<String, Object>(Map.of(
+                "spring.ssl.bundle.pem.orderhub-server.keystore.certificate",
+                material.serverCertificate().toUri().toString(),
+                "spring.ssl.bundle.pem.orderhub-server.keystore.private-key",
+                material.serverPrivateKey().toUri().toString()));
+        all.putAll(overrides);
+        return all;
+    }
+
     private static void start(Map<String, Object> overrides) {
         var properties = new HashMap<String, Object>(Map.of(
                 "server.port", "0",
@@ -99,7 +169,7 @@ class RetainedHttpsFailClosedTest {
                 "orderhub.security.jwt.issuer", "https://issuer.example.test",
                 "orderhub.security.jwt.audience", "orderhub-api",
                 "orderhub.security.jwt.jwk-set-uri", "http://127.0.0.1:1/unused",
-                "spring.datasource.url", "jdbc:postgresql://127.0.0.1:1/unreachable"));
+                "spring.datasource.url", PROFILE_URL));
         properties.putAll(overrides);
 
         // Command-line arguments outrank profile files, mirroring how the

@@ -91,8 +91,32 @@ In the retained Kubernetes topology the same paths are served only over HTTPS on
 `8443`. Kubelet probes use `scheme: HTTPS` on that listener (the kubelet does not
 verify probe certificates; probes carry no credentials). Operators verify with the
 issuing CA and the Service identity, for example
-`curl --cacert <ca.crt> https://orderhub.<namespace>.svc:8443/readyz` from inside the
-cluster. Never add `--insecure`.
+`curl --curves SecP384r1MLKEM1024 --cacert <ca.crt> https://orderhub.<namespace>.svc:8443/readyz`
+from inside the cluster. Never add `--insecure`.
+
+### Transport profile
+
+The listener, the key retrieval and the database connection use TLS 1.3, the cipher
+suite `TLS_AES_256_GCM_SHA384` and a hybrid ML-KEM-1024 key exchange, with ECDSA P-384
+certificates (see [ADR-0029](../adr/ADR-0029-token-algorithms-key-retrieval-and-transport-profile.md)).
+The product is aligned with CNSA 2.0 in this respect; nothing here is a certification.
+
+- **Kubernetes 1.36 or newer.** The kubelet probes and the API server proxy are Go
+  clients, and only the Go release of Kubernetes 1.36 offers `SecP384r1MLKEM1024`. An
+  older cluster cannot complete the handshake, and the replicas never become ready.
+- **`--curves` in every `curl`.** A client library that does not offer the hybrid group
+  by default is refused. Use `curl --curves SecP384r1MLKEM1024` (and
+  `openssl s_client -groups SecP384r1MLKEM1024` with OpenSSL 3.5 or newer).
+- **The database** must serve TLS 1.3 only, with `ssl_groups = 'MLKEM1024:SecP384r1MLKEM1024'`,
+  `ssl_tls13_ciphers = 'TLS_AES_256_GCM_SHA384'`, a P-384 certificate and only `hostssl`
+  rules in `pg_hba.conf`, with SCRAM passwords (the channel binding needs them). The
+  disposable fixture of the CI workflow shows the settings.
+- **Opening to an external token issuer.** The key endpoint is fetched over HTTPS by
+  the JVM, under the same profile. An issuer that cannot negotiate a post-quantum group
+  is refused. If the operator accepts that, name the extra group in
+  `orderhub.security.tls.allowed-groups` (for example `x25519`, as the environment
+  variable `ORDERHUB_SECURITY_TLS_ALLOWEDGROUPS=x25519` in the ConfigMap). Protocol and cipher
+  suite cannot be widened. Record the decision and the issuer it is for.
 
 ### Retained TLS rotation and rollback
 

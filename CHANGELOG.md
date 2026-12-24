@@ -61,6 +61,21 @@ The project follows Semantic Versioning.
   `orderhub.security.jwt.key-fetch.connect-timeout` and `.response-timeout`, and their sum may not exceed
   5 s. See ADR-0029.
 
+### Transport profile: TLS 1.3 with ML-KEM-1024 (#69)
+
+- Breaking operational change: every TLS connection of the application, inbound and outbound, uses TLS 1.3, the
+  cipher suite `TLS_AES_256_GCM_SHA384` and the key exchange groups `MLKEM1024` and `SecP384r1MLKEM1024`
+  (today the JDK offers the hybrid one). The image sets this in its `ENTRYPOINT`, so the `migrate` and
+  first-operator commands follow it. Certificates are ECDSA on P-384. The `retained` profile reads what is
+  in effect and does not start outside the profile; `orderhub.security.tls.allowed-groups` widens only the groups,
+  for an external token issuer that offers no post-quantum group.
+- The database URL of a `retained` deployment must set `sslmode=verify-full` and `channelBinding=require`, and
+  the database must serve TLS 1.3 with a P-384 certificate (the Kubernetes base mounts the authority from a new
+  `orderhub-database-ca` Secret). Clients of the listener, such as `curl`, need `--curves SecP384r1MLKEM1024`, and the
+  probes need Kubernetes 1.36 or newer. See `docs/operations/README.md`.
+- The request body buffer grows with the bytes that arrive instead of reserving the declared length, and
+  activating a Product that does not exist in the Tenant answers `404`, as the contract declares.
+
 ### Build rules and support policy (#77)
 
 - The Maven build enforces dependency convergence, a JDK in `[25,26)`, bytecode for Java 25, Maven
