@@ -19,6 +19,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.logging.LoggingSystem;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -65,11 +66,18 @@ class CreateOrderDatabaseFailureIntegrationTest {
     @BeforeAll
     static void writeTheProductionLogFormat() {
         System.setProperty(CONSOLE_FORMAT, "ecs");
+        reinitialiseLogging();
     }
 
     @AfterAll
     static void forgetTheLogFormat() {
         System.clearProperty(CONSOLE_FORMAT);
+        reinitialiseLogging();
+    }
+
+    /** Cached contexts of earlier tests leave logging initialised, and then the format is not applied again. */
+    private static void reinitialiseLogging() {
+        LoggingSystem.get(CreateOrderDatabaseFailureIntegrationTest.class.getClassLoader()).cleanUp();
     }
 
     @Autowired
