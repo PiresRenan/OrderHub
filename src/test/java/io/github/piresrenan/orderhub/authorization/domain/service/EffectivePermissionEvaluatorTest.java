@@ -86,6 +86,32 @@ class EffectivePermissionEvaluatorTest {
     }
 
     @Test
+    void aDenyOverrideForAnotherPermissionDoesNotGrantTheRequestedOne() {
+
+        var role =
+                role(
+                        EnumSet.of(
+                                PermissionCode.INVENTORY_VIEW));
+
+        var envelope =
+                PermissionEnvelope.of(
+                        EnumSet.of(
+                                PermissionCode.INVENTORY_VIEW,
+                                PermissionCode.INVENTORY_ADJUST));
+
+        assertThat(
+                evaluator.evaluate(
+                        role,
+                        envelope,
+                        List.of(
+                                PermissionOverride.deny(
+                                        PermissionCode.INVENTORY_VIEW)),
+                        PermissionCode.INVENTORY_ADJUST))
+                .isEqualTo(
+                        AuthorizationDecision.DENY);
+    }
+
+    @Test
     void explicitDenyOverrideWinsOverRolePermission() {
 
         var permissions =

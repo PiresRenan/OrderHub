@@ -136,6 +136,20 @@ jobs:
           chmod +x mvnw
           ./mvnw --batch-mode --no-transfer-progress clean verify
 
+      # The HTML report is written in the verify phase, so after a failing test run only the raw execution data
+      # exists; it is kept either way.
+      - name: Preserve the coverage report
+        if: always()
+        # Pinned to actions/upload-artifact v7.0.1 (Node 24).
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: coverage-${{ github.sha }}
+          path: |
+            target/site/jacoco
+            target/jacoco.exec
+          if-no-files-found: warn
+          retention-days: 14
+
       # Inspects the final repackaged JAR produced by verify; development seed fixtures must never ship.
       - name: Verify production artifact isolation
         run: |

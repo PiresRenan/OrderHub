@@ -51,6 +51,14 @@
         <archunit.version>1.5.1</archunit.version>
         <!-- Boot 4.2 compatible. -->
         <springdoc.version>3.3.0</springdoc.version>
+
+        <!-- Coverage and mutation testing; both only measure, neither sets a threshold. -->
+        <jacoco.version>0.8.16</jacoco.version>
+        <pitest.version>1.31.0</pitest.version>
+        <pitest-junit5.version>1.2.3</pitest-junit5.version>
+
+        <!-- JaCoCo prepends its agent here; Surefire reads it back through @{argLine}. Empty when JaCoCo is skipped. -->
+        <argLine></argLine>
     </properties>
 
     <!-- ==================================================================
@@ -372,8 +380,33 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
-                    <argLine>"-javaagent:${org.mockito:mockito-core:jar}" -XX:-EnableDynamicAgentLoading -Djdk.tls.namedGroups=MLKEM1024,SecP384r1MLKEM1024 -Djdk.tls.client.protocols=TLSv1.3 -Djdk.tls.client.cipherSuites=TLS_AES_256_GCM_SHA384 -Djdk.tls.server.cipherSuites=TLS_AES_256_GCM_SHA384 -Djdk.tls.client.SignatureSchemes=ecdsa_secp384r1_sha384 -Djdk.tls.server.SignatureSchemes=ecdsa_secp384r1_sha384</argLine>
+                    <argLine>@{argLine} "-javaagent:${org.mockito:mockito-core:jar}" -XX:-EnableDynamicAgentLoading -Djdk.tls.namedGroups=MLKEM1024,SecP384r1MLKEM1024 -Djdk.tls.client.protocols=TLSv1.3 -Djdk.tls.client.cipherSuites=TLS_AES_256_GCM_SHA384 -Djdk.tls.server.cipherSuites=TLS_AES_256_GCM_SHA384 -Djdk.tls.client.SignatureSchemes=ecdsa_secp384r1_sha384 -Djdk.tls.server.SignatureSchemes=ecdsa_secp384r1_sha384</argLine>
                 </configuration>
+            </plugin>
+
+            <!--
+                Coverage is measured for every build and written to
+                target/site/jacoco; it never fails the build.
+            -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>${jacoco.version}</version>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
 
             <!--
@@ -387,5 +420,70 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!--
+            Mutation testing, run by hand and never part of verify:
+            mvn test-compile org.pitest:pitest-maven:mutationCoverage -Pmutation
+            test-compile has to be in the same command, because the Mockito
+            agent path only exists after that phase. Only the security
+            package and the authorization domain are mutated.
+
+            Test classes that need a database or a Spring context are
+            excluded: they take too long under mutation and need the shared
+            test container.
+        -->
+        <profile>
+            <id>mutation</id>
+            <properties>
+                <!-- The mutation run starts its own test JVMs; keep the coverage agent out of them. -->
+                <jacoco.skip>true</jacoco.skip>
+            </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.pitest</groupId>
+                        <artifactId>pitest-maven</artifactId>
+                        <version>${pitest.version}</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.pitest</groupId>
+                                <artifactId>pitest-junit5-plugin</artifactId>
+                                <version>${pitest-junit5.version}</version>
+                            </dependency>
+                        </dependencies>
+                        <configuration>
+                            <targetClasses>
+                                <param>io.github.piresrenan.orderhub.security.*</param>
+                                <param>io.github.piresrenan.orderhub.authorization.domain.*</param>
+                            </targetClasses>
+                            <targetTests>
+                                <param>io.github.piresrenan.orderhub.security.*</param>
+                                <param>io.github.piresrenan.orderhub.authorization.domain.*</param>
+                            </targetTests>
+                            <excludedTestClasses>
+                                <param>io.github.piresrenan.orderhub.security.MlDsaTokenOverSocketTest</param>
+                                <param>io.github.piresrenan.orderhub.security.SecurityHttpAuthenticationBoundaryTest</param>
+                                <param>io.github.piresrenan.orderhub.security.SecurityRealJwtBusinessAdministrationAcceptanceTest</param>
+                                <param>io.github.piresrenan.orderhub.security.SecurityRealJwtCustomerOrderViewAcceptanceTest</param>
+                                <param>io.github.piresrenan.orderhub.security.SecurityRealJwtHttpBoundaryTest</param>
+                                <param>io.github.piresrenan.orderhub.security.SecurityRealJwtIdentityLifecycleAcceptanceTest</param>
+                                <param>io.github.piresrenan.orderhub.security.SecurityRealJwtOrdersHttpEndToEndTest</param>
+                                <param>io.github.piresrenan.orderhub.security.SecurityRealJwtTenantDiscoveryAcceptanceTest</param>
+                                <param>io.github.piresrenan.orderhub.security.SecurityRealJwtTenantDiscoveryFailureAcceptanceTest</param>
+                                <param>io.github.piresrenan.orderhub.security.SecurityTenantContextMvcRegistrationTest</param>
+                                <param>io.github.piresrenan.orderhub.security.SecurityTrustedTenantHttpBoundaryTest</param>
+                            </excludedTestClasses>
+                            <threads>6</threads>
+                            <outputFormats>
+                                <param>HTML</param>
+                                <param>XML</param>
+                            </outputFormats>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 
 </project>

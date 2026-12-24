@@ -81,3 +81,57 @@ with the candidate and host; see [OH-021 evidence](oh021-execution-evidence.md)
 for actual final results. No capacity/SLA claim follows from a functional test
 duration. Repeat a full suite only for a relevant new candidate or unresolved
 failure; use focused tests while iterating.
+
+## Test strength and measurements
+
+### Conventions
+
+- Waiting for a database lock: use `LockWaitHarness` (`src/test/java/.../support`). It holds the lock on one
+  connection, runs the second operation on another thread, waits (5 s limit, 10 ms polling) until
+  `pg_blocking_pids(<second>)` contains the first, and only then releases. Never prove blocking with `sleep`.
+- Constraint violations: use `ConstraintViolations.assertViolates(<constraint name>, <action>)`. It checks an
+  SQLSTATE of class 23 and the constraint name reported by the server, so a test cannot pass through another
+  constraint than the one in its title. Use the real name from the schema.
+- Counts on a shared container: filter by the tenant or the identity of the test; never count a whole table. When a
+  count must be global (for example users without any binding), read it before and after inside the same test, which
+  is only valid because tests run in sequence.
+- Tests run in sequence (no parallel forks). Do not enable parallel execution without isolating every shared fixture.
+
+### Coverage (JaCoCo 0.8.16)
+
+`verify` writes the report to `target/site/jacoco` (execution data in `target/jacoco.exec`); CI keeps it for 14 days.
+There is no minimum: the report is a measurement, not a gate. Surefire's `argLine` starts with `@{argLine}`, which
+is where JaCoCo puts its agent, so the Mockito agent and the TLS `-D` properties stay in place.
+The coverage baseline comes from a complete `clean verify` and is not recorded here until one is run on a
+candidate.
+
+### Mutation testing (PIT 1.31.0)
+
+Not part of `verify`. Run by hand, with `test-compile` in the same command (the Mockito agent path only exists after
+that phase):
+
+    mvn test-compile org.pitest:pitest-maven:1.31.0:mutationCoverage -Pmutation
+
+It mutates `security.*` and `authorization.domain.*` with 6 threads. Eleven `security` test classes are excluded
+because they need a database or a Spring context: `MlDsaTokenOverSocketTest` and the ten `Security*` classes that
+boot the application. Part of the surviving mutants is covered by those classes, so do not chase 100%; kill the ones
+that change a security decision.
+
+Starting measurements, 2026-12-24, commit `4d55aef` (8 minutes):
+
+| Module | Mutants | Killed (incl. timed out) | Survived | No coverage |
+| --- | --- | --- | --- | --- |
+| security.* | 451 | 365 (81%) | 39 | 47 |
+| authorization.domain.* | 207 | 193 (93%) | 4 | 10 |
+
+Taken before the two tests below. Two survivors that changed a security decision were killed with new tests:
+`JwkSetUriPolicy` accepting plain http for a non-loopback address, and `EffectivePermissionEvaluator` letting any
+override grant a permission. The other survivors are, by class: `SecurityConfiguration`,
+`SanitizedBearerAccessDeniedHandler` and `SanitizedBearerAuthenticationEntryPoint` (response headers and body of
+error replies), `TlsProfileGuard` and `TlsProfileConfiguration` (messages and boundaries; most of it is exercised by
+the excluded classes), `BrowserCorsProperties`, `TenantDiscoveryController`, `TenantDiscoveryExceptionHandler` and
+`DiscoverSelectableTenantsQuery` (boundaries, problem type and instance), the JWT classes (`JwtTokenProfile`,
+`TokenAlgorithm`, `PublicKeySetReader`, `MlDsaVerifier`, `IssuerJwtDecoderFactory`, `BoundedJwkSetSource`,
+`JwtValidationPolicy`, `JwtResourceServerProperties`, `AdditionalJwtTrustProperties`: messages, defensive
+copies and cancellation), `VerifiedExternalIdentityAuthenticationToken`, and `AuthorizationConstraintContext`
+(defensive copies).
