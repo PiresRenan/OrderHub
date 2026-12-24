@@ -73,11 +73,11 @@ class Sha384DigestMigrationTest {
             assertEnforcedOnNewRows(jdbc);
             assertOldRowsStillUpdatable(jdbc);
         }
-        Flyway.configure().dataSource(source).locations(HISTORY, BASELINE).target("49").load().validate();
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(source).locations(HISTORY, BASELINE).target("49").load().validate();
     }
 
     private static void migrate(DriverManagerDataSource source, String target) {
-        Flyway.configure().dataSource(source).locations(HISTORY, BASELINE).target(target).load().migrate();
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(source).locations(HISTORY, BASELINE).target(target).load().migrate();
     }
 
     private static List<Boolean> validated(JdbcTemplate jdbc) {

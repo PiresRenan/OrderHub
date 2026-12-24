@@ -46,6 +46,14 @@ public class AuthorizationConfiguration {
                 new io.github.piresrenan.orderhub.authorization.adapter.out.persistence.postgresql.PostgreSqlStaffProvisioningAuthorizationRepository(jdbc));
     }
 
+    /** Composes the Tenant role reads that Staff administration needs, one statement per call. */
+    @Bean
+    io.github.piresrenan.orderhub.authorization.application.port.in.provisioning.ReadTenantRolesUseCase readTenantRolesUseCase(
+            JdbcTemplate jdbc) {
+        return new io.github.piresrenan.orderhub.authorization.application.service.ReadTenantRolesService(
+                new io.github.piresrenan.orderhub.authorization.adapter.out.persistence.postgresql.PostgreSqlTenantRoleReadRepository(jdbc));
+    }
+
     /** Composes initial-role policy and evidence without suspending the caller's mutation transaction. */
     @Bean
     StaffProvisioningAuthorizationUseCase staffProvisioningAuthorizationUseCase(
@@ -80,6 +88,21 @@ public class AuthorizationConfiguration {
 
         return new PostgreSqlAdministrativeGrantRepository(
                 jdbcTemplate);
+    }
+
+    @Bean
+    io.github.piresrenan.orderhub.authorization.application.port.out.AdministrativeGrantReadRepository administrativeGrantReadRepository(
+            JdbcTemplate jdbcTemplate) {
+
+        return new io.github.piresrenan.orderhub.authorization.adapter.out.persistence.postgresql.PostgreSqlAdministrativeGrantReadRepository(
+                jdbcTemplate);
+    }
+
+    @Bean
+    io.github.piresrenan.orderhub.authorization.application.port.in.administration.AdministrativeGrantReadUseCase administrativeGrantReadUseCase(
+            io.github.piresrenan.orderhub.authorization.application.port.out.AdministrativeGrantReadRepository grants) {
+
+        return new io.github.piresrenan.orderhub.authorization.application.service.AdministrativeGrantReadService(grants);
     }
 
     @Bean

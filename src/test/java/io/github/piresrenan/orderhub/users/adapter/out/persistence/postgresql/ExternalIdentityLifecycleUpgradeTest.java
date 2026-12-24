@@ -28,7 +28,7 @@ class ExternalIdentityLifecycleUpgradeTest {
 
     @Test void v41IdentityAndBusinessReferencesSurviveWithoutReassignment() {
         var source = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
-        Flyway.configure().dataSource(source).locations("classpath:db/migration").target("41").load().migrate();
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(source).locations("classpath:db/migration").target("41").load().migrate();
         var jdbc = new JdbcTemplate(source);
         var user = UUID.randomUUID(); var tenant = UUID.randomUUID(); var customer = UUID.randomUUID();
         jdbc.update("INSERT INTO users.users (id) VALUES (?)", user);
@@ -40,7 +40,7 @@ class ExternalIdentityLifecycleUpgradeTest {
         var memberships = jdbc.queryForList("SELECT * FROM users.tenant_memberships");
         var customers = jdbc.queryForList("SELECT * FROM customers.customer_account_bindings");
         var checksums = jdbc.queryForList("SELECT version, checksum FROM flyway_schema_history WHERE version IS NOT NULL");
-        Flyway.configure().dataSource(source).locations("classpath:db/migration").load().migrate();
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(source).locations("classpath:db/migration").load().migrate();
         assertThat(jdbc.queryForList("SELECT issuer, subject, user_id FROM users.external_identity_bindings")).isEqualTo(identities);
         assertThat(jdbc.queryForList("SELECT * FROM users.tenant_memberships")).isEqualTo(memberships);
         assertThat(jdbc.queryForList("SELECT * FROM customers.customer_account_bindings")).isEqualTo(customers);

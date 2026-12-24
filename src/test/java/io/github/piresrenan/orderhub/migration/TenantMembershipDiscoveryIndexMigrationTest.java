@@ -42,7 +42,7 @@ class TenantMembershipDiscoveryIndexMigrationTest {
     @Test
     void upgradedHistoryAddsOnlyTheDiscoveryIndexAndPreservesRows() {
         var source = database("discovery_index_history");
-        Flyway.configure().dataSource(source).locations(HISTORY).target("44").load().migrate();
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(source).locations(HISTORY).target("44").load().migrate();
         var jdbc = new JdbcTemplate(source);
         var user = UUID.randomUUID(); var tenant = UUID.randomUUID();
         jdbc.update("INSERT INTO users.users (id) VALUES (?)", user);
@@ -51,7 +51,7 @@ class TenantMembershipDiscoveryIndexMigrationTest {
         var columns = columns(jdbc); var constraints = constraints(jdbc); var indexes = indexes(jdbc);
         var rows = jdbc.queryForList("SELECT * FROM users.tenant_memberships");
 
-        var result = Flyway.configure().dataSource(source).locations(HISTORY).target("45").load().migrate();
+        var result = Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(source).locations(HISTORY).target("45").load().migrate();
 
         assertThat(result.migrationsExecuted).isEqualTo(1);
         assertThat(result.targetSchemaVersion).isEqualTo("45");
@@ -61,13 +61,13 @@ class TenantMembershipDiscoveryIndexMigrationTest {
         assertThat(indexDefinition(jdbc)).isEqualTo(
                 "CREATE INDEX " + INDEX + " ON users.tenant_memberships USING btree (user_id, status, tenant_id)");
         assertThat(jdbc.queryForList("SELECT * FROM users.tenant_memberships")).isEqualTo(rows);
-        Flyway.configure().dataSource(source).locations(HISTORY).target("45").load().validate();
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(source).locations(HISTORY).target("45").load().validate();
     }
 
     @Test
     void freshBaselineInstallationReachesTheSameIndexAndUsesItForTheScan() {
         var source = database("discovery_index_fresh");
-        var result = Flyway.configure().dataSource(source).locations(HISTORY, BASELINE).target("45").load().migrate();
+        var result = Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(source).locations(HISTORY, BASELINE).target("45").load().migrate();
         var jdbc = new JdbcTemplate(source);
         assertThat(result.targetSchemaVersion).isEqualTo("45");
         assertThat(jdbc.queryForList("SELECT version, type FROM public.flyway_schema_history ORDER BY installed_rank"))
@@ -90,7 +90,7 @@ class TenantMembershipDiscoveryIndexMigrationTest {
             }
         });
         assertThat(plan).contains(INDEX).doesNotContain("Sort");
-        Flyway.configure().dataSource(source).locations(HISTORY, BASELINE).target("45").load().validate();
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(source).locations(HISTORY, BASELINE).target("45").load().validate();
     }
 
     private static String indexDefinition(JdbcTemplate jdbc) {

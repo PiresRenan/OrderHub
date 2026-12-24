@@ -42,6 +42,11 @@ final class SeededE2E implements AutoCloseable {
         this.manifest = json.readTree(send("GET", issuer + "/fixture", null, null, null, null).body());
     }
 
+    /** Statements the application has sent to its database so far, for the bounded-work proofs. */
+    long statements() {
+        return ((io.github.piresrenan.orderhub.support.StatementCountingDataSource) context.getBean("developmentDataSource")).executions();
+    }
+
     static SeededE2E start() throws Exception {
         return new SeededE2E(LocalDevelopmentApplication.start(0, 0));
     }

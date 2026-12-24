@@ -16,7 +16,10 @@ import io.github.piresrenan.orderhub.organizations.application.port.in.administr
 import io.github.piresrenan.orderhub.organizations.application.port.in.administration.OrganizationAdministrationUseCase;
 import io.github.piresrenan.orderhub.organizations.application.port.out.OrganizationAdministrativeAuditRepository;
 import io.github.piresrenan.orderhub.organizations.application.port.out.OrganizationTransactionExecutor;
+import io.github.piresrenan.orderhub.organizations.application.port.in.administration.PlatformTenantViewUseCase;
 import io.github.piresrenan.orderhub.organizations.application.service.PlatformOrganizationService;
+import io.github.piresrenan.orderhub.organizations.application.service.PlatformTenantViewService;
+import io.github.piresrenan.orderhub.tenants.application.port.in.administration.PlatformTenantDirectoryUseCase;
 import io.github.piresrenan.orderhub.organizations.application.service.OrganizationAdministrationService;
 import io.github.piresrenan.orderhub.organizations.adapter.out.persistence.postgresql.PostgreSqlOrganizationRepository;
 import io.github.piresrenan.orderhub.organizations.adapter.out.persistence.postgresql.PostgreSqlOrganizationTenantPlacementRepository;
@@ -77,6 +80,31 @@ public class OrganizationsConfiguration {
         return new PlatformOrganizationService(
                 authorization, organizations, lifecycle, transactions, audit,
                 java.util.UUID::randomUUID, java.util.UUID::randomUUID);
+    }
+
+    @Bean
+    io.github.piresrenan.orderhub.organizations.application.port.out.OrganizationDirectoryRepository organizationDirectoryRepository(
+            JdbcTemplate jdbcTemplate) {
+        return new io.github.piresrenan.orderhub.organizations.adapter.out.persistence.postgresql.PostgreSqlOrganizationDirectoryRepository(
+                jdbcTemplate);
+    }
+
+    @Bean
+    io.github.piresrenan.orderhub.organizations.application.port.in.administration.AdministrativeOrganizationReadUseCase administrativeOrganizationReadUseCase(
+            AuthorizeAdministrativeActionUseCase authorization,
+            io.github.piresrenan.orderhub.authorization.application.port.in.administration.AdministrativeGrantReadUseCase grants,
+            io.github.piresrenan.orderhub.organizations.application.port.out.OrganizationDirectoryRepository directory,
+            OrganizationTransactionExecutor transactions,
+            OrganizationAdministrativeAuditRepository audit) {
+        return new io.github.piresrenan.orderhub.organizations.application.service.OrganizationDirectoryService(
+                authorization, grants, directory, transactions, audit, java.util.UUID::randomUUID);
+    }
+
+    @Bean
+    PlatformTenantViewUseCase platformTenantViewUseCase(
+            PlatformTenantDirectoryUseCase directory,
+            OrganizationTenantPlacementRepository placements) {
+        return new PlatformTenantViewService(directory, placements);
     }
 
     @Bean

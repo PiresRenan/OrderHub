@@ -87,7 +87,7 @@ class OrderHubMultiReplicaInventoryAcceptanceTest {
                         POSTGRES.getUsername(),
                         POSTGRES.getPassword());
 
-        Flyway.configure()
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false"))
                 .dataSource(fixtureDataSource)
                 .locations("classpath:db/migration")
                 .load()
@@ -263,7 +263,7 @@ class OrderHubMultiReplicaInventoryAcceptanceTest {
                         POSTGRES.getUsername(),
                         POSTGRES.getPassword());
 
-        Flyway.configure()
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false"))
                 .dataSource(
                         fixtureDataSource)
                 .locations(

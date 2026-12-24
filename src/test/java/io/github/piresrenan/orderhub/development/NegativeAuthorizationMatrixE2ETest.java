@@ -92,6 +92,11 @@ class NegativeAuthorizationMatrixE2ETest {
         map.put("inventorySetSafetyStock", new Row(Kind.TENANT_STAFF, "INVENTORY_POLICY_MANAGE", "staff"));
         map.put("ordersCreate", new Row(Kind.TENANT_CUSTOMER, "CUSTOMER_ORDERS_CREATE", "customer"));
         map.put("ordersView", new Row(Kind.TENANT_CUSTOMER, "CUSTOMER_ORDERS_VIEW", "customer", 404));
+        map.put("identityListTenantStaff", new Row(Kind.TENANT_ADMIN, "TENANT_MEMBERS_VIEW", "staff"));
+        for (var id : List.of("identityListOpenStaffProvisioning", "identityListWorkforceDepartments",
+                "identityListWorkforcePositions", "identityListWorkforceRoles")) {
+            map.put(id, new Row(Kind.TENANT_ADMIN, "TENANT_MEMBERS_MANAGE", "staff"));
+        }
         for (var id : List.of("identityIssueStaffProvisioning", "identityCancelStaffProvisioning", "identitySuspendMembership",
                 "identityRecoverMembership", "identityTerminateMembership", "identityIssueCustomerAccountProof",
                 "identityCancelCustomerAccountProof")) {
@@ -99,14 +104,18 @@ class NegativeAuthorizationMatrixE2ETest {
         }
         for (var id : List.of("identityIssueInitialStaffProvisioning", "identityCancelInitialStaffProvisioning",
                 "platformCreateTenant", "platformSuspendTenant", "platformRecoverTenant", "platformAttachTenant",
-                "platformMoveTenant", "platformDetachTenant")) {
+                "platformMoveTenant", "platformDetachTenant", "platformListTenants", "platformGetTenant", "platformEstablishTenant")) {
             map.put(id, new Row(Kind.PLATFORM, "PLATFORM_TENANTS_MANAGE", "platform"));
         }
-        map.put("platformListOrganizations", new Row(Kind.PLATFORM, "PLATFORM_ORGANIZATIONS_VIEW", "platform"));
-        for (var id : List.of("platformCreateOrganization", "platformSuspendOrganization", "platformRecoverOrganization")) {
+        for (var id : List.of("platformListOrganizations", "platformGetOrganization")) {
+            map.put(id, new Row(Kind.PLATFORM, "PLATFORM_ORGANIZATIONS_VIEW", "platform"));
+        }
+        for (var id : List.of("platformCreateOrganization", "platformSuspendOrganization", "platformRecoverOrganization",
+                "platformEstablishOrganization")) {
             map.put(id, new Row(Kind.PLATFORM, "PLATFORM_ORGANIZATIONS_MANAGE", "platform"));
         }
-        for (var id : List.of("platformGrantOrganizationPermission", "platformRevokeOrganizationPermission")) {
+        for (var id : List.of("platformGrantOrganizationPermission", "platformRevokeOrganizationPermission",
+                "platformListOrganizationGrants")) {
             map.put(id, new Row(Kind.PLATFORM, "PLATFORM_ORGANIZATION_GRANTS_MANAGE", "platform"));
         }
         map.put("organizationListTenants", new Row(Kind.ORGANIZATION, "ORGANIZATION_TENANTS_VIEW", "org-viewer", 404));
@@ -117,6 +126,10 @@ class NegativeAuthorizationMatrixE2ETest {
         var map = new TreeMap<String, Exemption>();
         var self = "needs only a bound identity and acts on that identity's own data";
         map.put("tenantsDiscoverSelectable", new Exemption("Self-scoped discovery: " + self, 200,
+                List.of("outsider", "platform"), "GET"));
+        map.put("identityAdministrativeCapabilities", new Exemption("Self-scoped read: " + self, 200,
+                List.of("outsider", "platform"), "GET"));
+        map.put("organizationDiscoverAdministered", new Exemption("Self-scoped discovery: " + self, 200,
                 List.of("outsider", "platform"), "GET"));
         map.put("identityListExternalAccounts", new Exemption("Self-scoped listing: " + self, 200,
                 List.of("outsider", "platform"), "GET"));
@@ -228,7 +241,7 @@ class NegativeAuthorizationMatrixE2ETest {
         var rows = new TreeSet<>(TABLE.keySet());
         var exceptions = new TreeSet<>(EXCEPTIONS.keySet());
 
-        assertThat(served).as("operations of the contract").hasSize(61);
+        assertThat(served).as("operations of the contract").hasSize(74);
         var missing = new TreeSet<>(served);
         missing.removeAll(rows);
         missing.removeAll(exceptions);

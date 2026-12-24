@@ -20,7 +20,9 @@ import io.github.piresrenan.orderhub.workforce.application.service.StaffProvisio
 import io.github.piresrenan.orderhub.workforce.application.port.in.ConsumeStaffProvisioningUseCase;
 import io.github.piresrenan.orderhub.authorization.application.port.in.provisioning.StaffProvisioningAuthorizationUseCase;
 import io.github.piresrenan.orderhub.authorization.application.port.in.provisioning.ColdStartStaffAuthorizationUseCase;
+import io.github.piresrenan.orderhub.authorization.application.port.in.provisioning.ReadTenantRolesUseCase;
 import io.github.piresrenan.orderhub.users.application.port.in.IsTenantMembershipOperationallyActiveUseCase;
+import io.github.piresrenan.orderhub.users.application.port.in.ReadTenantMembershipStatusesUseCase;
 import io.github.piresrenan.orderhub.users.application.port.in.ResolveOrCreateExternalUserUseCase;
 import io.github.piresrenan.orderhub.users.application.port.in.EnsureActiveTenantMembershipUseCase;
 import io.github.piresrenan.orderhub.users.application.port.in.TransitionTenantMembershipUseCase;
@@ -160,6 +162,10 @@ class StaffProvisioningRuntimeCompositionTest {
                 () -> unsupportedProxy(TransitionTenantMembershipUseCase.class));
         context.registerBean(FindTenantOperationalStateUseCase.class,
                 () -> unsupportedProxy(FindTenantOperationalStateUseCase.class));
+        context.registerBean(ReadTenantMembershipStatusesUseCase.class,
+                () -> unsupportedProxy(ReadTenantMembershipStatusesUseCase.class));
+        context.registerBean(ReadTenantRolesUseCase.class,
+                () -> unsupportedProxy(ReadTenantRolesUseCase.class));
 
         context.registerBean(
                 JdbcTemplate.class,

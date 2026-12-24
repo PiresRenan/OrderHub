@@ -187,7 +187,7 @@ class DatabaseAccountsTest {
     }
 
     private static void migrate(String database) {
-        Flyway.configure().dataSource(source(database, DatabaseAccounts.OWNER)).locations(LOCATIONS).load().migrate();
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(source(database, DatabaseAccounts.OWNER)).locations(LOCATIONS).load().migrate();
     }
 
     private static DataSource source(String database, String account) {

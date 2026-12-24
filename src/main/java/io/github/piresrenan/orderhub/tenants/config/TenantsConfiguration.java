@@ -13,7 +13,11 @@ import io.github.piresrenan.orderhub.tenants.adapter.out.persistence.postgresql.
 import io.github.piresrenan.orderhub.tenants.adapter.out.persistence.postgresql.PostgreSqlTenantLifecycleRepository;
 import io.github.piresrenan.orderhub.tenants.adapter.out.persistence.postgresql.PostgreSqlTenantRepository;
 import io.github.piresrenan.orderhub.tenants.adapter.out.transaction.spring.SpringTenantTransactionExecutor;
+import io.github.piresrenan.orderhub.tenants.adapter.out.persistence.postgresql.PostgreSqlTenantDirectoryRepository;
+import io.github.piresrenan.orderhub.tenants.application.port.in.administration.PlatformTenantDirectoryUseCase;
 import io.github.piresrenan.orderhub.tenants.application.port.in.administration.PlatformTenantUseCase;
+import io.github.piresrenan.orderhub.tenants.application.port.out.TenantDirectoryRepository;
+import io.github.piresrenan.orderhub.tenants.application.service.TenantDirectoryService;
 import io.github.piresrenan.orderhub.tenants.application.port.in.administration.FindTenantAdministrativeMetadataUseCase;
 import io.github.piresrenan.orderhub.tenants.application.port.in.operational.FindActiveTenantSummariesUseCase;
 import io.github.piresrenan.orderhub.tenants.application.port.in.operational.FindTenantOperationalStateUseCase;
@@ -127,6 +131,25 @@ public class TenantsConfiguration {
                 tenantTransactionExecutor,
                 tenantAdministrativeAuditRepository,
                 UUID::randomUUID,
+                UUID::randomUUID);
+    }
+
+    @Bean
+    TenantDirectoryRepository tenantDirectoryRepository(JdbcTemplate jdbcTemplate) {
+        return new PostgreSqlTenantDirectoryRepository(jdbcTemplate);
+    }
+
+    @Bean
+    PlatformTenantDirectoryUseCase platformTenantDirectoryUseCase(
+            AuthorizeAdministrativeActionUseCase authorization,
+            TenantDirectoryRepository tenantDirectoryRepository,
+            TenantTransactionExecutor tenantTransactionExecutor,
+            TenantAdministrativeAuditRepository tenantAdministrativeAuditRepository) {
+        return new TenantDirectoryService(
+                authorization,
+                tenantDirectoryRepository,
+                tenantTransactionExecutor,
+                tenantAdministrativeAuditRepository,
                 UUID::randomUUID);
     }
 

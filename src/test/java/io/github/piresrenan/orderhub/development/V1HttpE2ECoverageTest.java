@@ -26,6 +26,9 @@ import tools.jackson.databind.ObjectMapper;
  */
 class V1HttpE2ECoverageTest {
     private static final String SPE = "SeededPlatformAdministrationE2ETest#";
+    private static final String SPD = "SeededPlatformTenantDirectoryE2ETest#";
+    private static final String STW = "SeededTenantWorkforceReadsE2ETest#";
+    private static final String SOA = "SeededOrganizationAdministrationReadsE2ETest#";
     private static final String SCE = "SeededCatalogE2ETest#";
     private static final String SIO = "SeededInventoryOrderE2ETest#";
     private static final String SIL = "SeededIdentityLifecycleE2ETest#";
@@ -96,6 +99,20 @@ class V1HttpE2ECoverageTest {
         map.put("identityCancelExternalLinkProof", SXE + "externalIdentityLinkLifecycleKeepsOneInternalUser");
         map.put("identityBootstrapExternalLink", SXE + "externalIdentityLinkLifecycleKeepsOneInternalUser");
         map.put("identityUnlinkExternalAccount", SXE + "externalIdentityLinkLifecycleKeepsOneInternalUser");
+        // OH-028 (ADR-0024): Platform Tenant reads and retry-safe creation.
+        map.put("platformListTenants", SPD + "listingPagesThroughEveryTenantByIdentifier");
+        map.put("platformGetTenant", SPD + "readReconcilesAnUnknownOutcomeAndCarriesThePlacement");
+        map.put("platformEstablishTenant", SPD + "establishingIsRetrySafeAndNeverUpdates");
+        map.put("identityAdministrativeCapabilities", SOA + "capabilitiesDescribeOnlyTheCaller");
+        map.put("platformGetOrganization", SOA + "readingOneOrganizationNeedsViewAuthorityBeforeTheLookup");
+        map.put("platformEstablishOrganization", SOA + "establishingAnOrganizationIsRetrySafe");
+        map.put("platformListOrganizationGrants", SOA + "grantsAreListedByUserAndPaged");
+        map.put("organizationDiscoverAdministered", SOA + "discoverySkipsOrganizationsThatAreNotActiveWhileTheCursorAdvances");
+        map.put("identityListTenantStaff", STW + "staffDirectoryShowsMembershipPlacementAndRolesByStaffIdentifier");
+        map.put("identityListOpenStaffProvisioning", STW + "openInvitationsDropExpiredAndCancelledIntentsWithoutLeakingCredentials");
+        map.put("identityListWorkforceDepartments", STW + "catalogsListDepartmentsPositionsAndAssignableRoles");
+        map.put("identityListWorkforcePositions", STW + "catalogsListDepartmentsPositionsAndAssignableRoles");
+        map.put("identityListWorkforceRoles", STW + "catalogsListDepartmentsPositionsAndAssignableRoles");
         // OH-023 (ADR-0021): self-scoped Tenant discovery, admitted to v1.0.0 by scope amendment.
         map.put("tenantsDiscoverSelectable", "SeededTenantDiscoveryE2ETest#everyPersonaDiscoversExactlyItsSelectableTenants");
         return java.util.Collections.unmodifiableMap(map);

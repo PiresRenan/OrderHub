@@ -37,7 +37,7 @@ class FirstOperatorBootstrapMigrationTest {
     @Test
     void acceptedV45DatabaseGainsOnlyTheOpenCeremonyAndKeepsBusinessState() {
         var source = database("first_operator_history");
-        Flyway.configure().dataSource(source).locations(HISTORY).target("45").load().migrate();
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(source).locations(HISTORY).target("45").load().migrate();
         var jdbc = new JdbcTemplate(source);
         var user = UUID.randomUUID();
         jdbc.update("INSERT INTO users.users (id) VALUES (?)", user);
@@ -48,22 +48,22 @@ class FirstOperatorBootstrapMigrationTest {
                 """, UUID.randomUUID(), user);
         var before = nonBootstrapState(jdbc);
 
-        var result = Flyway.configure().dataSource(source).locations(HISTORY).target("46").load().migrate();
+        var result = Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(source).locations(HISTORY).target("46").load().migrate();
 
         assertThat(result.migrationsExecuted).isEqualTo(1);
         assertThat(result.targetSchemaVersion).isEqualTo("46");
         assertThat(nonBootstrapState(jdbc)).isEqualTo(before);
         assertOpenAndEmpty(jdbc);
-        assertThat(Flyway.configure().dataSource(source).locations(HISTORY).target("46").load().migrate().migrationsExecuted).isZero();
-        Flyway.configure().dataSource(source).locations(HISTORY).target("46").load().validate();
+        assertThat(Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(source).locations(HISTORY).target("46").load().migrate().migrationsExecuted).isZero();
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(source).locations(HISTORY).target("46").load().validate();
     }
 
     @Test
     void freshBaselineInstallationReachesTheSameBootstrapSchema() {
         var fresh = database("first_operator_fresh");
-        var result = Flyway.configure().dataSource(fresh).locations(HISTORY, BASELINE).target("46").load().migrate();
+        var result = Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(fresh).locations(HISTORY, BASELINE).target("46").load().migrate();
         var historical = database("first_operator_replay");
-        Flyway.configure().dataSource(historical).locations(HISTORY).target("46").load().migrate();
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(historical).locations(HISTORY).target("46").load().migrate();
 
         assertThat(result.targetSchemaVersion).isEqualTo("46");
         var jdbc = new JdbcTemplate(fresh);
@@ -73,7 +73,7 @@ class FirstOperatorBootstrapMigrationTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM users.users", Long.class)).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM access_control.administrative_grants", Long.class)).isZero();
         assertThat(bootstrapSchema(jdbc)).isEqualTo(bootstrapSchema(new JdbcTemplate(historical)));
-        Flyway.configure().dataSource(fresh).locations(HISTORY, BASELINE).target("46").load().validate();
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false")).dataSource(fresh).locations(HISTORY, BASELINE).target("46").load().validate();
     }
 
     private static void assertOpenAndEmpty(JdbcTemplate jdbc) {

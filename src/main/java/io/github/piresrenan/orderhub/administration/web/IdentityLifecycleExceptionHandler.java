@@ -12,7 +12,8 @@ import io.github.piresrenan.orderhub.workforce.application.service.StaffProvisio
 
 /** Never copies exceptions, selectors, credentials or provider claims into HTTP failures. */
 @org.springframework.core.annotation.Order(0)
-@RestControllerAdvice(assignableTypes = {IdentityBootstrapController.class, IdentityLifecycleController.class})
+@RestControllerAdvice(assignableTypes = {IdentityBootstrapController.class, IdentityLifecycleController.class,
+        TenantWorkforceReadController.class})
 public final class IdentityLifecycleExceptionHandler {
     @ExceptionHandler({ExternalIdentityLifecycleUnavailableException.class, StaffProvisioningUnavailableException.class,
             io.github.piresrenan.orderhub.customers.application.port.in.linking.CustomerLinkUnavailableException.class,

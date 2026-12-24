@@ -50,7 +50,7 @@ class PostgreSqlCatalogCommercialMigrationTest {
                         POSTGRES.getUsername(),
                         POSTGRES.getPassword());
 
-        Flyway.configure()
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false"))
                 .dataSource(dataSource)
                 .locations("classpath:db/migration")
                 .target("8")
@@ -92,7 +92,7 @@ class PostgreSqlCatalogCommercialMigrationTest {
                 PRODUCT_ID,
                 "HISTORICAL-SKU");
 
-        Flyway.configure()
+        Flyway.configure().configuration(java.util.Map.of("flyway.postgresql.transactional.lock", "false"))
                 .dataSource(dataSource)
                 .locations("classpath:db/migration")
                 .load()

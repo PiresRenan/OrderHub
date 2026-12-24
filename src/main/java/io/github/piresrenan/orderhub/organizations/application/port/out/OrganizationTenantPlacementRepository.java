@@ -25,4 +25,12 @@ public interface OrganizationTenantPlacementRepository {
             UUID tenantId);
 
     List<UUID> findTenantIdsByOrganizationId(UUID organizationId);
+
+    /**
+     * Reads the placements of many Tenants with one statement.
+     *
+     * @param tenantIds Tenants to look up
+     * @return Organization identifier by Tenant identifier; unattached Tenants have no entry
+     */
+    java.util.Map<UUID, UUID> findOrganizationIds(java.util.Collection<UUID> tenantIds);
 }

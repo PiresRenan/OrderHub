@@ -26,6 +26,8 @@ import io.github.piresrenan.orderhub.tenants.application.port.in.administration.
 import io.github.piresrenan.orderhub.security.application.model.AuthenticatedUserPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.extensions.Extension;
+import io.swagger.v3.oas.annotations.extensions.ExtensionProperty;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -58,6 +60,8 @@ public final class AdministrationController {
      */
     @Operation(
             operationId = "platformCreateOrganization",
+            deprecated = true,
+            extensions = @Extension(properties = @ExtensionProperty(name = "deprecation-reason", value = "not retry-safe; use the PUT form")),
             summary = "Create an Organization",
             description = "Creates a new Organization. The actor must hold PLATFORM_ORGANIZATIONS_MANAGE.",
             tags = "Platform administration")
@@ -153,6 +157,8 @@ public final class AdministrationController {
      */
     @Operation(
             operationId = "platformCreateTenant",
+            deprecated = true,
+            extensions = @Extension(properties = @ExtensionProperty(name = "deprecation-reason", value = "not retry-safe; use the PUT form")),
             summary = "Create a Tenant",
             description = "Creates a new Tenant, unattached to any Organization. The actor must hold "
                     + "PLATFORM_TENANTS_MANAGE.",

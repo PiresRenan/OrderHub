@@ -62,8 +62,8 @@ class OpenApiContractTest {
             assertThat(operation.path("responses").has("401")).isTrue();
         }));
         // v1.0.0 contract: the originally qualified 60 operations plus OH-023 Tenant discovery, admitted by the
-        // 2026-09-23 v1 scope amendment (ADR-0020, ADR-0021).
-        assertThat(actual).hasSize(61);
+        // 2026-09-23 v1 scope amendment (ADR-0020, ADR-0021), plus the OH-028 administrative operations (ADR-0024).
+        assertThat(actual).hasSize(74);
         assertThat(documented).containsExactlyElementsOf(actual);
         assertThat(document.path("openapi").asString()).startsWith("3.1.");
         assertThat(document.at("/info/version").asString()).isEqualTo("1.0.0");

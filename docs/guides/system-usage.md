@@ -206,6 +206,26 @@ wrong source and a detach from the wrong Organization return 409. `ORGANIZATION_
 Organization's Tenants; without the grant the Organization answers 404 rather than revealing that it exists. Platform
 authority never grants Tenant-private Catalog, Inventory or Order access (403).
 
+### Administrative reads and retry-safe creation
+
+The administration console reads and creates through 13 operations (ADR-0024). `PUT /platform/tenants/{id}` and
+`PUT /platform/organizations/{id}` take a client-chosen UUID (version 4 or 7) and a `name`: 201 with `Location` when
+created, 200 when the same id already has the same name, 409 when it has another name. Repeat the same request after a
+lost response and the outcome is the same. The two `POST` creations are deprecated for that reason.
+
+| Read | Authority |
+| --- | --- |
+| `GET /platform/tenants`, `GET /platform/tenants/{id}` | `PLATFORM_TENANTS_MANAGE` |
+| `GET /platform/organizations/{id}`, `GET /platform/organizations/{id}/administrative-grants` | Platform grants |
+| `GET /organizations` | the caller's own Organization grants (active Organizations only) |
+| `GET /identity/administrative-capabilities` | the caller; presentation data, never authority |
+| `GET /administration/tenants/{tenantId}/staff` | `TENANT_MEMBERS_VIEW` |
+| `.../staff-provisioning`, `.../workforce/departments`, `.../workforce/positions`, `.../workforce/roles` | `TENANT_MEMBERS_MANAGE` |
+
+The Tenant reads answer one uniform 403 for an absent, suspended, foreign or unauthorized Tenant. Every success is
+`Cache-Control: no-store`. In the seeded dataset `staff` reads alpha's Staff, one outstanding invitation, the
+departments, positions and roles; `org-viewer` discovers Organization `north`; `platform` lists every Tenant.
+
 ## Multi-tenancy
 
 | Scenario | Result |

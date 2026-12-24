@@ -92,6 +92,11 @@ not exist in v1 and is deliberately not faked.
 
 Organization `dormant` is SUSPENDED and owns no Tenant.
 
+Every administrative read of ADR-0024 has data to show: `platform` lists the Tenants above, `staff` lists alpha's Staff
+(active, suspended, terminated and role-less members), one outstanding invitation in the manifest, alpha's department,
+position and roles, `org-viewer` discovers `north` (and not the suspended `dormant`), and the grant list of `north` has
+the `org-viewer` grant.
+
 ## Catalog
 
 alpha and beta each contain the same catalog with the same slugs and SKUs but different identifiers (uniqueness is
