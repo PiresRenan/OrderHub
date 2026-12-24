@@ -145,7 +145,7 @@ the full set Spring Boot supports.
 | `management.endpoints.web.exposure.include` | Endpoint list / `health` | No HTTP metrics, environment, beans, loggers, shutdown or publication-recovery endpoint is exposed. |
 | `management.endpoint.health.show-details` | Enum / `never` | Hides component topology and dependency details. |
 | `management.endpoint.health.probes.enabled` | Boolean / `true` | Enables application availability probe groups. |
-| `management.endpoint.health.group.readiness.include` | Contributor list / `readinessState,db` | Database failure makes the instance unready. |
+| `management.endpoint.health.group.readiness.include` | Contributor list / `readinessState,readinessDatabase` | Database failure makes the instance unready. |
 | `management.endpoint.health.probes.add-additional-paths` | Boolean / `true` | `/livez` and `/readyz` share the application HTTP connector. |
 | `spring.lifecycle.timeout-per-shutdown-phase` | Duration / `25s` | Budget per shutdown phase; Compose and Kubernetes allow 30 seconds before forced termination. |
 
@@ -209,6 +209,29 @@ unauthenticated browser cannot fetch the protected HTML/schema as though it had
 already completed Swagger's in-page authorization flow. Prefer the approved
 contract artifact or an authenticated client.
 
+## Database connections and time limits
+
+| Setting | Value | Meaning |
+| --- | --- | --- |
+| `ORDERHUB_DB_POOL_SIZE` (`orderhub.database.pool-size`) | `10`, from 2 to 50 | Connections of the application pool, per replica. |
+| `spring.datasource.hikari.connection-timeout` | `2500` ms | A request waits at most this long for a connection, then receives a retryable `503`. |
+| `orderhub.database.lock-timeout` | `3s` | Session `lock_timeout`: longest wait for a lock. |
+| `orderhub.database.statement-timeout` | `10s` | Session `statement_timeout`. |
+| `orderhub.database.idle-in-transaction-timeout` | `15s` | Session `idle_in_transaction_session_timeout`. |
+| `spring.transaction.default-timeout` | `15s` | Transaction without a timeout of its own. The order transaction keeps its own `5s`. |
+
+The three session limits go in the PostgreSQL `options` of the application connections only; the `migrate` command
+opens its own connection without them. They must grow in this order, lock wait, statement, idle session, and the
+application refuses to start otherwise, naming the key. Order creation lowers `lock_timeout` for its first statement
+and puts the session value back afterwards.
+
+Readiness uses a pool of its own: one connection and a one second wait. A pool exhausted by traffic therefore
+returns `503` to the requests while the replica stays in service.
+
+Connection budget against the 100 connections of the reference database, with the application allowed 80: during a
+rollout there are the replicas plus `maxSurge`, each with a pool and one readiness connection, plus the migration:
+(2 + 1) x (10 + 1) + 2 = 35. A test reads the manifest and the default pool size and fails above 80.
+
 ## Logging and inherited infrastructure defaults
 
 The five committed logger overrides are **policy**:
@@ -221,16 +244,16 @@ The five committed logger overrides are **policy**:
 | `logging.level.org.flywaydb.core.FlywayExecutor` | `WARN` | Avoids the startup JDBC URL discovery log. |
 | `logging.level.com.zaxxer.hikari.pool.ProxyConnection` | `ERROR` | Suppresses broken-connection cleanup exception chains. |
 
-OrderHub does not override Hikari pool sizing or Tomcat thread/connection sizing.
-The following are **resolved dependency defaults**, verified from HikariCP 7.1.0
+OrderHub sets the Hikari pool and the database session limits (next section) and does not override Tomcat
+thread/connection sizing. The following are **resolved dependency defaults**, verified from HikariCP 7.1.0
 `HikariConfig` and Spring Boot 4.2.1 Tomcat configuration metadata; the last line, the
 public key cache, is ours. They are not tested production capacity.
 
 | Inherited setting | Default without environment/JVM override | Interpretation |
 | --- | --- | --- |
-| `spring.datasource.hikari.maximum-pool-size` | `10` | Per application pool, not across all replicas. |
+| `spring.datasource.hikari.maximum-pool-size` | `10` | Set to `ORDERHUB_DB_POOL_SIZE` (default `10`, from 2 to 50). Per application pool, not across all replicas. |
 | `spring.datasource.hikari.minimum-idle` | Maximum pool size | Defaults to the fixed-size pool behavior. |
-| `spring.datasource.hikari.connection-timeout` | `30000` milliseconds | Wait for a pool connection; not the Order transaction timeout. |
+| `spring.datasource.hikari.connection-timeout` | `30000` milliseconds | Set to `2500`. Wait for a pool connection; not the Order transaction timeout. |
 | `spring.datasource.hikari.validation-timeout` | `5000` milliseconds | Pool connection validation. |
 | `spring.datasource.hikari.idle-timeout` | `600000` milliseconds | Does not retire below minimum idle; no shrinking at the default fixed size. |
 | `spring.datasource.hikari.max-lifetime` | `1800000` milliseconds | Connection lifetime policy. |

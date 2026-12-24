@@ -39,6 +39,7 @@ public class DevelopmentConfiguration {
      * so every operation the end-to-end suites perform proves the privilege matrix of that account.
      */
     @Bean
+    @org.springframework.boot.context.properties.ConfigurationProperties("spring.datasource.hikari")
     com.zaxxer.hikari.HikariDataSource developmentDataSource(PostgreSQLContainer database) {
         var source = new com.zaxxer.hikari.HikariDataSource();
         source.setJdbcUrl(database.getJdbcUrl());

@@ -117,5 +117,8 @@ final class SeededE2E implements AutoCloseable {
                 : HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
     }
 
+    /** The pool of the application account, as the running application uses it. */
+    javax.sql.DataSource applicationDataSource() { return context.getBean(javax.sql.DataSource.class); }
+
     @Override public void close() { context.close(); }
 }
