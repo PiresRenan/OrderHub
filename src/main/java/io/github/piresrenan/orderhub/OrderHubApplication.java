@@ -6,6 +6,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 import io.github.piresrenan.orderhub.bootstrap.adapter.in.command.FirstOperatorBootstrapCommand;
+import io.github.piresrenan.orderhub.migration.MigrateCommand;
 
 @SpringBootApplication
 public class OrderHubApplication {
@@ -19,9 +20,15 @@ public class OrderHubApplication {
      */
     public static void main(String[] args) {
         // ADR-0022: the offline first-operator command is selected only by an explicit first argument.
-        if (args.length > 0 && FirstOperatorBootstrapCommand.NAME.equals(args[0])) {
+        var command = args.length > 0 ? args[0] : "";
+        if (FirstOperatorBootstrapCommand.NAME.equals(command)) {
             System.exit(FirstOperatorBootstrapCommand.run(OrderHubApplication.class,
                     Arrays.copyOfRange(args, 1, args.length), System.out).exitCode());
+            return;
+        }
+        // #68: the migration step is a separate process, selected only by an explicit first argument.
+        if (MigrateCommand.NAME.equals(command)) {
+            System.exit(MigrateCommand.run(Arrays.copyOfRange(args, 1, args.length), System.out).exitCode());
             return;
         }
         SpringApplication.run(OrderHubApplication.class, args);

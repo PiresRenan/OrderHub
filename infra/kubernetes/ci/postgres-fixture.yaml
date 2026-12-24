@@ -72,21 +72,21 @@ spec:
             - name: POSTGRES_DB
               valueFrom:
                 secretKeyRef:
-                  name: orderhub-database
+                  name: orderhub-postgres-admin
                   key: database
                   optional: false
 
             - name: POSTGRES_USER
               valueFrom:
                 secretKeyRef:
-                  name: orderhub-database
+                  name: orderhub-postgres-admin
                   key: username
                   optional: false
 
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: orderhub-database
+                  name: orderhub-postgres-admin
                   key: password
                   optional: false
 

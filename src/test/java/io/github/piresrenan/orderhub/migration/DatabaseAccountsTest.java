@@ -85,6 +85,7 @@ class DatabaseAccountsTest {
             assertThat(sqlState(app, "CREATE TABLE public.probe (id integer)")).isEqualTo(PERMISSION_DENIED);
             assertThat(sqlState(app, "CREATE TABLE users.probe (id integer)")).isEqualTo(PERMISSION_DENIED);
             assertThat(sqlState(app, "CREATE SCHEMA probe")).isEqualTo(PERMISSION_DENIED);
+            assertThat(sqlState(app, "CREATE TEMP TABLE probe (id integer)")).isEqualTo(PERMISSION_DENIED);
             assertThat(sqlState(app, "SET ROLE " + DatabaseAccounts.OWNER)).isEqualTo(PERMISSION_DENIED);
         }
     }

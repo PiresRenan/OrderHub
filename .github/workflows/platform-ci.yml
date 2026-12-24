@@ -31,6 +31,10 @@ env:
   ORDERHUB_DB_NAME: orderhub_ci
   ORDERHUB_DB_USER: orderhub_ci
   ORDERHUB_DB_PASSWORD: synthetic-ci-password
+  # Passwords of the two application accounts roles.sql creates: the schema owner
+  # (migration Job only) and the account the application connects with.
+  ORDERHUB_DB_OWNER_PASSWORD: synthetic-ci-owner-password
+  ORDERHUB_DB_APP_PASSWORD: synthetic-ci-application-password
 
   # Synthetic trust policy used only while validating the deployable runtime.
   # The JWK endpoint is intentionally unreachable unless a test unexpectedly
@@ -362,12 +366,32 @@ jobs:
           # The application owns only the database connectivity contract.
           # CI supplies a synthetic Secret and disposable PostgreSQL fixture
           # for the lifetime of this validation cluster.
-          kubectl create secret generic orderhub-database \
+          # Three separate Secrets: the fixture's administrator (database
+          # creation only), the application account and the schema owner that
+          # only the migration Job receives.
+          kubectl create secret generic orderhub-postgres-admin \
             --namespace orderhub-local \
-            --from-literal="url=jdbc:postgresql://orderhub-postgres-fixture:5432/${ORDERHUB_DB_NAME}" \
             --from-literal="database=${ORDERHUB_DB_NAME}" \
             --from-literal="username=${ORDERHUB_DB_USER}" \
             --from-literal="password=${ORDERHUB_DB_PASSWORD}" \
+            --dry-run=client \
+            --output yaml |
+            kubectl apply --filename -
+
+          kubectl create secret generic orderhub-database \
+            --namespace orderhub-local \
+            --from-literal="url=jdbc:postgresql://orderhub-postgres-fixture:5432/${ORDERHUB_DB_NAME}" \
+            --from-literal="username=orderhub_app" \
+            --from-literal="password=${ORDERHUB_DB_APP_PASSWORD}" \
+            --dry-run=client \
+            --output yaml |
+            kubectl apply --filename -
+
+          kubectl create secret generic orderhub-database-migrator \
+            --namespace orderhub-local \
+            --from-literal="url=jdbc:postgresql://orderhub-postgres-fixture:5432/${ORDERHUB_DB_NAME}" \
+            --from-literal="username=orderhub_owner" \
+            --from-literal="password=${ORDERHUB_DB_OWNER_PASSWORD}" \
             --dry-run=client \
             --output yaml |
             kubectl apply --filename -
@@ -396,6 +420,22 @@ jobs:
             deployment/orderhub-postgres-fixture \
             --namespace orderhub-local \
             --timeout 120s
+
+          # Creates the two accounts once, as an operator would with psql.
+          kubectl exec \
+            --namespace orderhub-local \
+            --stdin \
+            deployment/orderhub-postgres-fixture \
+            -- env \
+              ORDERHUB_OWNER_PASSWORD="${ORDERHUB_DB_OWNER_PASSWORD}" \
+              ORDERHUB_APP_PASSWORD="${ORDERHUB_DB_APP_PASSWORD}" \
+            psql \
+              --no-psqlrc \
+              --set ON_ERROR_STOP=1 \
+              --username "${ORDERHUB_DB_USER}" \
+              --dbname "${ORDERHUB_DB_NAME}" \
+              --file - \
+            < infra/postgres/roles.sql
 
           kubectl apply \
             --dry-run=server \
@@ -429,10 +469,71 @@ jobs:
             --output yaml |
             kubectl apply --filename -
 
+          # The schema is still empty, so the application must refuse to start
+          # and never become ready: it does not migrate by itself.
+          if kubectl rollout status \
+            deployment/orderhub \
+            --namespace orderhub-local \
+            --timeout 60s
+          then
+            echo "OrderHub became ready before its schema was migrated."
+            exit 1
+          fi
+
+          test -z "$(
+            kubectl get deployment orderhub \
+              --namespace orderhub-local \
+              --output jsonpath='{.status.readyReplicas}'
+          )"
+
+          # Migration step, in the documented order: delete the previous Job,
+          # apply, wait for `complete`, then restart the application.
+          kubectl delete job orderhub-migrate \
+            --namespace orderhub-local \
+            --ignore-not-found
+
+          kubectl apply \
+            --dry-run=server \
+            --namespace orderhub-local \
+            -k infra/kubernetes/migration
+
+          kubectl apply \
+            --namespace orderhub-local \
+            -k infra/kubernetes/migration
+
+          kubectl wait \
+            --namespace orderhub-local \
+            --for=condition=complete \
+            --timeout 180s \
+            job/orderhub-migrate
+
+          kubectl rollout restart \
+            deployment/orderhub \
+            --namespace orderhub-local
+
           kubectl rollout status \
             deployment/orderhub \
             --namespace orderhub-local \
             --timeout 180s
+
+          # With the application secret the account cannot change the schema.
+          if kubectl exec \
+            --namespace orderhub-local \
+            deployment/orderhub-postgres-fixture \
+            -- env PGPASSWORD="${ORDERHUB_DB_APP_PASSWORD}" \
+            psql \
+              --no-psqlrc \
+              --host 127.0.0.1 \
+              --username orderhub_app \
+              --dbname "${ORDERHUB_DB_NAME}" \
+              --command 'ALTER TABLE users.users ADD COLUMN ci_probe integer' \
+              2> /tmp/orderhub-alter.err
+          then
+            echo "The application account changed the schema."
+            exit 1
+          fi
+
+          grep --quiet 'must be owner of table users' /tmp/orderhub-alter.err
 
           test "$(
             kubectl get deployment orderhub \
@@ -677,12 +778,32 @@ jobs:
 
           # The scale profile uses the same external database contract while
           # keeping the PostgreSQL validation fixture outside product overlays.
-          kubectl create secret generic orderhub-database \
+          # Three separate Secrets: the fixture's administrator (database
+          # creation only), the application account and the schema owner that
+          # only the migration Job receives.
+          kubectl create secret generic orderhub-postgres-admin \
             --namespace orderhub-scale \
-            --from-literal="url=jdbc:postgresql://orderhub-postgres-fixture:5432/${ORDERHUB_DB_NAME}" \
             --from-literal="database=${ORDERHUB_DB_NAME}" \
             --from-literal="username=${ORDERHUB_DB_USER}" \
             --from-literal="password=${ORDERHUB_DB_PASSWORD}" \
+            --dry-run=client \
+            --output yaml |
+            kubectl apply --filename -
+
+          kubectl create secret generic orderhub-database \
+            --namespace orderhub-scale \
+            --from-literal="url=jdbc:postgresql://orderhub-postgres-fixture:5432/${ORDERHUB_DB_NAME}" \
+            --from-literal="username=orderhub_app" \
+            --from-literal="password=${ORDERHUB_DB_APP_PASSWORD}" \
+            --dry-run=client \
+            --output yaml |
+            kubectl apply --filename -
+
+          kubectl create secret generic orderhub-database-migrator \
+            --namespace orderhub-scale \
+            --from-literal="url=jdbc:postgresql://orderhub-postgres-fixture:5432/${ORDERHUB_DB_NAME}" \
+            --from-literal="username=orderhub_owner" \
+            --from-literal="password=${ORDERHUB_DB_OWNER_PASSWORD}" \
             --dry-run=client \
             --output yaml |
             kubectl apply --filename -
@@ -712,6 +833,22 @@ jobs:
             --namespace orderhub-scale \
             --timeout 120s
 
+          # Creates the two accounts once, as an operator would with psql.
+          kubectl exec \
+            --namespace orderhub-scale \
+            --stdin \
+            deployment/orderhub-postgres-fixture \
+            -- env \
+              ORDERHUB_OWNER_PASSWORD="${ORDERHUB_DB_OWNER_PASSWORD}" \
+              ORDERHUB_APP_PASSWORD="${ORDERHUB_DB_APP_PASSWORD}" \
+            psql \
+              --no-psqlrc \
+              --set ON_ERROR_STOP=1 \
+              --username "${ORDERHUB_DB_USER}" \
+              --dbname "${ORDERHUB_DB_NAME}" \
+              --file - \
+            < infra/postgres/roles.sql
+
           kubectl create secret tls orderhub-tls \
             --namespace orderhub-scale \
             --cert /tmp/orderhub-tls/leaf.crt \
@@ -719,6 +856,20 @@ jobs:
             --dry-run=client \
             --output yaml |
             kubectl apply --filename -
+
+          kubectl delete job orderhub-migrate \
+            --namespace orderhub-scale \
+            --ignore-not-found
+
+          kubectl apply \
+            --namespace orderhub-scale \
+            -k infra/kubernetes/migration
+
+          kubectl wait \
+            --namespace orderhub-scale \
+            --for=condition=complete \
+            --timeout 180s \
+            job/orderhub-migrate
 
           kubectl apply \
             --dry-run=server \

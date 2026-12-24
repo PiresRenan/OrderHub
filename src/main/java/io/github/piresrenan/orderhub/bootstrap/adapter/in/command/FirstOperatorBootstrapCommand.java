@@ -71,6 +71,7 @@ public final class FirstOperatorBootstrapCommand {
             "spring.main.banner-mode", "off",
             "spring.main.log-startup-info", "false",
             "spring.flyway.enabled", "false",
+            "orderhub.schema.guard.enabled", "false",
             "spring.modulith.events.republish-outstanding-events-on-restart", "false",
             "orderhub.analytics.housekeeping.enabled", "false");
 

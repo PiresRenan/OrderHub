@@ -54,6 +54,8 @@ import io.github.piresrenan.orderhub.users.application.port.in.ResolvedUserIdent
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
+                // The retained profile does not migrate; this test owns a disposable database and migrates it itself.
+                "spring.flyway.enabled=true",
                 "orderhub.security.jwt.token-profile=GENERIC",
                 "orderhub.security.jwt.issuer=https://issuer.example.test",
                 "orderhub.security.jwt.audience=orderhub-api",
