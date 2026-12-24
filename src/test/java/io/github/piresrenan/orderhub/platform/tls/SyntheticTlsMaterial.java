@@ -28,8 +28,8 @@ import javax.net.ssl.TrustManagerFactory;
  * Generates synthetic, test-only TLS material with the JDK {@code keytool} and
  * performs production-shaped JSSE client requests against it.
  *
- * <p>Every key is ECDSA on P-384 and every signature is SHA-384, the certificate profile of the deployment; no RSA
- * material is produced.</p>
+ * <p>Every key is ECDSA on P-384 and every signature is SHA-384, the certificate profile of the deployment. The one
+ * exception is {@link #generateWithRsaKey}, which exists to show that such a server is refused.</p>
  *
  * <p>Nothing produced here is a retained credential. Material is written only
  * to a caller-owned temporary directory and discarded with it. Clients use the
@@ -65,6 +65,32 @@ public final class SyntheticTlsMaterial {
             Path directory,
             String caName,
             String... dnsNames) throws Exception {
+        return generate(directory, caName, List.of("-keyalg", "EC", "-groupname", "secp384r1",
+                "-sigalg", "SHA384withECDSA"), dnsNames);
+    }
+
+    /**
+     * Creates a synthetic CA of the profile and a server certificate signed by it whose own key is RSA.
+     *
+     * @param directory empty temporary directory owned by the caller
+     * @param caName distinguishing CA common name
+     * @param dnsNames server certificate subject alternative DNS names
+     * @return generated material, valid in everything except the kind of the server key
+     * @throws Exception when keytool or key export fails
+     */
+    public static SyntheticTlsMaterial generateWithRsaKey(
+            Path directory,
+            String caName,
+            String... dnsNames) throws Exception {
+        return generate(directory, caName, List.of("-keyalg", "RSA", "-keysize", "3072",
+                "-sigalg", "SHA384withRSA"), dnsNames);
+    }
+
+    private static SyntheticTlsMaterial generate(
+            Path directory,
+            String caName,
+            List<String> serverKey,
+            String... dnsNames) throws Exception {
 
         var material = new SyntheticTlsMaterial(directory);
         var caStore = directory.resolve("ca.p12").toString();
@@ -80,11 +106,12 @@ public final class SyntheticTlsMaterial {
                 "-storepass", STORE_PASSWORD,
                 "-file", material.caCertificate.toString());
 
-        keytool("-genkeypair", "-alias", "server", "-keyalg", "EC", "-groupname", "secp384r1",
-                "-sigalg", "SHA384withECDSA",
-                "-dname", "CN=" + dnsNames[0], "-validity", "2",
+        var generateServerKey = new ArrayList<>(List.of("-genkeypair", "-alias", "server"));
+        generateServerKey.addAll(serverKey);
+        generateServerKey.addAll(List.of("-dname", "CN=" + dnsNames[0], "-validity", "2",
                 "-storetype", "PKCS12", "-keystore", serverStore,
-                "-storepass", STORE_PASSWORD);
+                "-storepass", STORE_PASSWORD));
+        keytool(generateServerKey.toArray(String[]::new));
         keytool("-certreq", "-alias", "server", "-keystore", serverStore,
                 "-storepass", STORE_PASSWORD, "-file", request);
 

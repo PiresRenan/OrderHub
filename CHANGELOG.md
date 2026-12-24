@@ -55,7 +55,7 @@ The project follows Semantic Versioning.
 - The public keys of each token issuer are fetched with the JDK HTTP client under hard limits: up to 1 s
   to connect and 3.5 s in total (body included), status `200` only, no redirects, at most 64 KiB, and at
   most one fetch per window (30 s after a success, 5 s after a failure). The keys are cached for 5 minutes with refresh ahead and
-  stay usable for 1 hour while the issuer is down. With no keys and the issuer down, requests now get
+  stay usable for 1 hour while the issuer is down. With no key held, because the issuer is down or publishes none, requests now get
   `503` with `Retry-After` instead of a `500`; a token with an unknown `kid` is a `401` and cannot cause
   a `503`. A `jwk-set-uri` with plain `http` outside loopback no longer starts. The deadlines are
   `orderhub.security.jwt.key-fetch.connect-timeout` and `.response-timeout`, and their sum may not exceed
@@ -66,11 +66,12 @@ The project follows Semantic Versioning.
 - Breaking operational change: every TLS connection of the application, inbound and outbound, uses TLS 1.3, the
   cipher suite `TLS_AES_256_GCM_SHA384` and the key exchange groups `MLKEM1024` and `SecP384r1MLKEM1024`
   (today the JDK offers the hybrid one). The image sets this in its `ENTRYPOINT`, so the `migrate` and
-  first-operator commands follow it. Certificates are ECDSA on P-384. The `retained` profile reads what is
-  in effect and does not start outside the profile. An external token issuer that offers no such group is reached
+  first-operator commands follow it. Certificates, and the signatures on them, are ECDSA P-384 with SHA-384: a
+  database or a key endpoint with another certificate is refused, and a listener with one does not start. The
+  `retained` profile reads what is in effect and does not start outside the profile. An external token issuer that offers no such group is reached
   through a gateway that does: point `jwk-set-uri` at it. See `docs/operations/README.md`.
-- The database URL of a `retained` deployment must set `sslmode=verify-full` and `channelBinding=require`, also for
-  the migration Job and the first-operator command, and
+- The database URL of a `retained` deployment must set `sslmode=verify-full`, `channelBinding=require` and
+  `sslrootcert`, also for the migration Job and the first-operator command, and
   the database must serve TLS 1.3 with a P-384 certificate (the Kubernetes base mounts the authority from a new
   `orderhub-database-ca` Secret). Clients of the listener, such as `curl`, need `--curves SecP384r1MLKEM1024`, and the
   probes need Kubernetes 1.36 or newer. See `docs/operations/README.md`.

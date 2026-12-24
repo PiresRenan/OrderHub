@@ -30,7 +30,8 @@ import com.nimbusds.jose.proc.SecurityContext;
  *
  * <p>A key id that is not among the keys held is an empty answer, which the decoder turns into {@code 401}. The
  * failure of the refresh that such a miss triggers is deliberately swallowed: whoever invents a key id must not be
- * able to cause an availability error. With no keys at all the failure propagates, and that is the {@code 503} case.
+ * able to cause an availability error. With no key held at all, because the issuer is down or because it publishes none,
+ * nobody can be judged and the call fails: that is the {@code 503} case.
  */
 final class IssuerKeySource implements JWKSource<SecurityContext>, Closeable {
 
@@ -80,8 +81,14 @@ final class IssuerKeySource implements JWKSource<SecurityContext>, Closeable {
         }
         try {
             var refreshed = chain.getJWKSet(JWKSetCacheRefreshEvaluator.referenceComparison(held), now, context);
+            if (refreshed.isEmpty()) {
+                throw new JWKSetUnavailableException("The issuer publishes no key");
+            }
             return selector.select(refreshed);
         } catch (JWKSetUnavailableException refreshFailed) {
+            if (held.isEmpty()) {
+                throw refreshFailed;
+            }
             return selected;
         }
     }

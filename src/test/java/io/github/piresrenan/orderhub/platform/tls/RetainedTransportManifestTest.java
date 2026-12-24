@@ -176,7 +176,9 @@ class RetainedTransportManifestTest {
                 "-Djdk.tls.namedGroups=MLKEM1024,SecP384r1MLKEM1024",
                 "-Djdk.tls.client.protocols=TLSv1.3",
                 "-Djdk.tls.client.cipherSuites=TLS_AES_256_GCM_SHA384",
-                "-Djdk.tls.server.cipherSuites=TLS_AES_256_GCM_SHA384");
+                "-Djdk.tls.server.cipherSuites=TLS_AES_256_GCM_SHA384",
+                "-Djdk.tls.client.SignatureSchemes=ecdsa_secp384r1_sha384",
+                "-Djdk.tls.server.SignatureSchemes=ecdsa_secp384r1_sha384");
         var entryPoint = Files.readAllLines(DOCKERFILE).stream()
                 .filter(line -> line.startsWith("ENTRYPOINT")).findFirst().orElseThrow();
         assertThat(entryPoint).isEqualTo("ENTRYPOINT [\"java\", \""

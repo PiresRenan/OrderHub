@@ -27,8 +27,8 @@ import io.github.piresrenan.orderhub.migration.MigrateCommand;
  * expected name, with the login bound to the channel.
  * Scenario: a PostgreSQL server that only serves that profile, reached by the JDBC driver under the JVM properties of
  * the test run and by the real {@code migrate} command launched with the properties of the image entry point.
- * Covers: the accepted connection, a certificate of another authority, another name, plaintext, and the command with
- * and without the entry point properties.
+ * Covers: the accepted connection, a certificate of another authority, another name or another kind of key, plaintext,
+ * and the command with and without the entry point properties.
  * Prevents: a connection that is not authenticated by the certificate or that falls back to a weaker session.
  */
 class DatabaseTransportProfileTest {
@@ -76,6 +76,22 @@ class DatabaseTransportProfileTest {
         assertThatThrownBy(() -> TlsPostgreSql.connectAndDescribe(url))
                 .isInstanceOf(SQLException.class)
                 .hasStackTraceContaining("could not be verified");
+    }
+
+    @Test
+    void aCertificateWithAnRsaKeyIsRefused() throws Exception {
+        // Why: verify-full checks the authority and the name, not the kind of the key.
+        // Covers: a server like the other in everything, whose certificate has an RSA key.
+        // Prevents: a database that authenticates outside the profile without anyone noticing.
+        var material = SyntheticTlsMaterial.generateWithRsaKey(
+                Files.createDirectory(root.resolve("rsa")), "OrderHub Synthetic Database CA", TlsPostgreSql.NAME);
+        try (var outside = TlsPostgreSql.start(material)) {
+            var url = outside.url(TlsPostgreSql.NAME, material.caCertificate());
+
+            assertThatThrownBy(() -> TlsPostgreSql.connectAndDescribe(url))
+                    .isInstanceOf(SQLException.class)
+                    .hasStackTraceContaining("handshake_failure");
+        }
     }
 
     @Test

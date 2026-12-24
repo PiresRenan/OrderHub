@@ -69,31 +69,36 @@ first fetch hit a network hiccup recovers quickly and a dead issuer is still pro
 window: the first call opens the window with a counter of one and the next call decrements it instead of being
 refused. We use a limiter of ours that admits one.
 
-Answers: with no keys at all and the issuer down, `503` `authentication-unavailable` with `Retry-After: 5`; before
-this change the exception escaped as `500`. An unknown `kid` while keys are held is always `401`, also when the
-window is spent: whoever invents a `kid` cannot cause a `503`.
+Answers: with no key held, because the issuer is down or publishes none, `503` `authentication-unavailable` with
+`Retry-After: 5`; before this change the exception escaped as `500`. An unknown `kid` while keys are held is always
+`401`, also when the window is spent: whoever invents a `kid` cannot cause a `503`.
 
 `jwk-set-uri` with `http` is accepted only for loopback; any other `http` address stops the start, for the primary
 issuer and for every additional one.
 
 ### 4. Transport profile
 
-TLS 1.3 only, cipher `TLS_AES_256_GCM_SHA384`, groups `MLKEM1024` and `SecP384r1MLKEM1024` (today the JDK
-negotiates the hybrid; the pure group is used by itself when the JDK enables it). The settings are JVM properties
-set in the image `ENTRYPOINT`, so one place covers the server, the public-key fetch and the database
-connection. In the `retained` profile the application reads the effective values at start and refuses anything
-outside the profile, and no setting widens it. An outside issuer that offers neither group is reached through a
-gateway of the operator: `jwk-set-uri` names the gateway, which offers the profile and fetches the keys from the
+TLS 1.3 only, cipher `TLS_AES_256_GCM_SHA384`, groups `MLKEM1024` and `SecP384r1MLKEM1024` (today the JDK negotiates
+the hybrid; the pure group is used by itself when the JDK enables it), and the one signature `ecdsa_secp384r1_sha384`.
+The settings are JVM properties set in the image `ENTRYPOINT`, so one place covers the server, the public-key fetch
+and the database connection. In the `retained` profile the application reads the effective values at start and refuses
+anything outside the profile, and no setting widens it. An outside issuer that offers neither group is reached through
+a gateway of the operator: `jwk-set-uri` names the gateway, which offers the profile and fetches the keys from the
 issuer, while the `issuer` value does not change. The gateway can replace the keys, so it belongs to the trust
-boundary of the issuer. The database URL must carry `sslmode=verify-full` and `channelBinding=require` in `retained`,
-and no parameter that replaces that verification. The `migrate` and first-operator commands refuse the same settings
-before they open a connection.
+boundary of the issuer. The database URL must carry `sslmode=verify-full`, `channelBinding=require` and `sslrootcert`
+in `retained`, and no parameter that replaces that verification. The `migrate` and first-operator commands refuse the
+same settings before they open a connection.
 
 ### 5. P-384 certificates and when to change them
 
-Certificates are ECDSA P-384. ML-DSA in TLS certificates waits for the JDK (JDK-8381641 and later). Trigger to
-revisit: the first JDK release in the supported line with the `mldsa` TLS signature schemes, or a signer in
-the production chain that issues ML-DSA. Until then the limitation is known and written in the operations guide.
+Certificates are ECDSA P-384, and so are the signatures on them (`ecdsa_secp384r1_sha384`). The authority and the name
+of a certificate are verified by default, the kind of its key is not, so two more JVM properties accept this signature
+only (`jdk.tls.client.SignatureSchemes` and `jdk.tls.server.SignatureSchemes`): a database or a key endpoint with
+another certificate is refused in the handshake. A listener whose own certificate has another key does not start,
+because otherwise every probe would fail and no message would say why. ML-DSA in TLS certificates waits for the JDK
+(JDK-8381641 and later). Trigger to revisit: the first JDK release in the supported line with the `mldsa` TLS
+signature schemes, or a signer in the production chain that issues ML-DSA. Until then the limitation is known and
+written in the operations guide.
 
 ## Alternatives rejected
 

@@ -60,7 +60,17 @@ final class TlsPostgreSql implements AutoCloseable {
      * @throws Exception when the material cannot be generated or the container does not start
      */
     static TlsPostgreSql start(Path directory) throws Exception {
-        var material = SyntheticTlsMaterial.generate(directory, "OrderHub Synthetic Database CA", NAME);
+        return start(SyntheticTlsMaterial.generate(directory, "OrderHub Synthetic Database CA", NAME));
+    }
+
+    /**
+     * Starts the server with the given certificate, which may be outside the profile.
+     *
+     * @param material authority, certificate and key of the server
+     * @return the running server
+     * @throws Exception when the material cannot be read or the container does not start
+     */
+    static TlsPostgreSql start(SyntheticTlsMaterial material) throws Exception {
         var container = new GenericContainer<>(IMAGE)
                 .withEnv(Map.of("POSTGRES_DB", DATABASE, "POSTGRES_USER", USERNAME, "POSTGRES_PASSWORD", PASSWORD))
                 .withExposedPorts(5432)

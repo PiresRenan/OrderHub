@@ -208,4 +208,26 @@ class IssuerKeySourceTest {
         find("invented");
         assertThat(fetches).hasValue(2);
     }
+
+    @Test
+    void anIssuerThatPublishesNoKeyIsUnavailabilityWhetherItAnswersOrNot() throws Exception {
+        // Why: with no key held nobody can be judged; 401 would tell every client that its credential is wrong.
+        // Covers: a valid but empty key set, inside the fetch window, after it, with the issuer down, and the recovery.
+        // Prevents: an outage reported as 401 because the last good answer happened to be empty, and an answer that
+        // changes with the fetch window.
+        source();
+        published = new JWKSet();
+
+        assertThatThrownBy(() -> find("first")).isInstanceOf(JWKSetUnavailableException.class);
+        now.addAndGet(31 * SECOND);
+        assertThatThrownBy(() -> find("first")).isInstanceOf(JWKSetUnavailableException.class);
+        now.addAndGet(31 * SECOND);
+        down = true;
+        assertThatThrownBy(() -> find("first")).isInstanceOf(JWKSetUnavailableException.class);
+
+        down = false;
+        published = new JWKSet(first);
+        now.addAndGet(31 * SECOND);
+        assertThat(find("first")).hasSize(1);
+    }
 }

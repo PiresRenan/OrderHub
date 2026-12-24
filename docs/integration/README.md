@@ -94,13 +94,13 @@ ORDERHUB_SECURITY_JWT_ALGORITHMS=ML-DSA-87
 | `alg` | One of the algorithms declared for this issuer: `ML-DSA-87`, `RS256`, or both during a change. |
 | Key set | `https`, status `200`, no redirect, at most 64 KiB, 3.5 seconds for the whole answer. An ML-DSA key has `kty` `AKP`, `alg` `ML-DSA-87` and a `pub` of 2592 bytes (RFC 9964). A set that carries a private part is refused whole. |
 | Cache | 5 minutes, refreshed ahead; 1 hour of tolerance while the issuer is down; an unknown `kid` causes at most one fetch per 30 seconds. |
-| Issuer down and no key held | `503` with `Retry-After: 5`. |
+| No key held: the issuer is down or publishes none | `503` with `Retry-After: 5`. |
 
 To replace a signing key, publish the new one and wait 5 minutes before signing with it. Keep the old one published until
 the last token it signed has expired: when it leaves the set, its tokens stop working at the next refresh.
 
-Under the `retained` profile the endpoint of the provider must offer TLS 1.3 with `TLS_AES_256_GCM_SHA384` and
-`SecP384r1MLKEM1024`. For a provider that cannot, put a gateway in
+Under the `retained` profile the endpoint of the provider must offer TLS 1.3 with `TLS_AES_256_GCM_SHA384`,
+`SecP384r1MLKEM1024` and an ECDSA P-384 certificate. For a provider that cannot, put a gateway in
 between, as the [operations guide](../operations/README.md) explains.
 
 ## Browser origin admission

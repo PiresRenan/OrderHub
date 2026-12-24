@@ -20,7 +20,8 @@ import org.springframework.mock.env.MockEnvironment;
 class TlsProfileConfigurationTest {
 
     private static final String SAFE_URL =
-            "jdbc:postgresql://database.internal:5432/orderhub?sslmode=verify-full&channelBinding=require";
+            "jdbc:postgresql://database.internal:5432/orderhub?sslmode=verify-full&channelBinding=require"
+                    + "&sslrootcert=/etc/orderhub/database-ca/ca.crt";
 
     @SuppressWarnings("unchecked")
     private static ObjectProvider<JdbcConnectionDetails> none() {

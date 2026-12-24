@@ -32,7 +32,8 @@ class RetainedHttpsFailClosedTest {
 
     /** A database URL that meets the transport profile; nothing listens there, and no test reaches it. */
     private static final String PROFILE_URL =
-            "jdbc:postgresql://127.0.0.1:1/unreachable?sslmode=verify-full&channelBinding=require";
+            "jdbc:postgresql://127.0.0.1:1/unreachable?sslmode=verify-full&channelBinding=require"
+                    + "&sslrootcert=/unreachable/ca.crt";
 
     private static final String KEY_CANARY =
             "ORDERHUB-SYNTHETIC-PRIVATE-KEY-CANARY-7f3c";
@@ -128,6 +129,24 @@ class RetainedHttpsFailClosedTest {
                 .isNotInstanceOf(AssertionError.class)
                 .hasStackTraceContaining("spring.ssl.bundle.pem.orderhub-server.options.ciphers must be TLS_AES_256_GCM_SHA384")
                 .hasStackTraceContaining("has TLS_AES_128_GCM_SHA256, TLS_AES_256_GCM_SHA384");
+    }
+
+    /**
+     * Why: the certificate is part of the profile, and one with another key makes every handshake fail later, in the
+     * probes, where nobody sees the reason.
+     * Covers: a valid certificate of the right authority and name whose key is RSA.
+     * Prevents: a listener that authenticates outside the profile, and a replica that starts and never becomes ready.
+     */
+    @Test
+    void refusesAListenerCertificateWhoseKeyIsNotP384() throws Exception {
+        var material = SyntheticTlsMaterial.generateWithRsaKey(
+                directory, "Key Kind CA", RetainedHttpsTransportTest.SERVICE_IDENTITY);
+
+        assertThatThrownBy(() -> start(withMaterial(material, Map.of())))
+                .isNotInstanceOf(AssertionError.class)
+                .hasStackTraceContaining(
+                        "spring.ssl.bundle.pem.orderhub-server.keystore.certificate must have an ECDSA P-384 key")
+                .hasStackTraceContaining("has RSA");
     }
 
     /**

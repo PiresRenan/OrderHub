@@ -40,8 +40,8 @@ import io.github.piresrenan.orderhub.security.support.MlDsaTestSupport;
 /**
  * Why: the profile covers every connection of the application, and the retrieval of the public keys has its own client.
  * Covers: two key endpoints with the same certificate, one that offers only x25519 and one that offers the group of the
- * profile.
- * Prevents: keys that arrive over a key exchange outside the profile without anyone noticing.
+ * profile, and a third with the group of the profile and a certificate of the trusted authority whose key is RSA.
+ * Prevents: keys that arrive over a key exchange or a signature outside the profile without anyone noticing.
  */
 class KeyFetchGroupsTest {
 
@@ -49,16 +49,25 @@ class KeyFetchGroupsTest {
     private static SSLContext previous;
     private static SSLServerSocket classical;
     private static SSLServerSocket postQuantum;
+    private static SSLServerSocket rsaCertificate;
 
     @BeforeAll
     static void start() throws Exception {
         directory = Files.createTempDirectory("orderhub-key-groups");
         var material = SyntheticTlsMaterial.generate(directory, "Synthetic Issuer CA", "localhost");
         var keys = ("{\"keys\":[" + MlDsaTestSupport.generate("outside").jwk() + "]}").getBytes(StandardCharsets.UTF_8);
+        var withRsaKey = SyntheticTlsMaterial.generateWithRsaKey(
+                Files.createDirectory(directory.resolve("rsa")), "Synthetic Issuer CA", "localhost");
         previous = SSLContext.getDefault();
-        SSLContext.setDefault(context(material));
-        classical = endpoint("x25519", keys);
-        postQuantum = endpoint("SecP384r1MLKEM1024", keys);
+        // The client trusts both authorities; each endpoint shows its own certificate.
+        var trusted = List.of(certificate(material.caCertificate()), certificate(withRsaKey.caCertificate()));
+        SSLContext.setDefault(context(material, "EC", trusted));
+        var profile = List.of("ecdsa_secp384r1_sha384");
+        classical = endpoint(SSLContext.getDefault(), "x25519", profile, keys);
+        postQuantum = endpoint(SSLContext.getDefault(), "SecP384r1MLKEM1024", profile, keys);
+        // Its key signs with RSA; the authority signed the certificate with ECDSA, so the endpoint lists both.
+        rsaCertificate = endpoint(context(withRsaKey, "RSA", trusted), "SecP384r1MLKEM1024",
+                List.of("rsa_pss_rsae_sha384", "ecdsa_secp384r1_sha384"), keys);
     }
 
     @AfterAll
@@ -66,12 +75,20 @@ class KeyFetchGroupsTest {
         SSLContext.setDefault(previous);
         classical.close();
         postQuantum.close();
+        rsaCertificate.close();
         FileSystemUtils.deleteRecursively(directory);
     }
 
     @Test
     void anEndpointWithoutAPostQuantumGroupIsNotRead() throws Exception {
         try (var source = source(classical)) {
+            assertThatThrownBy(() -> keys(source)).isInstanceOf(JWKSetUnavailableException.class);
+        }
+    }
+
+    @Test
+    void anEndpointWithACertificateOutsideTheProfileIsNotRead() throws Exception {
+        try (var source = source(rsaCertificate)) {
             assertThatThrownBy(() -> keys(source)).isInstanceOf(JWKSetUnavailableException.class);
         }
     }
@@ -88,11 +105,14 @@ class KeyFetchGroupsTest {
                 JwkFetchProperties.defaults());
     }
 
-    private static SSLServerSocket endpoint(String group, byte[] keys) throws Exception {
-        var endpoint = (SSLServerSocket) SSLContext.getDefault().getServerSocketFactory()
+    /** The endpoint names its own group and signatures, so only the client decides whether they are acceptable. */
+    private static SSLServerSocket endpoint(SSLContext context, String group, List<String> signatures, byte[] keys)
+            throws Exception {
+        var endpoint = (SSLServerSocket) context.getServerSocketFactory()
                 .createServerSocket(0, 5, InetAddress.getLoopbackAddress());
         var offered = endpoint.getSSLParameters();
         offered.setNamedGroups(new String[] {group});
+        offered.setSignatureSchemes(signatures.toArray(String[]::new));
         endpoint.setSSLParameters(offered);
         Thread.ofVirtual().start(() -> serve(endpoint, keys));
         return endpoint;
@@ -117,12 +137,13 @@ class KeyFetchGroupsTest {
         }
     }
 
-    /** The certificate of the endpoint and the authority a client trusts, in one context. */
-    private static SSLContext context(SyntheticTlsMaterial material) throws Exception {
+    /** The certificate of the endpoint and the authorities a client trusts, in one context. */
+    private static SSLContext context(SyntheticTlsMaterial material, String keyAlgorithm, List<Certificate> authorities)
+            throws Exception {
         var certificate = certificate(material.serverCertificate());
         var authority = certificate(material.caCertificate());
         var encoded = Files.readString(material.serverPrivateKey()).replaceAll("-----[^-]+-----|\\s", "");
-        var key = KeyFactory.getInstance("EC").generatePrivate(new PKCS8EncodedKeySpec(Base64.getDecoder().decode(encoded)));
+        var key = KeyFactory.getInstance(keyAlgorithm).generatePrivate(new PKCS8EncodedKeySpec(Base64.getDecoder().decode(encoded)));
         var password = new char[0];
         var own = KeyStore.getInstance("PKCS12");
         own.load(null, null);
@@ -131,7 +152,9 @@ class KeyFetchGroupsTest {
         keyManagers.init(own, password);
         var trusted = KeyStore.getInstance("PKCS12");
         trusted.load(null, null);
-        trusted.setCertificateEntry("authority", authority);
+        for (var index = 0; index < authorities.size(); index++) {
+            trusted.setCertificateEntry("authority-" + index, authorities.get(index));
+        }
         var trustManagers = TrustManagerFactory.getInstance("PKIX");
         trustManagers.init(trusted);
         var context = SSLContext.getInstance("TLS");
