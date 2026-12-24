@@ -208,9 +208,8 @@ class FirstOperatorBootstrapCommandTest {
         var name = "command_case_" + DATABASES.incrementAndGet();
         new JdbcTemplate(new DriverManagerDataSource(POSTGRES.getJdbcUrl(), USERNAME, PASSWORD)).execute("CREATE DATABASE " + name);
         var flyway = Flyway.configure().dataSource(url(name), USERNAME, PASSWORD).locations("classpath:db/migration", "classpath:db/baseline");
-        if (target != null) {
-            flyway.target(target);
-        }
+        // Pinned: later forward migrations are qualified by their own tests.
+        flyway.target(target == null ? "46" : target);
         flyway.load().migrate();
         return name;
     }

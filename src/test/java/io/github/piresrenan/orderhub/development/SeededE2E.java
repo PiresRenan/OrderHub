@@ -38,7 +38,7 @@ final class SeededE2E implements AutoCloseable {
         this.context = context;
         this.app = "http://127.0.0.1:" + ((WebServerApplicationContext) context).getWebServer().getPort();
         this.issuer = context.getBean(DevelopmentIssuer.class).baseUri();
-        this.jdbc = new JdbcTemplate(context.getBean(javax.sql.DataSource.class));
+        this.jdbc = LocalDevelopmentApplication.ownerJdbc(context);
         this.manifest = json.readTree(send("GET", issuer + "/fixture", null, null, null, null).body());
     }
 

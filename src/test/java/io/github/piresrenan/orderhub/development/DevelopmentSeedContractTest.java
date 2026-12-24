@@ -120,7 +120,7 @@ class DevelopmentSeedContractTest {
         try (var context = LocalDevelopmentApplication.start(0, 0)) {
             var manifest = manifest(context);
             var app = app(context);
-            var jdbc = new JdbcTemplate(context.getBean(javax.sql.DataSource.class));
+            var jdbc = LocalDevelopmentApplication.ownerJdbc(context);
             var issuer = context.getBean(DevelopmentIssuer.class).baseUri();
             assertThat(jdbc.queryForObject("SELECT count(*) FROM tenants.tenants", Integer.class)).isEqualTo(5);
             assertThat(jdbc.queryForObject("SELECT count(*) FROM organizations.organizations", Integer.class)).isEqualTo(3);

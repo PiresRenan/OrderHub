@@ -38,7 +38,7 @@ class ReleaseQualificationJourneyTest {
         try (var context = LocalDevelopmentApplication.start(0, 0)) {
             var app = "http://127.0.0.1:" + ((WebServerApplicationContext) context).getWebServer().getPort();
             var issuer = context.getBean(DevelopmentIssuer.class).baseUri();
-            var jdbc = new JdbcTemplate(context.getBean(javax.sql.DataSource.class));
+            var jdbc = LocalDevelopmentApplication.ownerJdbc(context);
             var identities = context.getBean(ResolveExternalIdentityUseCase.class);
             var fixture = read(request("GET", issuer + "/fixture", null, null, null), 200);
             var originalTenant = fixture.get("tenantId").asString();

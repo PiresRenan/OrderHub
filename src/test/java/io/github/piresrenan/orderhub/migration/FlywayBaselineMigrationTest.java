@@ -85,8 +85,9 @@ class FlywayBaselineMigrationTest {
                 SET check_function_bodies = on; SET row_security = on
                 """);
         try (var pool = new HikariDataSource(config)) {
+            // Callbacks need a third connection that this two-connection pool cannot give; none applies at 44.
             assertThat(Flyway.configure().dataSource(pool).locations(HISTORY_LOCATION, BASELINE_LOCATION)
-                    .target("44").load().migrate().migrationsExecuted).isEqualTo(1);
+                    .skipDefaultCallbacks(true).target("44").load().migrate().migrationsExecuted).isEqualTo(1);
             // Borrow both at the same time so a fresh untouched connection cannot
             // hide altered session state on Flyway's returned pooled connection.
             try (var first = pool.getConnection(); var second = pool.getConnection()) {
