@@ -161,6 +161,20 @@ Consequences for OH-022:
 - Customer-related operations and every other deferred capability stay outside; the amendment
   admits only the capabilities listed above and sets no precedent.
 
+## Scope amendment — Customer ordering admitted to v1.0.0
+
+The amendment above left Customer-related operations outside v1.0.0. This amendment admits them,
+and only them: OH-046, Customer ordering from end to end
+([ADR-0032](ADR-0032-customer-ordering.md), [#80](https://github.com/PiresRenan/OrderHub/issues/80)).
+
+The reason is that without them v1.0.0 cannot take an Order without manual database writes: no
+operation creates a Customer, a Customer cannot see what may be ordered or what it ordered, the
+company cannot see what it received, and an Order keeps no price or date.
+
+The operations, permissions and forward-only migrations are the ones ADR-0032 freezes. The earlier
+statement that CustomerProfile provisioning is an existing controlled prerequisite is historical
+once ADR-0032 is implemented. Everything else stays outside, as ADR-0032 lists.
+
 ## Decision
 
 Use Spring CORS processing on the existing business and bootstrap chains with an
