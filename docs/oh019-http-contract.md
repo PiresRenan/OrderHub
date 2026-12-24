@@ -63,7 +63,7 @@ Normal Staff issuance requires current Tenant Staff authority and
 `TENANT_MEMBERS_MANAGE`. Optional roles additionally require the existing
 role/delegation rules and independent role permissions. New issuance returns
 `{intentId,credential,expiresAt}`, replay only `{intentId}`, and a changed
-operation fingerprint is a conflict. Configured Staff TTL is currently 30 minutes.
+operation fingerprint is a conflict. Configured Staff TTL is currently 15 minutes.
 
 Initial Staff is an explicit ceremony requiring `PLATFORM_TENANTS_MANAGE` and
 no historical Staff or completed cold start. It establishes the explicit v1

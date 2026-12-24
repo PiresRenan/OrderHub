@@ -2746,7 +2746,7 @@
     },
     "/administration/tenants/{tenantId}/staff-provisioning": {
       "post": {
-        "description": "Requires a bearer-bound internal User, active Tenant/membership and current TENANT_MEMBERS_MANAGE Staff authority within the workforce ceiling. Client operationId durably identifies issuance and correlationId attributes it. The first response returns the credential once; a matching replay returns only the identifier, never a recoverable credential. After a lost initial response, cancel the old proof and issue with a new operationId. Optional initialRoleCode additionally requires role-assignment/delegation authority, with independent privileged-role permission where applicable. Proof lifetime uses the configured Staff TTL (default 30 minutes). Successful responses carry Cache-Control: no-store.",
+        "description": "Requires a bearer-bound internal User, active Tenant/membership and current TENANT_MEMBERS_MANAGE Staff authority within the workforce ceiling. Client operationId durably identifies issuance and correlationId attributes it. The first response returns the credential once; a matching replay returns only the identifier, never a recoverable credential. After a lost initial response, cancel the old proof and issue with a new operationId. Optional initialRoleCode additionally requires role-assignment/delegation authority, with independent privileged-role permission where applicable. Proof lifetime uses the configured Staff TTL (default 15 minutes). Successful responses carry Cache-Control: no-store.",
         "operationId": "identityIssueStaffProvisioning",
         "parameters": [
           {

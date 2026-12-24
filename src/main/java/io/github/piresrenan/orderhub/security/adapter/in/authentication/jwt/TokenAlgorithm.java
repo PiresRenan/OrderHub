@@ -19,7 +19,7 @@ public enum TokenAlgorithm {
     /** ML-DSA-87 (FIPS 204) with the JDK signature implementation and an empty context. */
     ML_DSA_87("ML-DSA-87"),
 
-    /** RSASSA-PKCS1-v1_5 with SHA-256, still used by the current identity provider and by Amazon Cognito. */
+    /** RSASSA-PKCS1-v1_5 (the signature of the JOSE name RS256), still used by the current identity provider and by Amazon Cognito. */
     RS256("RS256");
 
     private final String jwsName;

@@ -6,6 +6,7 @@ Staff, Customer ownership, role/permission and Platform/Organization authority
 are separate concepts. No JWT claim or caller-supplied Tenant UUID replaces
 those checks.
 
+The [threat model](threat-model.md) lists each threat, the control against it and the test that fails without it.
 Configuration and operational procedures live in the
 [configuration reference](../operations/configuration.md) and
 [operations guide](../operations/README.md). The accepted design is recorded in
@@ -78,6 +79,20 @@ Recovery from SUSPENDED is explicit; TERMINATED is not silently reactivated.
 Historical Staff, Customer, Order and audit records are not deleted when access
 is removed.
 
+### A person who comes back to a Tenant
+
+- **Suspended.** An authorized Staff member recovers the membership with
+  `POST /administration/tenants/{tenantId}/memberships/{subjectId}/recover`. The same internal User, role
+  assignments and history apply again.
+- **Terminated.** Termination is final: no operation reactivates that membership, and the provider identity
+  that was bound to it is never freed for another User. The person returns as a new internal User, through the
+  normal flow: a new account at the identity provider, then a Staff invitation (or, for a Customer, an account
+  link proof) issued by someone with `TENANT_MEMBERS_MANAGE`, who also decides which role the person gets back.
+  Nothing is carried over from the earlier User; the earlier records stay attributed to it. Revoke the earlier
+  identity at the provider as well.
+- **Never** edit the database to reopen a membership. The audit trail and the locks that protect it assume the
+  states only move forward.
+
 ## Business and administrative authority
 
 | Caller relationship | Authority boundary |
@@ -87,6 +102,13 @@ is removed.
 | Linked Customer | Customer-owned self-service actions for the proved account relationship; no Staff authority. |
 | Platform administrative grant | Its explicit Platform action, such as `PLATFORM_TENANTS_MANAGE`; no implicit access to Tenant-private Catalog, Inventory or Customer Orders. |
 | Organization administrative grant | Its explicit Organization scope and action; no automatic Tenant business authority. |
+
+Separation of duties is not active in 1.0.0. The constraint types exist
+(`AuthorizationConstraint`, `StaticSeparationOfDutyConstraint`), but no constraint is registered, so the
+application does not stop one person from holding two roles an organization may want kept apart. Only point rules
+apply: a membership cannot be changed by its own subject, and a privileged role needs its own permission to be
+assigned, to oneself as to anyone. An organization that needs the rule enforces it by process until a
+constraint is registered.
 
 There is no `PLATFORM_ROOT` type or universal superuser bypass. Initial Staff
 provisioning is a specific Platform ceremony, not a way to treat Platform
@@ -113,10 +135,13 @@ select additional authority.
 
 | Proof | Default lifetime | Issuance and consumption |
 | --- | --- | --- |
-| Staff provisioning | Configured `30m` default | Privileged issuance freezes the intended Tenant/placement/optional role. Consumption revalidates authority and joins User, binding, membership, Staff and role/evidence effects in one transaction. |
+| Staff provisioning | Configured `15m` default | Privileged issuance freezes the intended Tenant/placement/optional role. Consumption revalidates authority and joins User, binding, membership, Staff and role/evidence effects in one transaction. |
 | Customer account link | Fixed `15m`, PostgreSQL time | Current authorized Staff issues for an existing Customer. An already authenticated internal User consumes it; knowledge of Customer UUID alone is not proof. |
 | External identity link | Fixed `15m`, PostgreSQL time | An authenticated User issues a proof. An independently verified external identity consumes it and links to that same User. |
 
+Every one-time credential lives for 15 minutes, the Staff invitation included. A credential travels only over
+TLS (the retained listener serves nothing else) and is never written to a log: the credential-bearing DTOs print
+a redacted text, and the commands and the startup guard print no credential, URL or user name.
 Proofs use 256 bits of cryptographic entropy. Persistence retains a SHA-384
 digest, not the raw credential. New issuance returns the raw credential once;
 matching replay returns only the existing proof/intent identifier, never another
@@ -161,7 +186,7 @@ management APIs.
 
 Generated OpenAPI and Swagger UI are disabled by default, including ordinary
 staging/production configurations. The `dev` profile enables them. Anonymous
-documentation additionally requires that none of `prod`, `production`,
+documentation additionally requires that none of `retained`, `prod`, `production`,
 `staging` or `pre-release` is active. Enabling documentation outside that
 condition leaves it behind the normal internal-user bearer boundary. Mixing
 profiles can change property enablement, so review both effective configuration
@@ -199,6 +224,9 @@ in again for no reason. A token with an unknown `kid` is still a `401`.
 A request body above `orderhub.http.max-request-body-bytes` (1 MiB by default) receives `413` with the
 `request-too-large` code. The bytes are counted while the body is read, with or without `Content-Length`, and
 only after authentication, so an unauthenticated caller gets `401` without the server reading the body.
+The attempt rate of the two bootstrap paths is limited at the edge (ingress or gateway) of the deployment, not in
+the application: each attempt needs a verified token and a credential of 256 bits, and the edge is where a source
+address can be counted. Configure that limit before exposing a retained deployment.
 The two bootstrap paths use their dedicated bounded authentication code. No
 decoder exception, raw token, claim value or subject is reflected in those
 responses. Business/framework failures retain operation-specific HTTP semantics;

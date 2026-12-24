@@ -114,7 +114,7 @@ defaults unless the table explicitly identifies a Java fallback.
 | `orderhub.orders.idempotency.acquisition-timeout` | Duration / `500ms` | Required; must convert to at least 1 millisecond without long overflow. Submillisecond fractions are truncated by `Duration.toMillis`. PostgreSQL also has its own supported `lock_timeout` range; very large Java-valid values need not be usable by the database. |
 | `orderhub.catalog.administration.transaction-timeout-seconds` | Integer seconds / Java fallback `5` | At least 1; smaller values reject composition. |
 | `orderhub.inventory.administration.transaction-timeout-seconds` | Integer seconds / Java fallback `5` | At least 1; smaller values reject composition. |
-| `orderhub.workforce.staff-provisioning.intent-ttl` | Duration / `30m` | Required, positive; null/zero/negative rejects composition. No additional upper policy bound is implemented. |
+| `orderhub.workforce.staff-provisioning.intent-ttl` | Duration / `15m` | Required, positive; null/zero/negative rejects composition. No additional upper policy bound is implemented. |
 
 The idempotency timeout applies only while claiming a durable create-Order key;
 the adapter restores the previous PostgreSQL lock timeout before Catalog and

@@ -76,6 +76,17 @@ The project follows Semantic Versioning.
 - The request body buffer grows with the bytes that arrive instead of reserving the declared length, and
   activating a Product that does not exist in the Tenant answers `404`, as the contract declares.
 
+### Security documents and guards (#79)
+
+- New `docs/security/threat-model.md` links each threat to a control and to a test that exists; a test checks
+  every citation. The security overview now states that separation of duties is not active in 1.0.0, the
+  procedure for a person who comes back to a Tenant, and where the attempt rate of the bootstrap routes is limited.
+- The Staff invitation now lives for 15 minutes by default (it was 30), like every other one-time credential.
+  `orderhub.workforce.staff-provisioning.intent-ttl` keeps its meaning; a deployment that sets it explicitly is
+  not changed.
+- Anonymous API documentation is also refused under the `retained` profile, besides `production`, `prod`,
+  `staging` and `pre-release`.
+
 ### Build rules and support policy (#77)
 
 - The Maven build enforces dependency convergence, a JDK in `[25,26)`, bytecode for Java 25, Maven
