@@ -156,6 +156,17 @@ class RequestBodyLimitFilterTest {
     }
 
     @Test
+    void theBufferStartsSmallWhateverLengthTheCallerDeclares() {
+        // Why: a declared length costs the caller nothing; reserving it at once lets many idle requests fill the memory.
+        // Covers: the first allocation for no length, a small length, the limit and a length far above it.
+        // Prevents: memory reserved for bytes that never arrive.
+        assertThat(RequestBodyLimitFilter.initialCapacity(-1)).isEqualTo(8192);
+        assertThat(RequestBodyLimitFilter.initialCapacity(100)).isEqualTo(100);
+        assertThat(RequestBodyLimitFilter.initialCapacity(1_048_576)).isEqualTo(8192);
+        assertThat(RequestBodyLimitFilter.initialCapacity(Long.MAX_VALUE)).isEqualTo(8192);
+    }
+
+    @Test
     void theLimitMustBePositiveAndBounded() {
         // Why: a limit of zero or a negative value would refuse everything or nothing.
         // Covers: zero, negative and the largest int.

@@ -59,7 +59,7 @@ final class RequestBodyLimitFilter extends OncePerRequestFilter {
             refuse(response);
             return;
         }
-        var body = new ByteArrayOutputStream(declared > 0 ? (int) declared : BUFFER);
+        var body = new ByteArrayOutputStream(initialCapacity(declared));
         var buffer = new byte[BUFFER];
         var total = 0;
         var input = request.getInputStream();
@@ -76,6 +76,11 @@ final class RequestBodyLimitFilter extends OncePerRequestFilter {
             return;
         }
         chain.doFilter(new BufferedBodyRequest(request, body.toByteArray()), response);
+    }
+
+    /** The first allocation for a body; a declared length is the caller's word, so only its small part is trusted. */
+    static int initialCapacity(long declared) {
+        return declared > 0 && declared < BUFFER ? (int) declared : BUFFER;
     }
 
     private static void refuse(HttpServletResponse response) throws IOException {

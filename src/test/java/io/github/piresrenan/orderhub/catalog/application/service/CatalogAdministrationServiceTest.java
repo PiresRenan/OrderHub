@@ -66,11 +66,23 @@ class CatalogAdministrationServiceTest {
     }
 
     @Test
-    void activationLocksVariantWitnessBeforeProductAndRejectsWithoutOne() {
+    void activationOfAProductThatExistsWithoutAnActiveVariantIsAStateConflict() {
+        var stored = Product.rehydrate(id, tenant, "Name", "name", null, null, List.of(), ProductStatus.DRAFT);
         when(repository.lockActivationWitness(tenant, id)).thenReturn(java.util.Optional.empty());
+        when(repository.product(tenant, id, false)).thenReturn(java.util.Optional.of(new CatalogRevision<>(stored, 1)));
         assertThatThrownBy(() -> service.activateProduct(actor, id, 1))
                 .isInstanceOf(CatalogAdminConflictException.class);
-        verify(repository, never()).product(any(), any(), anyBoolean());
+        verify(repository, never()).product(any(), any(), eq(true));
+        verify(repository, never()).updateProduct(any(), anyLong());
+    }
+
+    @Test
+    void activationOfAProductThatDoesNotExistInTheTenantIsNotFound() {
+        when(repository.lockActivationWitness(tenant, id)).thenReturn(java.util.Optional.empty());
+        when(repository.product(tenant, id, false)).thenReturn(java.util.Optional.empty());
+        assertThatThrownBy(() -> service.activateProduct(actor, id, 1))
+                .isInstanceOf(CatalogAdminNotFoundException.class);
+        verify(repository, never()).updateProduct(any(), anyLong());
     }
 
     @Test

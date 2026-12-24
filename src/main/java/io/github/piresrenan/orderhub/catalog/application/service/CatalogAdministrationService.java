@@ -55,7 +55,7 @@ public final class CatalogAdministrationService {
         authorizer.require(actor,CatalogAdminPermission.MANAGE);
         return transactions.execute(() -> {
             // One stable sellable witness is sufficient; acquire Variant before Product.
-            var witness=repository.lockActivationWitness(actor.tenantId(),id).orElseThrow(CatalogAdminConflictException::new);
+            var witness=repository.lockActivationWitness(actor.tenantId(),id).orElseThrow(() -> noWitness(actor,id));
             return mutateProduct(actor,id,expectedRevision,"PRODUCT_ACTIVATED",old -> old.activate(List.of(witness)));
         });
     }
@@ -137,6 +137,11 @@ public final class CatalogAdministrationService {
         repository.updateProduct(changed,expected);
         audit(actor,id,action,expected,expected+1);
         return new CatalogRevision<>(changed,expected+1);
+    }
+    /** A Product that is absent from the Tenant is not found; one that exists without a sellable witness conflicts. */
+    private RuntimeException noWitness(CatalogAdminContext actor,UUID id) {
+        return repository.product(actor.tenantId(),id,false).isEmpty()
+                ? new CatalogAdminNotFoundException() : new CatalogAdminConflictException();
     }
     /** Records only accountability and revision facts inside the authoritative transaction. */
     private void audit(CatalogAdminContext actor,UUID id,String action,long before,long after) {

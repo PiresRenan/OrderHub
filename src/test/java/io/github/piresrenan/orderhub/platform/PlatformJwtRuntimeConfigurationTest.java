@@ -133,6 +133,24 @@ class PlatformJwtRuntimeConfigurationTest {
     }
 
     /**
+     * Verifies that the previous-version check hands the algorithm list to the version it starts.
+     *
+     * <p>Why: the list is mandatory from this release on, and a previous version that does not know it ignores it.</p>
+     *
+     * <p>Covers: the environment passed by the previous-version script to the container it starts.</p>
+     *
+     * <p>Prevents: a rollback check that cannot start the older version because the variable is missing.</p>
+     */
+    @Test
+    void previousVersionCheckPassesTheTokenAlgorithms() throws IOException {
+
+        var script = read(Path.of("scripts/previous-version.sh"));
+
+        assertThat(script)
+                .contains("--env \"ORDERHUB_SECURITY_JWT_ALGORITHMS=${ORDERHUB_SECURITY_JWT_ALGORITHMS:?");
+    }
+
+    /**
      * Reads a repository-owned text artifact used by a platform contract test.
      *
      * @param path repository-relative artifact path

@@ -62,10 +62,6 @@ class NegativeAuthorizationMatrixE2ETest {
         }
     }
 
-    /** Operations whose answer for a resource that is absent, or not the caller's, is not the default 404. */
-    private static final Map<String, Integer> ABSENT_STATUS = Map.of(
-            "catalogActivateProduct", 409);
-
     /** One row per operation: the kind, the permission the owner enforces and the persona that holds it. */
     private static final Map<String, Row> TABLE = table();
 
@@ -470,11 +466,10 @@ class NegativeAuthorizationMatrixE2ETest {
         // A resource of this Tenant addressed from another Tenant: "not yours" and "does not exist" are one answer.
         var resource = resourceParameter(operation);
         if (row.kind() == Kind.TENANT_STAFF && resource != null) {
-            var expected = ABSENT_STATUS.getOrDefault(id, 404);
             var notYours = send(operation, "beta-admin", "beta", "VALID_BODY", null);
             var absent = send(operation, "beta-admin", "beta", "VALID_BODY", Map.of(resource, UUID.randomUUID().toString()));
             counts[0] += 2;
-            expect(failures, id + " resource of another Tenant", notYours.status(), expected);
+            expect(failures, id + " resource of another Tenant", notYours.status(), 404);
             sameAnswer(failures, id + " resource of another Tenant versus an absent one", notYours, absent);
         }
         if (row.kind() == Kind.TENANT_CUSTOMER && "ordersView".equals(id)) {
