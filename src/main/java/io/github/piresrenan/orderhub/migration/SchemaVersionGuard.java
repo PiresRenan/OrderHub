@@ -39,7 +39,8 @@ public final class SchemaVersionGuard {
         var pending = new ArrayList<String>();
         var failed = new ArrayList<String>();
         for (MigrationInfo migration : flyway.info().all()) {
-            if (isBaseline(migration)) {
+            // Baseline migrations only shortcut an empty database; the normal versions stay pending there.
+            if (migration.getType().isBaseline()) {
                 continue;
             }
             var state = migration.getState();
@@ -61,16 +62,6 @@ public final class SchemaVersionGuard {
         }
         message.append(" Run the migration step before starting the application.");
         throw new SchemaNotReadyException(message.toString());
-    }
-
-    /** Baseline migrations only shortcut an empty database; the normal versions stay pending there. */
-    private static boolean isBaseline(MigrationInfo migration) {
-        var script = migration.getScript();
-        if (script == null) {
-            return false;
-        }
-        var name = script.substring(Math.max(script.lastIndexOf('/'), script.lastIndexOf('\\')) + 1);
-        return name.length() > 1 && name.charAt(0) == 'B' && Character.isDigit(name.charAt(1));
     }
 
     private static String label(MigrationInfo migration) {
