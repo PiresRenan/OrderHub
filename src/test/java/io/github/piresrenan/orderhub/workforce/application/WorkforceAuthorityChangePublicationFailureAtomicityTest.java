@@ -24,6 +24,7 @@ import io.github.piresrenan.orderhub.support.PostgreSqlTestConfiguration;
 import io.github.piresrenan.orderhub.workforce.application.model.PrivilegedPositionChangeCommand;
 import io.github.piresrenan.orderhub.workforce.application.port.out.WorkforceTransactionExecutor;
 import io.github.piresrenan.orderhub.workforce.application.service.PrivilegedPositionChangeExecutionService;
+import io.github.piresrenan.orderhub.support.TestTables;
 
 /**
  * Proves that a real failure to record durable delivery intent prevents the
@@ -83,27 +84,27 @@ class WorkforceAuthorityChangePublicationFailureAtomicityTest {
     @BeforeEach
     void cleanWorkforceAndAnalyticalState() {
 
-        jdbcTemplate.execute(
-                """
-                TRUNCATE TABLE
-                    workforce.audit_events,
-                    workforce.reporting_relationships,
-                    workforce.staff_placements,
-                    workforce.job_position_permissions,
-                    workforce.job_positions,
-                    workforce.departments,
-                    workforce.staff_profiles
-                CASCADE
-                """);
+        TestTables.truncate(
+                jdbcTemplate,
+                "workforce.audit_events",
+                "workforce.reporting_relationships",
+                "workforce.staff_placements",
+                "workforce.job_position_permissions",
+                "workforce.job_positions",
+                "workforce.departments",
+                "workforce.staff_profiles");
 
-        jdbcTemplate.execute(
-                "TRUNCATE TABLE analytics.workforce_authority_change_facts");
+        TestTables.truncate(
+                jdbcTemplate,
+                "analytics.workforce_authority_change_facts");
 
-        jdbcTemplate.execute(
-                "TRUNCATE TABLE analytics.subject_pseudonyms");
+        TestTables.truncate(
+                jdbcTemplate,
+                "analytics.subject_pseudonyms");
 
-        jdbcTemplate.execute(
-                "TRUNCATE TABLE public.event_publication");
+        TestTables.truncate(
+                jdbcTemplate,
+                "public.event_publication");
     }
 
     @Test

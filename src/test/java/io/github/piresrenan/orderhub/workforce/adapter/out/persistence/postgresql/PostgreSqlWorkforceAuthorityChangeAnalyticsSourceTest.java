@@ -30,6 +30,7 @@ import io.github.piresrenan.orderhub.workforce.application.port.out.WorkforceAud
 import io.github.piresrenan.orderhub.workforce.application.port.out.WorkforceAuthorityChangeAnalyticsSourceRepository;
 import io.github.piresrenan.orderhub.workforce.application.service.ResolveWorkforceAuthorityChangeAnalyticsSourceService;
 import io.github.piresrenan.orderhub.workforce.domain.model.StaffStatus;
+import io.github.piresrenan.orderhub.support.TestTables;
 
 @Testcontainers
 class PostgreSqlWorkforceAuthorityChangeAnalyticsSourceTest {
@@ -112,8 +113,9 @@ class PostgreSqlWorkforceAuthorityChangeAnalyticsSourceTest {
     @BeforeEach
     void resetAuditStorage() {
 
-        jdbcTemplate.update(
-                "TRUNCATE TABLE workforce.audit_events");
+        TestTables.truncate(
+                jdbcTemplate,
+                "workforce.audit_events");
 
         auditRepository =
                 new PostgreSqlWorkforceAuditRepository(

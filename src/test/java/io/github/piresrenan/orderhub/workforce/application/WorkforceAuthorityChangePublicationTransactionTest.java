@@ -34,6 +34,7 @@ import io.github.piresrenan.orderhub.workforce.application.service.AuditedWorkfo
 import io.github.piresrenan.orderhub.workforce.application.service.PrivilegedPositionChangeExecutionService;
 import io.github.piresrenan.orderhub.workforce.domain.model.StaffStatus;
 import io.github.piresrenan.orderhub.workforce.domain.model.WorkforceMutationDecision;
+import io.github.piresrenan.orderhub.support.TestTables;
 
 /**
  * Proves that every privilege-significant workforce audit path registers one
@@ -94,21 +95,19 @@ class WorkforceAuthorityChangePublicationTransactionTest {
     @BeforeEach
     void cleanWorkforceAndPublicationState() {
 
-        jdbcTemplate.execute(
-                """
-                TRUNCATE TABLE
-                    workforce.audit_events,
-                    workforce.reporting_relationships,
-                    workforce.staff_placements,
-                    workforce.job_position_permissions,
-                    workforce.job_positions,
-                    workforce.departments,
-                    workforce.staff_profiles
-                CASCADE
-                """);
+        TestTables.truncate(
+                jdbcTemplate,
+                "workforce.audit_events",
+                "workforce.reporting_relationships",
+                "workforce.staff_placements",
+                "workforce.job_position_permissions",
+                "workforce.job_positions",
+                "workforce.departments",
+                "workforce.staff_profiles");
 
-        jdbcTemplate.execute(
-                "TRUNCATE TABLE public.event_publication");
+        TestTables.truncate(
+                jdbcTemplate,
+                "public.event_publication");
 
         TestPublicationTargetConfiguration.RECEIVED.clear();
     }

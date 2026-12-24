@@ -20,6 +20,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
+import io.github.piresrenan.orderhub.support.TestTables;
 
 @Testcontainers
 class PostgreSqlWorkforceAuditTransactionTest {
@@ -71,33 +72,27 @@ class PostgreSqlWorkforceAuditTransactionTest {
     void cleanWorkforceState() {
 
         if (auditTableExists()) {
-            jdbcTemplate.execute(
-                    """
-                    TRUNCATE TABLE
-                        workforce.audit_events,
-                        workforce.reporting_relationships,
-                        workforce.staff_placements,
-                        workforce.job_position_permissions,
-                        workforce.job_positions,
-                        workforce.departments,
-                        workforce.staff_profiles
-                    CASCADE
-                    """);
+            TestTables.truncate(
+                jdbcTemplate,
+                "workforce.audit_events",
+                "workforce.reporting_relationships",
+                "workforce.staff_placements",
+                "workforce.job_position_permissions",
+                "workforce.job_positions",
+                "workforce.departments",
+                "workforce.staff_profiles");
 
             return;
         }
 
-        jdbcTemplate.execute(
-                """
-                TRUNCATE TABLE
-                    workforce.reporting_relationships,
-                    workforce.staff_placements,
-                    workforce.job_position_permissions,
-                    workforce.job_positions,
-                    workforce.departments,
-                    workforce.staff_profiles
-                CASCADE
-                """);
+        TestTables.truncate(
+                jdbcTemplate,
+                "workforce.reporting_relationships",
+                "workforce.staff_placements",
+                "workforce.job_position_permissions",
+                "workforce.job_positions",
+                "workforce.departments",
+                "workforce.staff_profiles");
     }
 
     @Test

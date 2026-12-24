@@ -28,6 +28,7 @@ import io.github.piresrenan.orderhub.workforce.application.model.WorkforceAuditS
 import io.github.piresrenan.orderhub.workforce.application.port.out.WorkforceAuditPersistenceException;
 import io.github.piresrenan.orderhub.workforce.application.port.out.WorkforceAuditRepository;
 import io.github.piresrenan.orderhub.workforce.domain.model.StaffStatus;
+import io.github.piresrenan.orderhub.support.TestTables;
 
 @Testcontainers
 class PostgreSqlWorkforceAuditRepositoryTest {
@@ -80,8 +81,9 @@ class PostgreSqlWorkforceAuditRepositoryTest {
     @BeforeEach
     void resetAuditStorage() {
 
-        jdbcTemplate.update(
-                "TRUNCATE TABLE workforce.audit_events");
+        TestTables.truncate(
+                jdbcTemplate,
+                "workforce.audit_events");
 
         repository =
                 new PostgreSqlWorkforceAuditRepository(

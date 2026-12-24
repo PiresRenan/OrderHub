@@ -102,6 +102,19 @@ class DatabaseAccountsTest {
     }
 
     @Test
+    void neitherAccountCanSwitchOffTheTriggersWithTheReplicationRole() throws Exception {
+        var database = migrated();
+        for (var account : new String[] {DatabaseAccounts.OWNER, DatabaseAccounts.APP}) {
+            try (var connection = DatabaseAccounts.connect(POSTGRES, database, account)) {
+                assertThat(sqlState(connection, "SET session_replication_role = replica"))
+                        .as("%s SET", account).isEqualTo(PERMISSION_DENIED);
+                assertThat(sqlState(connection, "SET LOCAL session_replication_role = replica"))
+                        .as("%s SET LOCAL", account).isEqualTo(PERMISSION_DENIED);
+            }
+        }
+    }
+
+    @Test
     void lockingPrivilegesComeOnlyWhereTheCodeNeedsThem() throws Exception {
         var database = migrated();
         try (var app = DatabaseAccounts.connect(POSTGRES, database, DatabaseAccounts.APP)) {
