@@ -20,6 +20,9 @@ The generated contract still has 61 operations, with canonical LF OpenAPI sha256
 `ba175bc784ddd2d519b54cf9cbc7a8a28a51065bacb5d1210f4f7d4df7c1dc8a`. Migrations remain
 V1–V46, and no business contract changed.
 
+Amended by [ADR-0029](ADR-0029-token-algorithms-key-retrieval-and-transport-profile.md): the protocol and cipher
+row below is replaced by TLS 1.3 only with `TLS_AES_256_GCM_SHA384` and the ML-KEM key exchange groups.
+
 Task: OH-027, [Issue #60](https://github.com/PiresRenan/OrderHub/issues/60).
 Cross-project context: OrderHub-Web-BFF BFF-013 (#14), BFF ADR-0009 D027 (retained
 security envelope: browser -> BFF, BFF -> Identity and BFF -> OrderHub over HTTPS).
