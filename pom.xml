@@ -399,6 +399,10 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
+                    <!-- Tests read the console as text; a test of the structured console sets the format itself. -->
+                    <systemPropertyVariables>
+                        <logging.structured.format.console></logging.structured.format.console>
+                    </systemPropertyVariables>
                     <argLine>@{argLine} "-javaagent:${org.mockito:mockito-core:jar}" -XX:-EnableDynamicAgentLoading -Djdk.tls.namedGroups=MLKEM1024,SecP384r1MLKEM1024 -Djdk.tls.client.protocols=TLSv1.3 -Djdk.tls.client.cipherSuites=TLS_AES_256_GCM_SHA384 -Djdk.tls.server.cipherSuites=TLS_AES_256_GCM_SHA384 -Djdk.tls.client.SignatureSchemes=ecdsa_secp384r1_sha384 -Djdk.tls.server.SignatureSchemes=ecdsa_secp384r1_sha384</argLine>
                 </configuration>
             </plugin>

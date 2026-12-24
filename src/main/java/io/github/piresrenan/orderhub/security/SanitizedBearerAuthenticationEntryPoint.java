@@ -6,6 +6,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 
+import io.github.piresrenan.orderhub.telemetry.OperationalEvent;
+
 /** Keeps Resource Server diagnostics and untrusted bearer material outside the public failure contract. */
 final class SanitizedBearerAuthenticationEntryPoint implements AuthenticationEntryPoint {
     /** Separates temporary identity-store unavailability from invalid credentials without reflecting either cause. */
@@ -46,6 +48,7 @@ final class SanitizedBearerAuthenticationEntryPoint implements AuthenticationEnt
     }
 
     private static void writeUnavailable(HttpServletResponse response, String retryAfter) throws IOException {
+        OperationalEvent.AUTHENTICATION_UNAVAILABLE.record();
         response.setStatus(503);
         response.setContentType("application/problem+json");
         response.setHeader("Cache-Control", "no-store");

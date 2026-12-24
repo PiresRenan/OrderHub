@@ -7,6 +7,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.StreamSupport;
@@ -123,6 +124,17 @@ final class SeededE2E implements AutoCloseable {
 
     /** The pool of the application account, as the running application uses it. */
     javax.sql.DataSource applicationDataSource() { return context.getBean(javax.sql.DataSource.class); }
+
+    /** Calls with the caller's trace context. */
+    HttpResponse<String> traced(String method, String path, String bearer, String tenantId, String traceId)
+            throws Exception {
+        return client.send(HttpRequest.newBuilder(URI.create(app + path)).timeout(Duration.ofSeconds(15))
+                .header("Authorization", "Bearer " + bearer).header("X-Tenant-Id", tenantId)
+                .header("traceparent", "00-" + traceId + "-00f067aa0ba902b7-01")
+                .method(method, HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    List<String> beans(Class<?> type) { return java.util.List.of(context.getBeanNamesForType(type)); }
 
     <T> T bean(Class<T> type) { return context.getBean(type); }
 

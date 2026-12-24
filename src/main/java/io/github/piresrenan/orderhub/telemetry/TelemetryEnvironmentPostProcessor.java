@@ -28,6 +28,7 @@ class TelemetryEnvironmentPostProcessor implements EnvironmentPostProcessor, Ord
             settings.put("management.otlp.metrics.export.url", endpoint.metrics());
             settings.put("management.opentelemetry.tracing.export.otlp.endpoint", endpoint.traces());
         }
+        settings.put("logging.structured.json.stacktrace.printer", MessageFreeStackTraces.class.getName());
         environment.getPropertySources().addFirst(new MapPropertySource("orderhubTelemetry", settings));
     }
 

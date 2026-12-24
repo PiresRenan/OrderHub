@@ -9,7 +9,8 @@
  * </p>
  *
  * <p>
- * The single permitted dependency is the reviewed workforce named interface
+ * The other permitted dependency is telemetry, to log a failed projection or
+ * cleanup. The operational one is the reviewed workforce named interface
  * that carries the authority-change notification and its bounded source
  * contract. Naming the interface rather than the module keeps workforce
  * persistence, configuration and internal services unreachable, so the edge
@@ -18,6 +19,6 @@
  * </p>
  */
 @org.springframework.modulith.ApplicationModule(
-        allowedDependencies = "workforce :: authority-change-analytics-source"
+        allowedDependencies = {"workforce :: authority-change-analytics-source", "telemetry"}
 )
 package io.github.piresrenan.orderhub.analytics;

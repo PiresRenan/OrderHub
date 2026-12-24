@@ -9,6 +9,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import io.micrometer.core.instrument.MeterRegistry;
 
 import io.github.piresrenan.orderhub.analytics.application.service.WorkforceAuthorityChangeProjectionResult;
+import io.github.piresrenan.orderhub.telemetry.OperationalEvent;
 import io.github.piresrenan.orderhub.analytics.application.service.WorkforceAuthorityChangeProjectionService;
 import io.github.piresrenan.orderhub.workforce.application.model.WorkforceAuthorityChangeAuditRecorded;
 
@@ -190,6 +191,10 @@ public class WorkforceAuthorityChangeAuditRecordedListener {
      */
     private void count(
             String result) {
+
+        if (FAILED_RESULT.equals(result)) {
+            OperationalEvent.PROJECTION_FAILED.record();
+        }
 
         meterRegistry.counter(
                         PROJECTION_METRIC,

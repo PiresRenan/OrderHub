@@ -2,8 +2,12 @@ package io.github.piresrenan.orderhub.telemetry;
 
 import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
 import io.micrometer.core.instrument.config.MeterFilter;
 import io.micrometer.observation.ObservationFilter;
@@ -38,6 +42,20 @@ class TelemetryConfiguration {
     @Bean
     ObservationFilter withoutRequestedPath() {
         return context -> context.removeHighCardinalityKeyValue("http.url");
+    }
+
+    @Bean
+    HandlerExceptionResolver failureCapture() {
+        return new FailureCapture();
+    }
+
+    /** Runs just inside the request observation, so that its lines carry the trace id. */
+    @Bean
+    @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+    FilterRegistrationBean<OutcomeLogFilter> outcomeLogFilter() {
+        var registration = new FilterRegistrationBean<>(new OutcomeLogFilter());
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 2);
+        return registration;
     }
 
     @Bean

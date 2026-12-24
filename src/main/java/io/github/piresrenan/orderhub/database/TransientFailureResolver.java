@@ -11,6 +11,8 @@ import org.springframework.core.Ordered;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 import org.springframework.web.servlet.ModelAndView;
 
+import io.github.piresrenan.orderhub.telemetry.OperationalEvent;
+
 /**
  * Answers a transient database failure with {@code 503}, {@code Retry-After: 1} and a stable problem code.
  *
@@ -39,6 +41,7 @@ final class TransientFailureResolver implements HandlerExceptionResolver, Ordere
                 || outcome == TransientFailures.Outcome.UNKNOWN && !repeatable.test(request)) {
             return null;
         }
+        OperationalEvent.TRANSIENT_FAILURE.record(exception);
         response.setStatus(503);
         response.setContentType("application/problem+json");
         response.setHeader("Retry-After", "1");
