@@ -27,6 +27,7 @@ public class OperationalProbe {
  static volatile String staff,customerToken,platform;
  static HikariPoolMXBean pool;
  static DataSource source; static String ownedContainerId;
+ static org.testcontainers.postgresql.PostgreSQLContainer database;
  static final AtomicLong received=new AtomicLong(),adjusted=new AtomicLong(),created=new AtomicLong(),invariantFailures=new AtomicLong();
  static final com.sun.management.OperatingSystemMXBean OS=(com.sun.management.OperatingSystemMXBean)ManagementFactory.getOperatingSystemMXBean();
  static record Reply(int status,String body) {}
@@ -65,16 +66,17 @@ public class OperationalProbe {
   // Actual admitted administrative read. There is no GET /platform/tenants endpoint.
   measured(metrics,"platformOrganizationRead",200,"GET","/platform/organizations",platform,null,null,null);
   String receipt=movement(UUID.randomUUID().toString(),2,false);
-  var r=measured(metrics,"receipt",201,"POST","/inventory/receipts",staff,tenant,receipt,null);if(r.status==201)received.addAndGet(2);
-  var rr=measured(metrics,"receiptReplay",201,"POST","/inventory/receipts",staff,tenant,receipt,null);same(r,rr);
+  var r=measured(metrics,"receipt",201,"POST","/inventory/receipts",staff,tenant,receipt,null);
+  var rr=measured(metrics,"receiptReplay",201,"POST","/inventory/receipts",staff,tenant,receipt,null);same(r,rr);if(r.status==201||rr.status==201)received.addAndGet(2);
   String adjust=movement(UUID.randomUUID().toString(),-1,true);
-  var a=measured(metrics,"adjustment",201,"POST","/inventory/adjustments",staff,tenant,adjust,null);if(a.status==201)adjusted.decrementAndGet();
-  var ar=measured(metrics,"adjustmentReplay",201,"POST","/inventory/adjustments",staff,tenant,adjust,null);same(a,ar);
+  var a=measured(metrics,"adjustment",201,"POST","/inventory/adjustments",staff,tenant,adjust,null);
+  var ar=measured(metrics,"adjustmentReplay",201,"POST","/inventory/adjustments",staff,tenant,adjust,null);same(a,ar);if(a.status==201||ar.status==201)adjusted.decrementAndGet();
   String key="qualification-"+UUID.randomUUID();
-  var o=measured(metrics,"orderCreate",201,"POST","/orders",customerToken,tenant,order(1),key);if(o.status==201)created.incrementAndGet();
-  var replay=measured(metrics,"orderReplay",201,"POST","/orders",customerToken,tenant,order(1),key);same(o,replay);
-  // If initial request failed, this can establish a different outcome; report as error and correctness uncertainty.
-  measured(metrics,"orderFingerprintConflict",422,"POST","/orders",customerToken,tenant,order(2),key);
+  var o=measured(metrics,"orderCreate",201,"POST","/orders",customerToken,tenant,order(1),key);
+  var replay=measured(metrics,"orderReplay",201,"POST","/orders",customerToken,tenant,order(1),key);same(o,replay);if(o.status==201||replay.status==201)created.incrementAndGet();
+  // A 503 wrote nothing, so the same key may be accepted later. When both attempts got one, the key is still free and
+  // this request creates an Order of two units instead of meeting a conflict.
+  var c=measured(metrics,"orderFingerprintConflict",422,"POST","/orders",customerToken,tenant,order(2),key);if(c.status==201)created.addAndGet(2);
  }
  static long gcCount(){return ManagementFactory.getGarbageCollectorMXBeans().stream().mapToLong(x->Math.max(0,x.getCollectionCount())).sum();}
  static long gcMillis(){return ManagementFactory.getGarbageCollectorMXBeans().stream().mapToLong(x->Math.max(0,x.getCollectionTime())).sum();}
@@ -129,16 +131,16 @@ public class OperationalProbe {
    emit("poolExhaustion",Map.of("heldConnections",held.size(),"poolPeakPending",pending,"httpStatus",status,"elapsedSeconds",(System.nanoTime()-start)/1e9,"serverFailureObserved",status>=500,"transportTimeout",status==0,"livenessStatus",faultRequest("/livez",false)));
   }finally{for(var c:held)try{c.close();}catch(Exception ignored){}executor.shutdownNow();}
   awaitRecovered();var afterPool=position();boolean poolUnchanged=before.equals(afterPool);emit("poolRecovery",Map.of("ready",true,"positionUnchanged",poolUnchanged));
-  // Revoke only the synthetic fixture login while retaining one recovery
-  // connection. Docker stop/start changes ephemeral published ports and would
+  // Revoke only the login of the application account, with the administrator
+  // connection of the disposable database. Docker stop/start changes ephemeral published ports and would
   // test stale fixture addressing rather than application database recovery.
   long outageStart=System.nanoTime();int outageReady=0,outageLive=0,outageRead=0;
-  try(var recovery=source.getConnection();var statement=recovery.createStatement()){
+  try(var recovery=java.sql.DriverManager.getConnection(database.getJdbcUrl(),database.getUsername(),database.getPassword());var statement=recovery.createStatement()){
    try{
-    statement.execute("ALTER ROLE orderhub_development NOLOGIN");
-    statement.execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename='orderhub_development' AND pid <> pg_backend_pid()");
+    statement.execute("ALTER ROLE orderhub_app NOLOGIN");
+    statement.execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename='orderhub_app'");
     outageLive=faultRequest("/livez",false);outageReady=faultRequest("/readyz",false);outageRead=faultRequest("/inventory/positions/"+variant,true);
-   }finally{statement.execute("ALTER ROLE orderhub_development LOGIN");}
+   }finally{statement.execute("ALTER ROLE orderhub_app LOGIN");}
   }
   emit("databaseOutage",Map.of("livenessStatus",outageLive,"readinessStatus",outageReady,"businessReadStatus",outageRead,"elapsedSeconds",(System.nanoTime()-outageStart)/1e9));
   long recoveryStart=System.nanoTime();awaitRecovered();var afterDb=position();boolean dbUnchanged=before.equals(afterDb);
@@ -153,7 +155,7 @@ public class OperationalProbe {
   emit("environment",Map.of("os",System.getProperty("os.name"),"osVersion",System.getProperty("os.version"),"java",System.getProperty("java.runtime.version"),"cpus",Runtime.getRuntime().availableProcessors(),"jvmMaxHeap",Runtime.getRuntime().maxMemory(),"replicas",1,"stageSeconds",seconds,"repeats",repeats,"warmupSeconds",warmup));
   try(var context=LocalDevelopmentApplication.start(0,0)){
    app="http://127.0.0.1:"+((WebServerApplicationContext)context).getWebServer().getPort();var bean=context.getBean("developmentIssuer");issuer=(String)bean.getClass().getMethod("baseUri").invoke(bean);
-   var dbBean=(org.testcontainers.postgresql.PostgreSQLContainer)context.getBean("developmentDatabase");ownedContainerId=dbBean.getContainerId();if(ownedContainerId==null||!ownedContainerId.matches("[0-9a-f]{12,64}"))throw new IllegalStateException("Owned fixture container identity unavailable");
+   var dbBean=(org.testcontainers.postgresql.PostgreSQLContainer)context.getBean("developmentDatabase");database=dbBean;ownedContainerId=dbBean.getContainerId();if(ownedContainerId==null||!ownedContainerId.matches("[0-9a-f]{12,64}"))throw new IllegalStateException("Owned fixture container identity unavailable");
    source=context.getBean(DataSource.class);var hikari=source.unwrap(HikariDataSource.class);pool=hikari.getHikariPoolMXBean();
    var fixture=request("GET",issuer+"/fixture",null,null,null,null);require(fixture,200,"fixture");var f=JSON.readTree(fixture.body);tenant=f.get("tenantId").asString();variant=f.get("variantId").asString();customer=f.get("customerId").asString();product=f.get("productId").asString();refresh();
    emit("runtime",Map.of("poolMaximum",hikari.getMaximumPoolSize(),"poolAcquisitionTimeoutMs",hikari.getConnectionTimeout(),"postgres","18.6 pinned fixture","dataset","one synthetic tenant/product/variant/customer; one contended inventory position","distribution","10 requests/cycle: 3 reads, 2 movement writes + 2 replays, 1 order + replay + expected conflict","requestTimeoutSeconds",15));

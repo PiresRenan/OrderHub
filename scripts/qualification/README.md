@@ -28,8 +28,9 @@ owned-container CPU/memory. Expected 422 is distinguished from errors.
 
 After load, the probe deliberately holds all pool connections to observe bounded
 failure, releases them, and checks recovery. It then temporarily revokes LOGIN
-from the owned synthetic database role and terminates its other connections,
-retaining one recovery connection to restore LOGIN in a finally block. This
+from the application account and terminates its connections, with the
+administrator connection of the disposable database, which restores LOGIN in a
+finally block. This
 checks dependency unavailability, probes, failed authenticated reads, recovery
 and unchanged stock without Docker's ephemeral-port remapping. It does not
 simulate a PostgreSQL server crash. All owned resources close when the experiment
@@ -41,3 +42,21 @@ It cannot establish open-loop capacity, internet/JWK latency, multiple-replica
 throughput, production ingress behavior or an SLA. Pool saturation, queueing and
 recovery must be interpreted in that environment. The normal verification suite
 separately exercises cross-process correctness and publication restart recovery.
+
+## The same experiment inside the container limits
+
+`limited-run.sh` runs the probe in a container of the Dockerfile's build image,
+with the CPU and memory limits of `infra/kubernetes/base/deployment.yaml` and
+the `-XX` options of the image's entry point. It reads the three from those
+files, so the experiment follows them. It needs the same classpath and access to
+the local Docker engine, because the probe starts its own database:
+
+```bash
+scripts/qualification/limited-run.sh 10 1 5 > qualification-limited.log 2>&1
+```
+
+The last line, `LIMITS`, gives the exit status, the peak memory of the
+container, the out-of-memory counters and how often the CPU limit held the
+process. The load client, the token issuer and the application share the limits,
+so throughput and latency are a lower bound of what a replica does. Start-up is
+not representative: the classes come from a mounted folder.
