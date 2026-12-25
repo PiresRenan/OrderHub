@@ -556,6 +556,9 @@ class NegativeAuthorizationMatrixE2ETest {
         if (answer.status() == expected && expected != 401 && !answer.contentType().startsWith("application/problem+json")) {
             failures.add(operation.id() + " " + label + ": not a problem document: " + answer.contentType());
         }
+        if (answer.status() == expected && expected != 401 && expected >= 400 && !answer.body().contains("\"code\":")) {
+            failures.add(operation.id() + " " + label + ": refusal without a code");
+        }
         return answer;
     }
 

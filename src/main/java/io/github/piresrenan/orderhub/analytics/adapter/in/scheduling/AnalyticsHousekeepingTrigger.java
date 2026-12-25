@@ -8,6 +8,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 
 import io.github.piresrenan.orderhub.analytics.application.service.WorkforceAuthorityChangeFactRetentionService;
 import io.github.piresrenan.orderhub.analytics.config.AnalyticsHousekeepingProperties;
+import io.github.piresrenan.orderhub.telemetry.OperationalEvent;
 
 /** Triggers exactly one owner-bounded retention batch per schedule tick. */
 public final class AnalyticsHousekeepingTrigger {
@@ -44,6 +45,7 @@ public final class AnalyticsHousekeepingTrigger {
             count("success");
         } catch (RuntimeException failure) {
             count("failure");
+            OperationalEvent.CLEANUP_FAILED.record(failure);
             throw failure;
         }
     }

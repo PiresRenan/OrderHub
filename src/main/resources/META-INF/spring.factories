@@ -1,0 +1,4 @@
+org.springframework.boot.EnvironmentPostProcessor=\
+io.github.piresrenan.orderhub.telemetry.TelemetryEnvironmentPostProcessor
+org.springframework.boot.diagnostics.FailureAnalyzer=\
+io.github.piresrenan.orderhub.telemetry.StartupRefusalAnalyzer

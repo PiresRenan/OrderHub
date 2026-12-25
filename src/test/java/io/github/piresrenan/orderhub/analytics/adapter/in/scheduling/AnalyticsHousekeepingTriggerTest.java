@@ -12,12 +12,16 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
 import io.github.piresrenan.orderhub.analytics.application.service.WorkforceAuthorityChangeFactRetentionService;
 import io.github.piresrenan.orderhub.analytics.config.AnalyticsHousekeepingProperties;
 
+@ExtendWith(OutputCaptureExtension.class)
 class AnalyticsHousekeepingTriggerTest {
 
     @Test
@@ -52,7 +56,7 @@ class AnalyticsHousekeepingTriggerTest {
     }
 
     @Test
-    void recordsFailureWithoutFalseSuccessAndRethrowsUnchanged() {
+    void recordsFailureWithoutFalseSuccessAndRethrowsUnchanged(CapturedOutput output) {
         // Why: a failed deletion must remain visible as a failure.
         // Covers: bounded failure metrics and unchanged exception propagation.
         // Prevents: false success or hidden persistence failure.
@@ -68,6 +72,8 @@ class AnalyticsHousekeepingTriggerTest {
                 Clock.fixed(now, ZoneOffset.UTC), registry);
 
         assertThatThrownBy(trigger::runOneBatch).isSameAs(failure);
+        assertThat(output.getAll().lines().filter(line -> line.contains("cleanup_failed") && line.contains("ERROR")))
+                .hasSize(1);
         assertThat(registry.counter(AnalyticsHousekeepingTrigger.METRIC,
                 "dataset", "workforce_authority_change_facts",
                 "outcome", "failure").count()).isEqualTo(1);

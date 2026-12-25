@@ -236,10 +236,11 @@ public final class DurableTenantAuthorizationService
 
         } catch (AuthorizationPersistenceException exception) {
 
-            return observed(
+            observed(
                     request,
                     AuthorizationDecision.DENY,
                     AuthorizationDecisionReason.PERSISTENCE_FAILURE);
+            throw new TenantAuthorizationUnavailableException(exception);
         }
     }
 

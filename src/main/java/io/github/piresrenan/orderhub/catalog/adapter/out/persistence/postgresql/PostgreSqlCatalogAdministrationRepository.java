@@ -31,9 +31,33 @@ public final class PostgreSqlCatalogAdministrationRepository implements CatalogA
         return revision("catalog.product_variants",tenant,id,lock).map(revision ->
                 new CatalogRevision<>(variants.findById(tenant,id).orElseThrow(CatalogAdminNotFoundException::new),revision));
     }
+    /** Reads one Product without a row lock; the revision and the snapshot are checked to be the same state. */
+    @Override public Optional<CatalogRevision<Product>> readProduct(UUID tenant,UUID id) {
+        return stableRead("catalog.products",tenant,id,() -> products.findById(tenant,id).orElseThrow(CatalogAdminNotFoundException::new));
+    }
+    /** Reads one Variant without a row lock; the revision and the snapshot are checked to be the same state. */
+    @Override public Optional<CatalogRevision<ProductVariant>> readVariant(UUID tenant,UUID id) {
+        return stableRead("catalog.product_variants",tenant,id,() -> variants.findById(tenant,id).orElseThrow(CatalogAdminNotFoundException::new));
+    }
+    /**
+     * Without a row lock a writer may commit between the revision and the snapshot reads. The revision is read again
+     * afterwards and the read is repeated when it moved, so the pair always describes one committed state.
+     */
+    private <T> Optional<CatalogRevision<T>> stableRead(String table,UUID tenant,UUID id,java.util.function.Supplier<T> load) {
+        for(var attempt=0;attempt<3;attempt++) {
+            var before=revision(table,tenant,id,"");
+            if(before.isEmpty()) { return Optional.empty(); }
+            var value=load.get();
+            if(revision(table,tenant,id,"").equals(before)) { return Optional.of(new CatalogRevision<>(value,before.get())); }
+        }
+        throw new CatalogAdminUnavailableException();
+    }
     /** Uses only hardcoded owner table names; values remain bound parameters. */
     private Optional<Long> revision(String table,UUID tenant,UUID id,boolean lock) {
-        return jdbc.query("SELECT revision FROM "+table+" WHERE tenant_id=? AND id=?"+(lock?" FOR UPDATE":" FOR SHARE"),
+        return revision(table,tenant,id,lock?" FOR UPDATE":" FOR SHARE");
+    }
+    private Optional<Long> revision(String table,UUID tenant,UUID id,String lockClause) {
+        return jdbc.query("SELECT revision FROM "+table+" WHERE tenant_id=? AND id=?"+lockClause,
                 (row,n)->row.getLong(1),tenant,id).stream().findFirst();
     }
     /** Insert-only creation prevents a caller from repurposing existing identity. */

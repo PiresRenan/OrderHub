@@ -66,6 +66,17 @@ public final class PostgreSqlWorkforcePositionChangeRepository
                 "Target position ID");
 
         try {
+            /*
+             * The governance lock comes first, as in the membership and
+             * provisioning routines. Taking it after the Staff rows, which
+             * the placement trigger would do, inverts the order and lets
+             * the routines deadlock with a position change.
+             */
+            jdbcTemplate.queryForObject(
+                    "SELECT workforce.acquire_governance_tenant_lock(?)",
+                    Object.class,
+                    tenantId);
+
             var staffProfiles =
                     lockStaffProfiles(
                             tenantId,

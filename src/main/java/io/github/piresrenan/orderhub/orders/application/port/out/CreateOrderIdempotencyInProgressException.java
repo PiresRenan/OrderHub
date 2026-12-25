@@ -5,7 +5,8 @@ package io.github.piresrenan.orderhub.orders.application.port.out;
  * lock-wait policy.
  */
 public final class CreateOrderIdempotencyInProgressException
-        extends RuntimeException {
+        extends RuntimeException
+        implements io.github.piresrenan.orderhub.database.AnsweredFailure {
     private static final long serialVersionUID = 1L;
 
 

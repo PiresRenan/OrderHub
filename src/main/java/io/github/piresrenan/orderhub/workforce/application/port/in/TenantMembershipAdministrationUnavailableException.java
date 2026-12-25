@@ -6,4 +6,6 @@ public final class TenantMembershipAdministrationUnavailableException extends Ru
 
     /** Creates the bounded failure classification without exposing private inputs or infrastructure details. */
     public TenantMembershipAdministrationUnavailableException() { super("Tenant membership administration is unavailable"); }
+    /** Keeps the diagnostic cause, which the public message never shows. */
+    public TenantMembershipAdministrationUnavailableException(Throwable cause) { super("Tenant membership administration is unavailable", cause); }
 }

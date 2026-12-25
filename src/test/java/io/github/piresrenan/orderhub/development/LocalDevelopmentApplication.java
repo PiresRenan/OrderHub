@@ -37,6 +37,12 @@ public final class LocalDevelopmentApplication {
 
     /** Port zero is reserved for acceptance tests; all interfaces and database ownership remain fixed. */
     public static ConfigurableApplicationContext start(int applicationPort, int issuerPort) throws Exception {
+        return start(applicationPort, issuerPort, new Class<?>[0]);
+    }
+
+    /** Same as {@link #start(int, int)} with test-only configuration added to the application. */
+    static ConfigurableApplicationContext start(int applicationPort, int issuerPort, Class<?>[] testSources)
+            throws Exception {
         if (applicationPort < 0 || applicationPort > 65535 || issuerPort < 0 || issuerPort > 65535) {
             throw new IllegalArgumentException("Invalid development port");
         }
@@ -50,7 +56,10 @@ public final class LocalDevelopmentApplication {
             DatabaseAccounts.install(database, database.getDatabaseName());
             issuer = new DevelopmentIssuer(issuerPort);
             var ownedIssuer = issuer;
-            var application = new SpringApplication(OrderHubApplication.class, DevelopmentConfiguration.class);
+            var sources = new java.util.ArrayList<Class<?>>(java.util.List.of(OrderHubApplication.class,
+                    DevelopmentConfiguration.class));
+            sources.addAll(java.util.List.of(testSources));
+            var application = new SpringApplication(sources.toArray(Class<?>[]::new));
             application.setAdditionalProfiles("dev");
             application.addInitializers(context -> {
                 // First priority prevents ambient datasource/JWT settings from redirecting a fixture write.

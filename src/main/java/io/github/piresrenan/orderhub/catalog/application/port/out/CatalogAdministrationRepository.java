@@ -18,6 +18,10 @@ public interface CatalogAdministrationRepository {
     Optional<ProductVariant> lockActivationWitness(UUID tenantId, UUID productId);
     /** Persists accountability evidence atomically with the associated mutation. */
     void appendAudit(CatalogAuditEvidence evidence);
+    /** Reads a Tenant-owned Product without a row lock; for routes that only read. */
+    Optional<CatalogRevision<Product>> readProduct(UUID tenantId, UUID id);
+    /** Reads a Tenant-owned Variant without a row lock; for routes that only read. */
+    Optional<CatalogRevision<ProductVariant>> readVariant(UUID tenantId, UUID id);
     /** Finds only a Tenant-owned Variant, optionally stabilizing it for an administrative write. */
     Optional<CatalogRevision<ProductVariant>> variant(UUID tenantId, UUID id, boolean lock);
     /** Creates an identity once; existing identity is never repurposed. */

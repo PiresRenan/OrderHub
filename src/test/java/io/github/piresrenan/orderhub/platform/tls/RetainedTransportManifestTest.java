@@ -186,7 +186,8 @@ class RetainedTransportManifestTest {
         var entryPoint = Files.readAllLines(DOCKERFILE).stream()
                 .filter(line -> line.startsWith("ENTRYPOINT")).findFirst().orElseThrow();
         assertThat(entryPoint).isEqualTo("ENTRYPOINT [\"java\", \""
-                + String.join("\", \"", properties) + "\", \"-jar\", \"application.jar\"]");
+                + String.join("\", \"", properties)
+                + "\", \"-XX:MaxRAMPercentage=50\", \"-XX:+ExitOnOutOfMemoryError\", \"-jar\", \"application.jar\"]");
 
         var pom = Files.readString(Path.of("pom.xml"));
         for (var property : properties) {

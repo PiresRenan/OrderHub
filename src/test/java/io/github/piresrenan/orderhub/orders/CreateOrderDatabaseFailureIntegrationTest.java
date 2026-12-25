@@ -7,15 +7,19 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.Optional;
 import java.util.UUID;
 
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.logging.LoggingSystem;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -34,6 +38,7 @@ import io.github.piresrenan.orderhub.security.application.model.TrustedTenantCon
 import io.github.piresrenan.orderhub.security.application.port.in.ResolveTrustedTenantContextQuery;
 import io.github.piresrenan.orderhub.security.application.port.in.ResolveTrustedTenantContextUseCase;
 import io.github.piresrenan.orderhub.support.PostgreSqlTestConfiguration;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Verifies the external HTTP contract when durable order persistence becomes
@@ -46,7 +51,8 @@ import io.github.piresrenan.orderhub.support.PostgreSqlTestConfiguration;
  * </p>
  */
 @SpringBootTest(properties = {
-        "spring.datasource.hikari.connection-timeout=1000"
+        "spring.datasource.hikari.connection-timeout=1000",
+        "logging.structured.format.console=ecs"
 })
 @AutoConfigureMockMvc
 @Import(PostgreSqlTestConfiguration.class)
@@ -54,6 +60,27 @@ import io.github.piresrenan.orderhub.support.PostgreSqlTestConfiguration;
 @ExtendWith(OutputCaptureExtension.class)
 @TestPropertySource(properties = {"orderhub.security.jwt.token-profile=GENERIC", "orderhub.security.jwt.algorithms=RS256"})
 class CreateOrderDatabaseFailureIntegrationTest {
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+    /** Boot keeps the format of the first context of the JVM in this property. */
+    private static final String CONSOLE_FORMAT = "CONSOLE_LOG_STRUCTURED_FORMAT";
+
+    @BeforeAll
+    static void writeTheProductionLogFormat() {
+        System.setProperty(CONSOLE_FORMAT, "ecs");
+        reinitialiseLogging();
+    }
+
+    @AfterAll
+    static void forgetTheLogFormat() {
+        System.clearProperty(CONSOLE_FORMAT);
+        reinitialiseLogging();
+    }
+
+    /** Cached contexts of earlier tests leave logging initialised, and then the format is not applied again. */
+    private static void reinitialiseLogging() {
+        LoggingSystem.get(CreateOrderDatabaseFailureIntegrationTest.class.getClassLoader()).cleanUp();
+    }
 
     @Autowired
     private MockMvc mockMvc;
@@ -65,15 +92,15 @@ class CreateOrderDatabaseFailureIntegrationTest {
     private ResolveTrustedTenantContextUseCase resolveTrustedTenantContextUseCase;
 
     /**
-     * Verifies that a PostgreSQL outage during order creation produces a stable
-     * privacy-safe internal error instead of leaking infrastructure details.
+     * Verifies that a PostgreSQL outage during order creation says that the request can be
+     * repeated, instead of leaking infrastructure details.
      *
      * @param output captured application output used to verify outage log
      *               sanitization
      * @throws Exception when MockMvc cannot execute the request
      */
     @Test
-    void returnsSanitizedInternalProblemWhenPostgreSqlFailsDuringCreation(
+    void returnsSanitizedRepeatableProblemWhenPostgreSqlFailsDuringCreation(
             CapturedOutput output)
             throws Exception {
 
@@ -148,26 +175,30 @@ class CreateOrderDatabaseFailureIntegrationTest {
                                 .content(
                                         requestBody))
                 .andExpect(
-                        status().isInternalServerError())
+                        status().isServiceUnavailable())
+                .andExpect(
+                        header().string(
+                                "Retry-After",
+                                "1"))
                 .andExpect(
                         content().contentTypeCompatibleWith(
                                 MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(
                         jsonPath("$.type")
                                 .value(
-                                        "urn:orderhub:problem:internal-error"))
+                                        "urn:orderhub:problem:temporarily-unavailable"))
                 .andExpect(
                         jsonPath("$.title")
                                 .value(
-                                        "Internal server error"))
+                                        "Service Unavailable"))
                 .andExpect(
                         jsonPath("$.detail")
                                 .value(
-                                        "The request could not be completed."))
+                                        "The service is temporarily unavailable. The request can be repeated."))
                 .andExpect(
                         jsonPath("$.code")
                                 .value(
-                                        "INTERNAL_ERROR"))
+                                        "TEMPORARILY_UNAVAILABLE"))
                 .andExpect(
                         content().string(
                                 not(containsString(
@@ -206,21 +237,24 @@ class CreateOrderDatabaseFailureIntegrationTest {
                                 outageLogStart,
                                 completeOutput.length()));
 
+        // The operator needs the event and the classes that failed; the messages, which may carry addresses and row
+        // values, are never written.
         assertThat(outageOutput)
+                .contains("transient_failure")
                 .doesNotContain(
                         authenticatedUserId.toString(),
                         tenantId.toString(),
                         customerId.toString(),
                         variantId.toString(),
-                        "CannotGetJdbcConnectionException",
-                        "DataAccessResourceFailureException",
-                        "SQLTransientConnectionException",
-                        "PSQLException",
-                        "SQLException",
-                        "ConnectException",
                         "Connection refused",
-                        "PgConnection",
-                        "jdbc:postgresql://",
-                        "\\tat ");
+                        "Failed to obtain JDBC Connection",
+                        "request timed out",
+                        "jdbc:postgresql://");
+        assertThat(outageOutput.lines().filter(line -> line.contains("transient_failure")).map(JSON::readTree))
+                .isNotEmpty()
+                .allSatisfy(line -> {
+                    assertThat(line.at("/error/type").asString()).endsWith("Exception");
+                    assertThat(line.at("/error/message").isMissingNode()).as("no exception message").isTrue();
+                });
     }
 }

@@ -145,7 +145,7 @@ the full set Spring Boot supports.
 | `management.endpoints.web.exposure.include` | Endpoint list / `health` | No HTTP metrics, environment, beans, loggers, shutdown or publication-recovery endpoint is exposed. |
 | `management.endpoint.health.show-details` | Enum / `never` | Hides component topology and dependency details. |
 | `management.endpoint.health.probes.enabled` | Boolean / `true` | Enables application availability probe groups. |
-| `management.endpoint.health.group.readiness.include` | Contributor list / `readinessState,db` | Database failure makes the instance unready. |
+| `management.endpoint.health.group.readiness.include` | Contributor list / `readinessState,readinessDatabase` | Database failure makes the instance unready. |
 | `management.endpoint.health.probes.add-additional-paths` | Boolean / `true` | `/livez` and `/readyz` share the application HTTP connector. |
 | `spring.lifecycle.timeout-per-shutdown-phase` | Duration / `25s` | Budget per shutdown phase; Compose and Kubernetes allow 30 seconds before forced termination. |
 
@@ -209,9 +209,71 @@ unauthenticated browser cannot fetch the protected HTML/schema as though it had
 already completed Swagger's in-page authorization flow. Prefer the approved
 contract artifact or an authenticated client.
 
+## Database connections and time limits
+
+| Setting | Value | Meaning |
+| --- | --- | --- |
+| `ORDERHUB_DB_POOL_SIZE` (`orderhub.database.pool-size`) | `10`, from 2 to 50 | Connections of the application pool, per replica. |
+| `spring.datasource.hikari.connection-timeout` | `2500` ms | A request waits at most this long for a connection, then receives a retryable `503`. Change it with `SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT`; the session limits below are not changed by `options`, in `spring.datasource.url` or in `spring.datasource.hikari.data-source-properties`: either one refuses the start. |
+| `orderhub.database.lock-timeout` | `3s` | Session `lock_timeout`: longest wait for a lock. |
+| `orderhub.database.statement-timeout` | `10s` | Session `statement_timeout`. |
+| `orderhub.database.idle-in-transaction-timeout` | `15s` | Session `idle_in_transaction_session_timeout`. |
+| `spring.transaction.default-timeout` | `15s` | Transaction without a timeout of its own. The order transaction keeps its own `5s`. |
+
+The three session limits go in the PostgreSQL `options` of the application connections only; the `migrate` command
+opens its own connection without them. They must grow in this order, lock wait, statement, idle session, and the
+application refuses to start otherwise, naming the key. Order creation lowers `lock_timeout` for its first statement
+and puts the session value back afterwards.
+
+Readiness uses a pool of its own: one connection and a one second wait. A pool exhausted by traffic therefore
+returns `503` to the requests while the replica stays in service.
+
+Connection budget against the 100 connections of the reference database, with the application allowed 80: during a
+rollout there are the replicas plus `maxSurge`, each with a pool and one readiness connection, plus the migration:
+(2 + 1) x (10 + 1) + 2 = 35. A test reads the manifest and the default pool size and fails above 80.
+
+## JVM memory
+
+The image starts the JVM with `-XX:MaxRAMPercentage=50` and `-XX:+ExitOnOutOfMemoryError`. The JVM reads the memory
+limit of the container, so with the `768Mi` limit of the base manifest the maximum heap is 384 MiB. The other half is
+for metaspace, code cache, thread stacks, direct buffers and the TLS and database libraries, and for the `64Mi` memory
+`emptyDir` of `/tmp`, which counts against the same limit. With a limit of `512Mi` a full heap did not fit, neither at
+60% nor at 45%, and the kernel killed the container. If the heap
+is ever exhausted the process exits at once instead of staying alive in a degraded state, and the orchestrator
+restarts it; the other replicas keep serving. Change the percentage together with `limits.memory`, and record the
+measurement that justifies it in [release-qualification.md](release-qualification.md). The same options apply to the
+`migrate` and first-operator commands, which use the same entry point.
+
+## Telemetry and structured logs
+
+| Property | Environment | Default | Validity and failure behavior |
+| --- | --- | --- | --- |
+| `orderhub.telemetry.otlp-endpoint` | `ORDERHUB_OTLP_ENDPOINT` | Empty: nothing is sent | Root address of the collector, for example `https://otel-collector:4318`. `https`, or `http` only to `localhost`, `127.0.0.1` or `[::1]`; no user information, path, query or fragment. Anything else rejects startup and names the key. The server certificate is verified with the trust of the JVM. |
+| `orderhub.telemetry.trace-sampling-ratio` | `ORDERHUB_TRACE_SAMPLING_RATIO` | `0.1` | From 0 to 1, else startup is rejected. |
+| `logging.structured.format.console` | | `ecs`; empty under the `dev` profile | Exception messages are excluded and stack traces carry classes and lines only. |
+
+The rest is **policy**, fixed in `application.properties`. There are no OTLP logs.
+
+| Property | Value | Purpose |
+| --- | --- | --- |
+| `spring.application.name` | `orderhub` | Service name of the signals and the logs. |
+| `management.otlp.metrics.export.step` | `1m` | One send of metrics a minute. |
+| `management.otlp.metrics.export.connect-timeout` | `500ms` | Bound of one metrics send, with the read timeout. |
+| `management.otlp.metrics.export.read-timeout` | `2s` | Same. |
+| `management.opentelemetry.tracing.export.otlp.connect-timeout` | `500ms` | Bound of the connection for one trace send. |
+| `management.opentelemetry.tracing.export.otlp.timeout` | `2500ms` | Bound of one trace send. |
+| `management.opentelemetry.tracing.export.timeout` | `2500ms` | Bound of one export of the trace queue. |
+| `management.opentelemetry.tracing.export.max-queue-size` | `2048` | Spans waiting to be sent; more are dropped. |
+| `management.logging.export.otlp.enabled` | `false` | Logs stay on the console. |
+| `management.opentelemetry.map-environment-variables` | `false` | `OTEL_*` variables are not mapped to Spring settings. |
+| `management.tracing.baggage.enabled` | `false` | The baggage of a caller is ignored. |
+| `management.observations.enable.spring.security` | `false` | No spans or labels naming security framework classes. |
+| `logging.structured.json.exclude` | `error.message` | Exception messages stay out of the structured console. |
+| `management.health.db.enabled` | `false` | Readiness asks the database through a connection of its own, not through the default indicator. |
+
 ## Logging and inherited infrastructure defaults
 
-The five committed logger overrides are **policy**:
+The six committed logger overrides are **policy**:
 
 | Property | Value | Purpose |
 | --- | --- | --- |
@@ -220,17 +282,18 @@ The five committed logger overrides are **policy**:
 | `logging.level.com.zaxxer.hikari.pool.HikariPool` | `WARN` | Avoids ordinary concrete connection startup details. |
 | `logging.level.org.flywaydb.core.FlywayExecutor` | `WARN` | Avoids the startup JDBC URL discovery log. |
 | `logging.level.com.zaxxer.hikari.pool.ProxyConnection` | `ERROR` | Suppresses broken-connection cleanup exception chains. |
+| `logging.level.org.springframework.web` | `INFO` | Its `DEBUG` lines print request and response bodies; this holds when only `org.springframework` is set to `DEBUG`. |
 
-OrderHub does not override Hikari pool sizing or Tomcat thread/connection sizing.
-The following are **resolved dependency defaults**, verified from HikariCP 7.1.0
+OrderHub sets the Hikari pool and the database session limits (next section) and does not override Tomcat
+thread/connection sizing. The following are **resolved dependency defaults**, verified from HikariCP 7.1.0
 `HikariConfig` and Spring Boot 4.2.1 Tomcat configuration metadata; the last line, the
 public key cache, is ours. They are not tested production capacity.
 
 | Inherited setting | Default without environment/JVM override | Interpretation |
 | --- | --- | --- |
-| `spring.datasource.hikari.maximum-pool-size` | `10` | Per application pool, not across all replicas. |
+| `spring.datasource.hikari.maximum-pool-size` | `10` | Set to `ORDERHUB_DB_POOL_SIZE` (default `10`, from 2 to 50). Per application pool, not across all replicas. |
 | `spring.datasource.hikari.minimum-idle` | Maximum pool size | Defaults to the fixed-size pool behavior. |
-| `spring.datasource.hikari.connection-timeout` | `30000` milliseconds | Wait for a pool connection; not the Order transaction timeout. |
+| `spring.datasource.hikari.connection-timeout` | `30000` milliseconds | Set to `2500`. Wait for a pool connection; not the Order transaction timeout. |
 | `spring.datasource.hikari.validation-timeout` | `5000` milliseconds | Pool connection validation. |
 | `spring.datasource.hikari.idle-timeout` | `600000` milliseconds | Does not retire below minimum idle; no shrinking at the default fixed size. |
 | `spring.datasource.hikari.max-lifetime` | `1800000` milliseconds | Connection lifetime policy. |
@@ -241,8 +304,7 @@ public key cache, is ours. They are not tested production capacity.
 | Public key cache | 5 minutes, refreshed ahead; 1 hour of tolerance with the issuer down; one fetch per 30 seconds after a success, per 5 seconds after a failure | Fixed in code ([ADR-0029](../adr/ADR-0029-token-algorithms-key-retrieval-and-transport-profile.md)). With no keys and the issuer down, requests get `503` with `Retry-After`; an unknown `kid` with keys held is `401`. |
 
 The repository does not set `server.tomcat.connection-timeout`; no application
-value is claimed for it. There is no metrics exporter,
-trace exporter, permissive CORS defaults or body logging. The bounded
+value is claimed for it. There is no permissive CORS default or body logging. The bounded
 [qualification experiment](release-qualification.md) measures pool contention
 and recovery without establishing production capacity. Use the
 [operations procedure](README.md) to assess these boundaries

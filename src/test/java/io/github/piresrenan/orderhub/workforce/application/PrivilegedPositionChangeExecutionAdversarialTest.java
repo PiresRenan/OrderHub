@@ -198,7 +198,7 @@ class PrivilegedPositionChangeExecutionAdversarialTest {
 
         assertThat(secondWaitedForDatabaseLock)
                 .as(
-                        "competing privileged execution must wait on PostgreSQL row locking")
+                        "competing privileged execution must wait on the PostgreSQL governance lock")
                 .isTrue();
 
         assertThat(firstDecision)
@@ -285,7 +285,7 @@ class PrivilegedPositionChangeExecutionAdversarialTest {
                                   AND pid <> pg_backend_pid()
                                   AND wait_event_type = 'Lock'
                                   AND query LIKE
-                                        '%workforce.staff_profiles%'
+                                        '%acquire_governance_tenant_lock%'
                             )
                             """,
                             Boolean.class);
@@ -304,7 +304,7 @@ class PrivilegedPositionChangeExecutionAdversarialTest {
                         .interrupt();
 
                 throw new IllegalStateException(
-                        "Interrupted while observing PostgreSQL row-lock wait",
+                        "Interrupted while observing PostgreSQL lock wait",
                         exception);
             }
         }

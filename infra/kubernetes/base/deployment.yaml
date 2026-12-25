@@ -136,16 +136,16 @@ spec:
               drop:
                 - ALL
 
-          # These values are provisional safety boundaries, not measured
-          # capacity claims. OH-006 validates behavior; later load testing
-          # calibrates the actual resource envelope.
+          # Measured in docs/operations/release-qualification.md. The memory
+          # request equals the limit, so a full heap never depends on what the
+          # node has left. The CPU above the request is a burst, not reserved.
           resources:
             requests:
               cpu: 100m
-              memory: 256Mi
+              memory: 768Mi
             limits:
-              cpu: 500m
-              memory: 512Mi
+              cpu: 1000m
+              memory: 768Mi
 
           # Probes use the same TLS connector as application traffic. The
           # kubelet does not verify serving certificates for HTTPS probes; the

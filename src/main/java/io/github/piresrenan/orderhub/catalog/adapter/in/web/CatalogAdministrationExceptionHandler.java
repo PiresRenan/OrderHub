@@ -7,6 +7,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.annotation.*;
+import io.github.piresrenan.orderhub.catalog.application.port.in.CategoryDepthExceededException;
 import io.github.piresrenan.orderhub.catalog.application.port.in.CategoryHierarchyViolationException;
 import io.github.piresrenan.orderhub.catalog.application.port.in.administration.*;
 
@@ -24,6 +25,8 @@ public final class CatalogAdministrationExceptionHandler {
             status=HttpStatus.UNAUTHORIZED; code="catalog-authentication-required";
         } else if(exception instanceof CatalogAdminNotFoundException) {
             status=HttpStatus.NOT_FOUND; code="catalog-target-not-found";
+        } else if(exception instanceof CategoryDepthExceededException) {
+            status=HttpStatus.CONFLICT; code="CATEGORY_DEPTH_EXCEEDED";
         } else if(exception instanceof CatalogAdminConflictException || exception instanceof CategoryHierarchyViolationException) {
             status=HttpStatus.CONFLICT; code="catalog-state-conflict";
         } else if(exception instanceof ErrorResponse error) {
@@ -35,7 +38,7 @@ public final class CatalogAdministrationExceptionHandler {
             status=HttpStatus.INTERNAL_SERVER_ERROR; code="catalog-technical-failure";
         }
         var problem=ProblemDetail.forStatusAndDetail(status,"Catalog request could not be completed");
-        problem.setType(URI.create("urn:orderhub:problem:"+code)); problem.setProperty("code",code);
+        problem.setType(URI.create("urn:orderhub:problem:"+code.toLowerCase(java.util.Locale.ROOT).replace('_','-'))); problem.setProperty("code",code);
         return problem;
     }
 }

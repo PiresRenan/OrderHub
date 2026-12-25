@@ -6,6 +6,33 @@ The project follows Semantic Versioning.
 
 ## [Unreleased]
 
+### Telemetry and structured logs (#73)
+
+- With `ORDERHUB_OTLP_ENDPOINT` set, metrics and traces are sent over OTLP to a collector with the JDK HTTP client;
+  without it nothing is sent. `ORDERHUB_TRACE_SAMPLING_RATIO` decides the sampled fraction. There is no metrics route.
+- The console is ECS JSON (text under the development profile), with the trace id, six fixed event codes and stack
+  traces without exception messages. A failure that nothing answered gives the documented `500` problem. A refusal to
+  start still gives the reason that the service wrote, and a stack trace names the path of a file that cannot be read.
+- ADR-0030 records the choice.
+
+### Production limits and transient failures (#72)
+
+- Database connections: a pool of 10 per replica (`ORDERHUB_DB_POOL_SIZE`), bounded lock, statement and transaction
+  times, and a separate connection for readiness.
+- The session limits are set before the pool settings are read, so `SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT`
+  no longer stops the start, and `options`, in the database URL or in `data-source-properties`, is refused.
+- A transient database failure answers `503` with `Retry-After: 1` and `TEMPORARILY_UNAVAILABLE`; a lost connection
+  does so only on order creation. The cause is kept through every translation, so this holds at any step of a request,
+  and a test guards the `catch` blocks. `docs/api/errors.md` lists every code.
+- A category hierarchy is at most ten levels deep (`409`, `CATEGORY_DEPTH_EXCEEDED`, type
+  `urn:orderhub:problem:category-depth-exceeded`). Catalog problem types are lower case with hyphens, like those of the
+  other modules.
+- Pure catalog reads take no row locks, and the position change takes the governance lock first.
+- The JVM heap follows the container limit (50%) and the process exits on out-of-memory. The base manifest asks for
+  `768Mi` of memory, request and limit: with `512Mi` a full heap got the container killed. Its CPU limit is one core
+  instead of half.
+  `docs/operations/release-qualification.md` has the measurements.
+
 ### Administrative read model and retry-safe creation (#62)
 
 - Thirteen additive operations for the administration console: list, read and create Tenants and Organizations,

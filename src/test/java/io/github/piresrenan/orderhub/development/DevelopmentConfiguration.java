@@ -5,6 +5,7 @@ import javax.sql.DataSource;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -39,11 +40,16 @@ public class DevelopmentConfiguration {
      * so every operation the end-to-end suites perform proves the privilege matrix of that account.
      */
     @Bean
-    com.zaxxer.hikari.HikariDataSource developmentDataSource(PostgreSQLContainer database) {
+    com.zaxxer.hikari.HikariDataSource developmentDataSource(PostgreSQLContainer database, Environment environment) {
         var source = new com.zaxxer.hikari.HikariDataSource();
         source.setJdbcUrl(database.getJdbcUrl());
         source.setUsername(DatabaseAccounts.APP);
         source.setPassword(DatabaseAccounts.APP_PASSWORD);
+        // Only the two production limits that the proofs need: binding the whole prefix would also take a URL.
+        source.setMaximumPoolSize(
+                environment.getRequiredProperty("spring.datasource.hikari.maximum-pool-size", Integer.class));
+        source.setConnectionTimeout(
+                environment.getRequiredProperty("spring.datasource.hikari.connection-timeout", Long.class));
         return source;
     }
 

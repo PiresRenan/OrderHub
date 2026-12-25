@@ -1,19 +1,15 @@
 package io.github.piresrenan.orderhub.orders.adapter.out.observability.micrometer;
 
-import java.sql.SQLException;
-import java.sql.SQLTimeoutException;
-import java.sql.SQLTransientException;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Objects;
 import java.util.function.Predicate;
 
-import org.springframework.dao.TransientDataAccessException;
-import org.springframework.transaction.TransactionTimedOutException;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.github.piresrenan.orderhub.catalog.application.port.in.orderability.CatalogOrderabilityRejectedException;
+import io.github.piresrenan.orderhub.database.TransientFailures;
 import io.github.piresrenan.orderhub.inventory.application.port.in.InventoryCommitmentRejectedException;
 import io.github.piresrenan.orderhub.orders.application.idempotency.CreateOrderIdempotencyKeyReusedException;
 import io.github.piresrenan.orderhub.orders.application.port.in.CreateOrderAllocationOutcome;
@@ -170,92 +166,20 @@ public final class MicrometerObservedCreateOrderUseCase
         }
 
         /*
-         * Classification is deliberately performed in priority passes.
-         *
-         * A Spring transient wrapper can contain a PostgreSQL deadlock or
-         * timeout cause. Looking for the precise cause first prevents the
-         * broad transient category from hiding a more useful bounded reason.
+         * One classifier serves the response and the metric. It reads the whole
+         * chain of causes and gives the precise reason priority over the broad
+         * transient category.
          */
-        if (containsCause(
-                failure,
-                MicrometerObservedCreateOrderUseCase::isLockTimeout)) {
-
-            return "lock_timeout";
-        }
-
-        if (containsCause(
-                failure,
-                MicrometerObservedCreateOrderUseCase::isDeadlock)) {
-
-            return "deadlock";
-        }
-
-        if (containsCause(
-                failure,
-                MicrometerObservedCreateOrderUseCase::isTransientDatabaseFailure)) {
-
-            return "transient_database";
-        }
-
-        return "technical_failure";
-    }
-
-    private static boolean isLockTimeout(
-            Throwable failure) {
-
-        if (failure instanceof TransactionTimedOutException
-                || failure instanceof SQLTimeoutException) {
-
-            return true;
-        }
-
-        if (failure instanceof SQLException sqlException) {
-
-            var sqlState =
-                    sqlException.getSQLState();
-
-            return "57014".equals(sqlState)
-                    || "55P03".equals(sqlState);
-        }
-
-        return false;
-    }
-
-    private static boolean isDeadlock(
-            Throwable failure) {
-
-        if (!(failure instanceof SQLException sqlException)) {
-            return false;
-        }
-
-        return "40P01".equals(
-                sqlException.getSQLState());
-    }
-
-    private static boolean isTransientDatabaseFailure(
-            Throwable failure) {
-
-        if (failure instanceof SQLTransientException
-                || failure instanceof TransientDataAccessException) {
-
-            return true;
-        }
-
-        if (!(failure instanceof SQLException sqlException)) {
-            return false;
-        }
-
-        var sqlState =
-                sqlException.getSQLState();
-
-        if (sqlState == null
-                || sqlState.length() < 2) {
-
-            return false;
-        }
-
-        return sqlState.startsWith("08")
-                || sqlState.startsWith("40");
+        return switch (TransientFailures.classify(failure).reason()) {
+            case LOCK_TIMEOUT ->
+                    "lock_timeout";
+            case DEADLOCK ->
+                    "deadlock";
+            case TRANSIENT_DATABASE ->
+                    "transient_database";
+            case NONE ->
+                    "technical_failure";
+        };
     }
 
     private static boolean containsCause(
