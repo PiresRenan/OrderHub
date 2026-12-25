@@ -1,7 +1,6 @@
 package io.github.piresrenan.orderhub.orders.adapter.in.web;
 
 import java.net.URI;
-import java.util.Locale;
 import java.util.Comparator;
 
 import org.springframework.beans.TypeMismatchException;
@@ -220,22 +219,35 @@ public final class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         protected ResponseEntity<Object> handleOrderPriceRejected(
                         OrderPriceRejectedException exception) {
 
-                var status = exception.reason() == OrderPriceRejectedException.Reason.ORDER_TOTAL_TOO_LARGE
-                                ? HttpStatus.UNPROCESSABLE_CONTENT
-                                : HttpStatus.CONFLICT;
+                return switch (exception.reason()) {
+                        case PRICE_UNAVAILABLE -> priceRefusal(
+                                        HttpStatus.CONFLICT,
+                                        "price-unavailable",
+                                        "PRICE_UNAVAILABLE");
+                        case ORDER_TOTAL_TOO_LARGE -> priceRefusal(
+                                        HttpStatus.UNPROCESSABLE_CONTENT,
+                                        "order-total-too-large",
+                                        "ORDER_TOTAL_TOO_LARGE");
+                        case ORDER_TOTAL_CHANGED -> priceRefusal(
+                                        HttpStatus.CONFLICT,
+                                        "order-total-changed",
+                                        "ORDER_TOTAL_CHANGED");
+                };
+        }
 
-                var code = exception.reason().name();
-
-                var problem = problem(
-                                status,
-                                code.toLowerCase(Locale.ROOT).replace('_', '-'),
-                                "Order could not be accepted",
-                                "The order could not be accepted.",
-                                code);
+        private ResponseEntity<Object> priceRefusal(
+                        HttpStatus status,
+                        String type,
+                        String code) {
 
                 return ResponseEntity
                                 .status(status)
-                                .body(problem);
+                                .body(problem(
+                                                status,
+                                                type,
+                                                "Order could not be accepted",
+                                                "The order could not be accepted.",
+                                                code));
         }
 
         /** Rejects a page size outside the accepted range. */

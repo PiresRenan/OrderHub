@@ -24,6 +24,9 @@ page fails the build.
 | `REQUEST_TOO_LARGE` | `request-too-large` | 413 | The body or the number of lines is above the limit. |
 | `ORDER_NOT_ACCEPTED` | `order-not-accepted` | 409 | A variant cannot be ordered. |
 | `INVENTORY_COMMITMENT_REJECTED` | `inventory-commitment-rejected` | 409 | Stock cannot cover the quantity under the Tenant policy. |
+| `PRICE_UNAVAILABLE` | `price-unavailable` | 409 | A variant of a priced Order has no price in the currency. Nothing is stored. |
+| `ORDER_TOTAL_TOO_LARGE` | `order-total-too-large` | 422 | The total is above 9007199254740991. Nothing is stored. |
+| `ORDER_TOTAL_CHANGED` | `order-total-changed` | 409 | The current total is not the expected one. Nothing is stored. |
 | `INTERNAL_ERROR` | `internal-error` | 500 | A technical failure that is not known to be repeatable. |
 | `REQUEST_VALIDATION_FAILED` | `validation` | 400 | A field failed validation; the response lists the constraint codes. |
 | `MALFORMED_REQUEST` | `malformed-request` | 400 | The body is not valid JSON of the expected shape. |
@@ -64,6 +67,7 @@ example 405, 406 or 415).
 | `invalid-identity-lifecycle-request` | `invalid-identity-lifecycle-request` | 400 |
 | `identity-lifecycle-request-rejected` | `identity-lifecycle-request-rejected` | framework |
 | `identity-lifecycle-technical-failure` | `identity-lifecycle-technical-failure` | 500 |
+| `order-not-found` | `order-not-found` | 404 |
 | `CATEGORY_DEPTH_EXCEEDED` | `category-depth-exceeded` | 409 |
 | `catalog-access-denied` | `catalog-access-denied` | 403 |
 | `catalog-authentication-required` | `catalog-authentication-required` | 401 |
