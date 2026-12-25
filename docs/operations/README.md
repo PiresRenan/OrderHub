@@ -360,7 +360,8 @@ SELECT c.reltuples::bigint AS approximate_rows, pg_size_pretty(pg_total_relation
 FROM pg_class c WHERE c.oid = 'orders.order_request_idempotency'::regclass;
 ```
 
-Estimate, not measured: about 0.5 GB with indexes per million Orders.
+Estimate from the column widths, not measured: about 250 bytes per row and 100 per index entry, so roughly 0.4 GB per
+million Orders.
 
 ## Logs and metrics
 
