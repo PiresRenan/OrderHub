@@ -33,6 +33,13 @@ class StaffProvisioningFingerprintVectorTest {
                         + "ff58b2c3e3cf9acb3c1bd1ed81fa9dd4");
     }
 
+    @Test
+    void withALabelTheFingerprintUsesTheSecondDomainAndIncludesTheLabel() {
+        assertThat(fingerprint(new IssueStaffProvisioningIntentCommand(id(1), id(2), id(3), id(4), "CATALOG_MANAGER",
+                id(5), id(6), "Ana Ara\u00FAjo"))).isEqualTo("1f5e8335235eb6ca9339a2440f4f86e8fa855769d7cc5110a4f7f109ee105de8"
+                        + "c95be42de032a190b51b5ea67ce07b55");
+    }
+
     private static String fingerprint(IssueStaffProvisioningIntentCommand command) {
         var repository = org.mockito.Mockito.mock(StaffProvisioningIntentRepository.class);
         var captured = ArgumentCaptor.forClass(NewStaffProvisioningIntent.class);

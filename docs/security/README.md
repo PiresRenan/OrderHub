@@ -66,6 +66,8 @@ The first Platform operator of a retained environment is established only by the
 offline, one-shot command of [ADR-0022](../adr/ADR-0022-retained-first-operator-bootstrap.md).
 It consumes an exact trusted issuer + subject, never a password, and grants the five
 Platform permissions of [ADR-0031](../adr/ADR-0031-platform-grant-administration.md). It adds no HTTP route, principal type or authentication bypass.
+Every client registered to grant or revoke Platform permissions must require a recent passkey proof: OrderHub
+cannot verify it from the token.
 Afterwards, the operator authenticates through the normal bearer chain like any other User.
 
 An authenticated malformed/missing required selector is a 400. Absent or

@@ -5,7 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
@@ -181,6 +183,31 @@ class SeededPlatformGrantsE2ETest {
         assertThat(statuses).containsExactly(204, 204);
         assertThat(evidence("outsider").subList(before, before + 2)).containsExactlyInAnyOrder(
                 "GRANT_PERMISSION:PLATFORM_ORGANIZATIONS_VIEW:APPLIED", "GRANT_PERMISSION:PLATFORM_ORGANIZATIONS_VIEW:NO_CHANGE");
+    }
+
+    /** The steps of the operator guide for a second operator, over HTTP and without touching the database. */
+    @Test
+    void theFirstOperatorAddsASecondOneThroughAnInternalTenant() throws Exception {
+        var tenant = "/administration/tenants/" + e2e.tenant("epsilon");
+        var first = e2e.call("POST", tenant + "/initial-staff-provisioning", "platform", null, SeededE2E.operation(), 200);
+        e2e.call("POST", "/identity/bootstrap/staff", "platform", null,
+                Map.of("credential", first.get("credential").asString()), 200);
+        var invitation = new HashMap<String, Object>(SeededE2E.operation());
+        invitation.put("departmentId", SeededE2E.find(e2e.call("GET", tenant + "/workforce/departments", "platform", null, null,
+                200).get("items"), "code", "OPERATIONS_V1").get("id").asString());
+        invitation.put("positionId", SeededE2E.find(e2e.call("GET", tenant + "/workforce/positions", "platform", null, null,
+                200).get("items"), "code", "OPERATIONS_V1").get("id").asString());
+        invitation.put("initialRoleCode", "AUDITOR");
+        var issued = e2e.call("POST", tenant + "/staff-provisioning", "platform", null, invitation, 200);
+        e2e.call("POST", "/identity/bootstrap/staff", "unbound", null,
+                Map.of("credential", issued.get("credential").asString()), 200);
+        var second = e2e.call("GET", "/identity/administrative-capabilities", "unbound", null, null, 200)
+                .get("userId").asString();
+
+        for (var code : ALL) {
+            e2e.call("PUT", BASE + "/" + second + "/permissions/" + code, "platform", null, null, 204);
+        }
+        e2e.call("GET", BASE, "unbound", null, null, 200);
     }
 
     /**

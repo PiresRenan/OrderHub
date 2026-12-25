@@ -76,9 +76,9 @@ Customer links created by the seed, never from token claims.
 A completely unknown identity (foreign issuer or invalid signature) cannot be issued by the local issuer; any other
 token is rejected with 401.
 
-v1 can create exactly one Staff role, `INITIAL_TENANT_GOVERNANCE_V1`, through the initial-Staff ceremony, and normal
-provisioning either assigns that role or no role. A partially privileged "operational" Staff persona therefore does
-not exist in v1 and is deliberately not faked.
+The seed assigns only `INITIAL_TENANT_GOVERNANCE_V1` or no role, so it has no partially privileged Staff persona. To
+try a functional role of [ADR-0026](../adr/ADR-0026-functional-staff-roles.md), invite the `unbound` persona into
+`OPERATIONS_V1` with that `initialRoleCode`. The `platform` persona holds `PLATFORM_GRANTS_MANAGE`.
 
 ## Organizations and Tenants
 

@@ -6,6 +6,17 @@ The project follows Semantic Versioning.
 
 ## [Unreleased]
 
+### Platform grants, functional Staff roles and Staff label (#62)
+
+- The first-operator ceremony grants the five Platform permissions, `PLATFORM_GRANTS_MANAGE` among them, and records
+  them in `granted_permissions`. An installation whose ceremony ran with the single earlier permission is not
+  supported (ADR-0031).
+- Three operations list, grant and revoke Platform permissions, with self-grant refused and no permission left
+  without a holder (OH-030).
+- Five functional Staff roles and the position `OPERATIONS_V1` in every Tenant (OH-031, ADR-0026).
+- A Staff invitation may carry `staffLabel`, erased when it is no longer needed (OH-032, ADR-0027).
+- V53 to V57. See `docs/operations/migrations.md`.
+
 ### Telemetry and structured logs (#73)
 
 - With `ORDERHUB_OTLP_ENDPOINT` set, metrics and traces are sent over OTLP to a collector with the JDK HTTP client;

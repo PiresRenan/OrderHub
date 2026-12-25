@@ -177,8 +177,21 @@ proofs are refused. Cancellation uses `DELETE .../initial-staff-provisioning/{in
 
 **Normal Staff provisioning.** `POST /administration/tenants/{tenantId}/staff-provisioning` requires `departmentId` and
 `positionId`; the development manifest publishes the Tenant's `staffPlacement` because v1 exposes no read for it. An
-`initialRoleCode` may name the single v1 Staff role, `INITIAL_TENANT_GOVERNANCE_V1`; omitting it creates a membership
-with no Tenant authority.
+`initialRoleCode` may name `INITIAL_TENANT_GOVERNANCE_V1` or one of the roles below; omitting it creates a membership
+with no Tenant authority. An optional `staffLabel` names the person for the Tenant's own lists
+([ADR-0027](../adr/ADR-0027-staff-label.md)).
+
+| Role | What it allows |
+|---|---|
+| `CATALOG_MANAGER` | Read and change the Catalog and prices; read Inventory |
+| `INVENTORY_OPERATOR` | Read Catalog and Inventory; receive stock |
+| `INVENTORY_MANAGER` | The operator's actions, adjust stock and manage Inventory policy |
+| `OPERATIONS_MANAGER` | The Catalog manager's and the Inventory manager's actions |
+| `AUDITOR` | Read Catalog, Inventory and the Staff list |
+
+Invite them into the position and department `OPERATIONS_V1`. No operation changes the role of somebody who already
+entered, and a terminated membership is never reactivated
+([ADR-0026](../adr/ADR-0026-functional-staff-roles.md)).
 
 **Customer linking.** The CustomerProfile must already exist. Authorized Staff issues a proof at
 `POST /administration/tenants/{tenantId}/customers/{customerId}/account-link-proofs`; a bound User consumes it at

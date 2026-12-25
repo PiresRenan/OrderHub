@@ -51,8 +51,7 @@ and retry-safe Platform creation
 ([ADR-0024](adr/ADR-0024-administrative-read-model-and-retry-safe-creation.md), #62);
 first-operator Platform authority for new installations with Platform-scope grant
 administration; system functional roles; and an optional administrator-entered Staff label.
-OH-028 is frozen by ADR-0024; each of the other three is frozen when its own ADR passes design
-review (ADR-0020). OH-022 final qualification and promotion run on the tree that integrates all
+They are frozen and implemented by ADR-0024, ADR-0031, ADR-0026 and ADR-0027 (ADR-0020). OH-022 final qualification and promotion run on the tree that integrates all
 four. Customer-related and every other deferred capability stay outside.
 
 ## POST-v1 / FUTURE EVOLUTION
