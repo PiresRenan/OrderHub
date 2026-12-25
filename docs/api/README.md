@@ -1,6 +1,6 @@
 # Using the HTTP API
 
-The admitted v1.0.0 contract has 83 explicit operations in fourteen controllers,
+The admitted v1.0.0 contract has 85 explicit operations in fifteen controllers,
 including OH-023 self-scoped Tenant discovery
 ([ADR-0021](../adr/ADR-0021-self-scoped-tenant-discovery.md)), admitted to v1 by an
 explicit scope amendment (see [ADR-0020](../adr/ADR-0020-v1-release-qualification.md)). Paths are
@@ -72,6 +72,7 @@ Swagger and Actuator exposure are separately configured.
 
 | Family | Operations | Authority / focused contract |
 | --- | --- | --- |
+| Storefront | 2 | Own Customer accounts (active membership); what a Customer may order (CUSTOMER_CATALOG_VIEW and the exact link, [ADR-0032](../adr/ADR-0032-customer-ordering.md)) |
 | Orders | 3 | Customer binding plus CUSTOMER_ORDERS_CREATE/VIEW and ownership |
 | Received orders | 2 | Current Staff ORDERS_VIEW in the Tenant of the path ([ADR-0032](../adr/ADR-0032-customer-ordering.md)) |
 | Customers | 3 | Current Staff CUSTOMERS_VIEW/MANAGE in the Tenant of the path ([ADR-0032](../adr/ADR-0032-customer-ordering.md)) |

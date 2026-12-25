@@ -6,6 +6,14 @@ The project follows Semantic Versioning.
 
 ## [Unreleased]
 
+### Customer accounts and catalog (#80)
+
+- `GET /storefront/customer-accounts` lists the caller's Customer accounts in the Tenant.
+- `GET /storefront/variants` lists what a Customer may order, with the price in one currency and whether one unit would
+  be accepted now; it needs `CUSTOMER_CATALOG_VIEW` and the exact account link, and refuses with
+  `CUSTOMER_CATALOG_ACCESS_DENIED`.
+- V67 and V68 add two indexes built `CONCURRENTLY`.
+
 ### Customers of a company (#80)
 
 - `PUT /administration/tenants/{tenantId}/customers/{customerId}` creates a Customer under the Tenant's own

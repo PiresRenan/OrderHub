@@ -1,6 +1,6 @@
 # ADR-0032 — Customer ordering from end to end
 
-Status: DESIGNED — only what "Delivery" below marks as done is implemented.
+Status: IMPLEMENTED — "Delivery" below says where each part is proved.
 
 Task: OH-046, [Issue #80](https://github.com/PiresRenan/OrderHub/issues/80).
 
@@ -134,18 +134,25 @@ evidence and never changes them.
 
 ## Delivery
 
-The decisions arrive in separate commits. Nothing below is done until it says so.
+The decisions arrived in separate commits.
 
-- Price and date on the Order (decisions 8 and the date of 9): done, V58 and V59.
+- Price and date on the Order (decisions 8 and the date of 9): done, V58 and V59,
+  proved by `SeededOrderPricingE2ETest`.
   The price is read without a lock inside the Order transaction, before the Order
   is written, because the application account may only insert Orders.
-- Order lists (decisions 9 and 10): done, V60 and V61; measures below.
+- Order lists (decisions 9 and 10): done, V60 and V61, proved by
+  `SeededOrderListsE2ETest` and `PostgreSqlOrderListingPlanTest`; measures below.
 - Customer creation, reads, permissions and evidence (decisions 1 to 4): done,
   V62 to V66. Beyond the decisions: a read of an absent Customer answers 404
   `customer-not-found` to a permission holder; a list filtered by `reference`
   refuses a cursor; a page of Customers costs 10 statements for one row and for a
   hundred (authentication included).
-- Customer accounts, catalog and availability (decisions 5 to 7): pending.
+- Customer accounts, catalog and availability (decisions 5 to 7): done, V67 and
+  V68, in the `storefront` module; measures below. Proved by
+  `SeededStorefrontE2ETest`, `PostgreSqlStorefrontCatalogPlanTest` and
+  `PostgreSqlUnitAvailabilityPlanTest`.
+- The whole journey through the API, without a manual write: done, proved by
+  `SeededCustomerJourneyE2ETest`.
 
 ## Measures of the Order lists
 
@@ -167,3 +174,23 @@ the plans and buffers are the evidence.
 | Tenant, middle | primary key for the cursor, then the same index | 11 | 0.173 ms |
 
 No plan sorts, and the cursor is part of the index condition.
+
+## Measures of the Customer catalog
+
+A page of `storefrontVariants` costs four statements of its own (account link,
+window of Variants, prices, availability), 7 with authentication, for one Variant
+and for a hundred; `storefrontCustomerAccounts` costs one of its own. No
+statement takes a lock.
+
+`EXPLAIN (ANALYZE, BUFFERS)` on PostgreSQL 18.6, shared development machine, 101
+rows asked from 10 000 ACTIVE Variants (and 2 000 INACTIVE) of one Tenant, and
+100 Variants asked at once for prices and availability.
+
+| Statement | Plan | Execution time |
+| --- | --- | ---: |
+| Window, first and middle | index scan on `ix_catalog_product_variants_active`, Product by primary key | 0.8 to 1.2 ms |
+| Prices, one price in the table | sequential scan of the single row | 0.07 ms |
+| Prices, every Variant priced | bitmap scan on `pk_catalog_variant_base_prices` | 0.4 to 0.5 ms |
+| Availability, 10 000 positions | bitmap scan on `pk_inventory_positions` | 0.3 ms |
+
+No plan sorts.

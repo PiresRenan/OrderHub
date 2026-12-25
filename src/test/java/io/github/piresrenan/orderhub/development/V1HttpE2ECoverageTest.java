@@ -127,6 +127,9 @@ class V1HttpE2ECoverageTest {
         map.put("identityEstablishCustomer", customers + "aCustomerIsCreatedOnceUnderItsReferenceAndReadWhereLocationSays");
         map.put("identityViewCustomer", customers + "aCustomerIsCreatedOnceUnderItsReferenceAndReadWhereLocationSays");
         map.put("identityListCustomers", customers + "aPageFollowsTheCustomerIdentifierAndTheReferenceFindsOne");
+        var storefront = "SeededStorefrontE2ETest#";
+        map.put("storefrontCustomerAccounts", storefront + "theCallerSeesOnlyItsOwnAccountsInTheTenant");
+        map.put("storefrontVariants", storefront + "onlyActiveVariantsOfActiveProductsWithAPriceInTheCurrencyAreOffered");
         // OH-023 (ADR-0021): self-scoped Tenant discovery, admitted to v1.0.0 by scope amendment.
         map.put("tenantsDiscoverSelectable", "SeededTenantDiscoveryE2ETest#everyPersonaDiscoversExactlyItsSelectableTenants");
         return java.util.Collections.unmodifiableMap(map);

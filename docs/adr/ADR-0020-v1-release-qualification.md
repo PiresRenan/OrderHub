@@ -175,6 +175,8 @@ The operations, permissions and forward-only migrations are the ones ADR-0032 fr
 statement that CustomerProfile provisioning is an existing controlled prerequisite is historical
 once ADR-0032 is implemented. Everything else stays outside, as ADR-0032 lists.
 
+ADR-0032 is implemented; its "Delivery" section says where each part is proved.
+
 ## Decision
 
 Use Spring CORS processing on the existing business and bootstrap chains with an

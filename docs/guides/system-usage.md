@@ -176,6 +176,13 @@ The Customer lists its own Orders with `GET /orders?customerId=<uuid>` (operatio
 (`ordersListReceived`) and `GET /administration/tenants/{tenantId}/orders/{orderId}` (`ordersViewReceived`). Pages
 are `{items, nextBeforeId}`; pass the cursor back as `beforeId`.
 
+Before ordering, the Customer finds its accounts with `GET /storefront/customer-accounts`
+(`storefrontCustomerAccounts`) and reads what it may order with
+`GET /storefront/variants?customerId=<uuid>&currency=BRL` (`storefrontVariants`): each item has the price now and
+`available`, which is a hint and not a reservation. A page examines at most `limit` Variants (1 to 100, 50 by default),
+so it may be short or empty while `nextAfterId` still says there is more: pass it back as `afterId` until it is null.
+An absent Customer and one of someone else are the same 403 `CUSTOMER_CATALOG_ACCESS_DENIED`.
+
 ## Identity and lifecycle
 
 **Initial Staff.** `POST /administration/tenants/{tenantId}/initial-staff-provisioning` issues a one-time proof to an
@@ -308,5 +315,5 @@ rejects any development fixture class, resource or marker in the production arti
 
 Independent machine-to-machine or client-credentials principals, API keys, public self-service registration, password
 services, payment settlement, fulfillment, warehouse reservation services, public brokers or webhooks, full Workforce
-role and position CRUD, and generic CustomerProfile creation over HTTP are **not** v1 capabilities. Do not simulate
+role and position CRUD, and public Customer self-registration are **not** v1 capabilities. Do not simulate
 them in a client; see [frontend integration](frontend-integration.md) and [application integration](application-integration.md).
