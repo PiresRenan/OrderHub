@@ -234,10 +234,11 @@ rollout there are the replicas plus `maxSurge`, each with a pool and one readine
 
 ## JVM memory
 
-The image starts the JVM with `-XX:MaxRAMPercentage=60` and `-XX:+ExitOnOutOfMemoryError`. The JVM reads the memory
-limit of the container, so with the `512Mi` limit of the base manifest the maximum heap is about 307 MiB (60% of
-512 MiB); the remaining 205 MiB are for thread stacks, metaspace, code cache, direct buffers and the TLS and
-database libraries. The `64 MiB` memory `emptyDir` for `/tmp` counts against the same container limit. If the heap
+The image starts the JVM with `-XX:MaxRAMPercentage=50` and `-XX:+ExitOnOutOfMemoryError`. The JVM reads the memory
+limit of the container, so with the `768Mi` limit of the base manifest the maximum heap is 384 MiB. The other half is
+for metaspace, code cache, thread stacks, direct buffers and the TLS and database libraries, and for the `64Mi` memory
+`emptyDir` of `/tmp`, which counts against the same limit. With a limit of `512Mi` a full heap did not fit, neither at
+60% nor at 45%, and the kernel killed the container. If the heap
 is ever exhausted the process exits at once instead of staying alive in a degraded state, and the orchestrator
 restarts it; the other replicas keep serving. Change the percentage together with `limits.memory`, and record the
 measurement that justifies it in [release-qualification.md](release-qualification.md). The same options apply to the

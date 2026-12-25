@@ -25,7 +25,10 @@ The project follows Semantic Versioning.
   `urn:orderhub:problem:category-depth-exceeded`). Catalog problem types are lower case with hyphens, like those of the
   other modules.
 - Pure catalog reads take no row locks, and the position change takes the governance lock first.
-- The JVM heap follows the container limit (60%) and the process exits on out-of-memory.
+- The JVM heap follows the container limit (50%) and the process exits on out-of-memory. The base manifest asks for
+  `768Mi` of memory, request and limit: with `512Mi` a full heap got the container killed. Its CPU limit is one core
+  instead of half.
+  `docs/operations/release-qualification.md` has the measurements.
 
 ### Administrative read model and retry-safe creation (#62)
 

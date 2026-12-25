@@ -55,8 +55,11 @@ the local Docker engine, because the probe starts its own database:
 scripts/qualification/limited-run.sh 10 1 5 > qualification-limited.log 2>&1
 ```
 
-The last line, `LIMITS`, gives the exit status, the peak memory of the
-container, the out-of-memory counters and how often the CPU limit held the
-process. The load client, the token issuer and the application share the limits,
-so throughput and latency are a lower bound of what a replica does. Start-up is
-not representative: the classes come from a mounted folder.
+The last line, `LIMITS`, gives the exit status, the peak memory of the process
+(sampled each second), the peak with the file cache, which the kernel reclaims
+when it needs to, the out-of-memory counters and how often the CPU limit held
+the process. A fourth argument, `full-heap`, makes the JVM take its whole maximum
+heap at the start: the worst case for the memory limit. The load client, the
+token issuer and the application share the limits, so throughput and latency are
+a lower bound of what a replica does. Start-up is not representative: the classes
+come from a mounted folder.

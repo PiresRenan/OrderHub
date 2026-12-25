@@ -234,12 +234,14 @@ revision/configuration evidence and inspect pod admission, startup and readiness
 causes. Reverting an application image is safe only if it remains compatible
 with migrations already applied; there is no automatic schema downgrade.
 
-The container requests CPU `100m` and memory `256Mi`, with limits `500m` and
-`512Mi`. Its writable `/tmp` is a 64 MiB memory `emptyDir`. These are provisional
-safeguards. Account for temporary rollout replicas and terminating instances
-when planning PostgreSQL connections. The inherited default Hikari pool has up
-to 10 connections per application instance; other clients and migration/admin
-connections also consume database capacity.
+The container requests CPU `100m` and memory `768Mi`, with limits `1000m` and
+`768Mi`. Its writable `/tmp` is a 64 MiB memory `emptyDir`. The memory
+values come from [a measurement](release-qualification.md#container-limits);
+the CPU values are provisional safeguards. Account for temporary rollout
+replicas and terminating instances when planning PostgreSQL connections. Each
+replica uses up to 11: a pool of 10 (`ORDERHUB_DB_POOL_SIZE`) and one that only
+readiness uses. Migration and administration connections also consume database
+capacity.
 
 Pool acquisition, JDBC transactions, PostgreSQL row locks, JWT key retrieval
 and HTTP connector waiting are different boundaries. A 5-second Order
