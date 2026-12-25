@@ -103,13 +103,15 @@ class BootstrapModuleContractTest {
             }
         }
         assertThat(found).containsOnlyKeys("@Scheduled", "@ApplicationModuleListener");
-        assertThat(found.get("@Scheduled")).containsExactly("AnalyticsHousekeepingTrigger.java");
+        assertThat(found.get("@Scheduled")).containsExactly("AnalyticsHousekeepingTrigger.java",
+                "StaffLabelPurgeTrigger.java");
         assertThat(found.get("@ApplicationModuleListener")).containsExactly("WorkforceAuthorityChangeAuditRecordedListener.java");
         var command = java.nio.file.Files.readString(base.resolve(
                 "io/github/piresrenan/orderhub/bootstrap/adapter/in/command/FirstOperatorBootstrapCommand.java"));
-        // Housekeeping is the only scheduled mutator; listeners only run for outstanding publications, which are
-        // not republished, and the ceremony publishes none. Migration is never run by the command.
+        // Both scheduled mutators are off; listeners only run for outstanding publications, which are not
+        // republished, and the ceremony publishes none. Migration is never run by the command.
         assertThat(command).contains("\"orderhub.analytics.housekeeping.enabled\", \"false\"",
+                "\"orderhub.workforce.staff-label-purge.enabled\", \"false\"",
                 "\"spring.modulith.events.republish-outstanding-events-on-restart\", \"false\"",
                 "\"spring.flyway.enabled\", \"false\"", "\"logging.config\", LOGGING_CONFIG");
     }
