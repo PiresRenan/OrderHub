@@ -158,6 +158,21 @@ class SeededCustomerDirectoryE2ETest {
     }
 
     @Test
+    void aCustomerIsNotCreatedWhenItsEvidenceCannotBeWritten() throws Exception {
+        var id = UUID.randomUUID();
+        e2e.jdbc.execute("ALTER TABLE customers.customer_profile_events ADD CONSTRAINT ck_test_refused_evidence "
+                + "CHECK (customer_id <> '" + id + "') NOT VALID");
+        try {
+            put("staff", alpha, id.toString(), "EVIDENCE-1", 500);
+            get("staff", path(alpha) + "/" + id, 404);
+        } finally {
+            e2e.jdbc.execute("ALTER TABLE customers.customer_profile_events DROP CONSTRAINT ck_test_refused_evidence");
+        }
+        put("staff", alpha, id.toString(), "EVIDENCE-1", 201);
+        assertThat(events(id)).isEqualTo(1);
+    }
+
+    @Test
     void twoEqualCreationsAtOnceLeaveOneCustomerAndOneEvidence() throws Exception {
         var id = UUID.randomUUID().toString();
 
