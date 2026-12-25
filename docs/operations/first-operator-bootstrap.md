@@ -105,10 +105,13 @@ used for steps 4 and 5 must require a recent passkey proof (ADR-0031).
 
 ### The last holder
 
-A permission is never left without a holder: revoking it from its only holder is refused with `409`. To hand
-the platform over, grant first and revoke afterwards. Nobody grants anything to itself, so a permission held by
-one person can be passed on only by that person. Losing the credentials of every holder is a recovery at the
+A revocation never leaves a permission without a holder who can sign in: it is refused with `409`. To hand the
+platform over, grant first and revoke afterwards. Nobody grants anything to itself, so a permission held by one
+person can be passed on only by that person. Losing the credentials of every holder is a recovery at the
 identity provider; OrderHub has no other way back.
+
+Before an issuer leaves the server configuration, move every holder that signs in through it to another issuer
+(R9 below). OrderHub does not check this when it starts.
 
 ## Cleanup
 

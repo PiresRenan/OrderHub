@@ -50,7 +50,8 @@ Grant:
 1. the rows of the actor — `PLATFORM_GRANTS_MANAGE` and the requested code — are locked in
    `(user_id, permission_code)` order and read again; without both the answer is `403`;
 2. the target is not the actor (`403`);
-3. the target has an active external identity (`404`);
+3. the target can sign in: it has an active external identity at an issuer that the server configuration still
+   names (`404`);
 4. the grant and its evidence are written; an existing grant writes `NO_CHANGE` evidence.
 
 Revoke:
@@ -58,15 +59,16 @@ Revoke:
 1. every row of the requested code and the actor's `PLATFORM_GRANTS_MANAGE` row are locked in the same order;
    without that last row the answer is `403`;
 2. the target is an existing User (`404`);
-3. the target is not the last holder of the code (`409`); the actor may remove itself when it is not the last;
+3. another holder of the code can sign in (`409`); the actor may remove itself when one can;
 4. the deletion and its evidence are written; an absent grant writes `NO_CHANGE` evidence.
 
 Both acquire their locks in one order, so they cannot deadlock. A second transaction that waited reads what the
 first one committed: a revoked actor is refused, and a holder that disappeared is no longer counted. A holder
 committed while a revocation waits may not be counted, which can only refuse a revocation, never allow one.
 
-Every holder can sign in: unlinking the last active external identity of a User is already refused by
-`ExternalIdentityLifecycleService.unlink`, and a grant requires an active identity.
+A holder keeps the ability to sign in: a grant requires it, and unlinking the last usable external identity of a
+User is refused by `ExternalIdentityLifecycleService.unlink`. Only taking an issuer out of the server
+configuration can end it, so a revocation counts the holders who can sign in and not the rows.
 
 ### Recent passkey proof
 
@@ -81,7 +83,7 @@ client that cannot must not be registered for them.
 | Self-grant | a grant to the actor is refused, and the actor must hold what it grants | none through the API |
 | Collusion | two holders are needed to move authority to a third; every change is append-only evidence naming the actor | two colluding holders can grant each other what each already holds |
 | Race between revocations | the rows of the code are locked in one order and read again | a waiting revocation can be refused and retried |
-| Loss of the last holder | no permission can be left without a holder; identity unlink protects the last identity | loss of the credentials of every holder is Identity recovery; loss of every person remains unsupported (ADR-0022) |
+| Loss of the last holder | no revocation leaves a permission without a holder who can sign in; identity unlink protects the last identity | loss of the credentials of every holder is Identity recovery; loss of every person remains unsupported (ADR-0022) |
 | Implicit permission | no wildcard and no hierarchy: each operation requires one named permission | a new Platform permission is held by nobody until the ceremony and this list name it |
 | Token without recent passkey proof | required of every registered client | OrderHub trusts that registration; a stolen unexpired token of a holder can issue these commands |
 

@@ -25,8 +25,9 @@ import tools.jackson.databind.JsonNode;
  * Why: Platform authority must be passed on without anyone widening their own, and without the Platform ever
  * being left without a holder (ADR-0031).
  * Covers: listing, granting and revoking as desired state with evidence once per attempt, authority before any
- * target, the closed list of codes, self-grant, granting what the actor lacks, the last holder, and the races
- * between revocations, between a revocation of the actor and its grant, and between two equal grants.
+ * target, the closed list of codes, self-grant, granting what the actor lacks, the last holder, Users whose issuer
+ * is no longer trusted, and the races between revocations, between a revocation of the actor and its grant, and
+ * between two equal grants.
  * Prevents: self-escalation, a permission nobody can restore and a lost or duplicated evidence row.
  */
 class SeededPlatformGrantsE2ETest {
@@ -139,6 +140,31 @@ class SeededPlatformGrantsE2ETest {
     }
 
     @Test
+    void aUserWhoCannotSignInAnyMoreReceivesNothing() throws Exception {
+        var user = userOfARetiredIssuer();
+        var path = BASE + "/" + user + "/permissions/PLATFORM_GRANTS_MANAGE";
+
+        e2e.call("PUT", path, "platform", null, null, 404);
+        assertThat(holders("PLATFORM_GRANTS_MANAGE")).isEqualTo(1);
+
+        bind(user, e2e.issuer);
+        e2e.call("PUT", path, "platform", null, null, 204);
+    }
+
+    @Test
+    void aHolderWhoCannotSignInAnyMoreDoesNotCountAsTheLastOne() throws Exception {
+        var user = userOfARetiredIssuer();
+        hold(user, "PLATFORM_GRANTS_MANAGE");
+
+        assertThat(e2e.call("DELETE", path("platform", "PLATFORM_GRANTS_MANAGE"), "platform", null, null, 409)
+                .get("code").asString()).isEqualTo("administrative-state-conflict");
+        assertThat(held("platform")).isEqualTo(ALL);
+
+        e2e.call("DELETE", BASE + "/" + user + "/permissions/PLATFORM_GRANTS_MANAGE", "platform", null, null, 204);
+        assertThat(holders("PLATFORM_GRANTS_MANAGE")).isEqualTo(1);
+    }
+
+    @Test
     void twoHoldersRevokingEachOtherLeaveExactlyOne() throws Exception {
         hold("outsider", "PLATFORM_GRANTS_MANAGE");
         var statuses = whileTheGrantsAreLocked(
@@ -242,8 +268,25 @@ class SeededPlatformGrantsE2ETest {
     }
 
     private static void hold(String persona, String code) {
+        hold(UUID.fromString(e2e.user(persona)), code);
+    }
+
+    private static void hold(UUID user, String code) {
         e2e.jdbc.update("INSERT INTO access_control.administrative_grants (grant_id, user_id, scope_type, permission_code) "
-                + "VALUES (?, ?, 'PLATFORM', ?)", UUID.randomUUID(), UUID.fromString(e2e.user(persona)), code);
+                + "VALUES (?, ?, 'PLATFORM', ?)", UUID.randomUUID(), user, code);
+    }
+
+    /** A User whose active binding is at an issuer that the server configuration no longer names. */
+    private static UUID userOfARetiredIssuer() {
+        var user = UUID.randomUUID();
+        e2e.jdbc.update("INSERT INTO users.users (id) VALUES (?)", user);
+        bind(user, "https://retired.example");
+        return user;
+    }
+
+    private static void bind(UUID user, String issuer) {
+        e2e.jdbc.update("INSERT INTO users.external_identity_bindings (issuer, subject, user_id) VALUES (?, ?, ?)",
+                issuer, user.toString(), user);
     }
 
     private static List<String> held(String persona) {

@@ -2,6 +2,7 @@ package io.github.piresrenan.orderhub.authorization.application.port.in.administ
 
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 
 import io.github.piresrenan.orderhub.authorization.domain.model.PermissionCode;
 
@@ -21,7 +22,7 @@ public interface PlatformGrantAdministrationUseCase {
         DENIED,
         /** The target cannot receive the grant, or does not exist. */
         TARGET_NOT_FOUND,
-        /** The revocation would leave the permission without a holder. */
+        /** The revocation would leave the permission without a holder who can sign in. */
         LAST_HOLDER
     }
 
@@ -46,8 +47,9 @@ public interface PlatformGrantAdministrationUseCase {
      * @param permission a Platform permission
      * @param correlationId correlation of the evidence
      * @param targetExists asked only once the actor is known to hold the authority
+     * @param canSignIn asked about the other holders, until one can sign in
      * @return the decision
      */
     Outcome revoke(UUID actorUserId, UUID targetUserId, PermissionCode permission, UUID correlationId,
-            BooleanSupplier targetExists);
+            BooleanSupplier targetExists, Predicate<UUID> canSignIn);
 }

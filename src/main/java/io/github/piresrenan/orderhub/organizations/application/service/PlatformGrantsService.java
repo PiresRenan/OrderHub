@@ -55,14 +55,15 @@ public final class PlatformGrantsService implements PlatformGrantsUseCase {
         requireGrantsAuthority(actorUserId);
         var permission = platformPermission(permissionCode);
         require(grants.grant(actorUserId, targetUserId, permission, correlationId,
-                () -> identities.hasActiveIdentity(targetUserId)));
+                () -> identities.canSignIn(targetUserId)));
     }
 
     @Override
     public void revoke(UUID actorUserId, UUID targetUserId, String permissionCode, UUID correlationId) {
         requireGrantsAuthority(actorUserId);
         var permission = platformPermission(permissionCode);
-        require(grants.revoke(actorUserId, targetUserId, permission, correlationId, () -> users.exists(targetUserId)));
+        require(grants.revoke(actorUserId, targetUserId, permission, correlationId, () -> users.exists(targetUserId),
+                identities::canSignIn));
     }
 
     private void requireGrantsAuthority(UUID actorUserId) {

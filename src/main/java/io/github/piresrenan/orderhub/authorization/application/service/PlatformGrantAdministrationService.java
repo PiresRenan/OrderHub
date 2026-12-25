@@ -3,6 +3,7 @@ package io.github.piresrenan.orderhub.authorization.application.service;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 
 import io.github.piresrenan.orderhub.authorization.application.port.in.administration.PlatformGrantAdministrationUseCase;
 import io.github.piresrenan.orderhub.authorization.application.port.out.AdministrativeGrantMutationResult;
@@ -49,7 +50,7 @@ public final class PlatformGrantAdministrationService implements PlatformGrantAd
 
     @Override
     public Outcome revoke(UUID actorUserId, UUID targetUserId, PermissionCode permission, UUID correlationId,
-            BooleanSupplier targetExists) {
+            BooleanSupplier targetExists, Predicate<UUID> canSignIn) {
         var grant = new AdministrativeGrant(targetUserId, AdministrativeScope.platform(), permission);
         Objects.requireNonNull(actorUserId, "actorUserId");
         return transactions.execute(() -> {
@@ -61,7 +62,8 @@ public final class PlatformGrantAdministrationService implements PlatformGrantAd
                 return Outcome.TARGET_NOT_FOUND;
             }
             var holders = rows.stream().filter(row -> row.permission() == permission).map(HeldGrant::userId).toList();
-            if (holders.contains(targetUserId) && holders.size() == 1) {
+            if (holders.contains(targetUserId)
+                    && holders.stream().filter(holder -> !holder.equals(targetUserId)).noneMatch(canSignIn)) {
                 return Outcome.LAST_HOLDER;
             }
             return mutations.revoke(actorUserId, grant, correlationId) == AdministrativeGrantMutationResult.REVOKED

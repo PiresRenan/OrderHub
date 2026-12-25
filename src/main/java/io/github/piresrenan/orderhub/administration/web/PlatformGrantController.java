@@ -79,7 +79,8 @@ public final class PlatformGrantController {
             summary = "Grant a Platform permission",
             description = "Makes the User hold the Platform permission. The actor must hold PLATFORM_GRANTS_MANAGE "
                     + "and the permission itself, and cannot grant to itself. The User must have an active external "
-                    + "identity. Every client registered for this command must require a recent passkey proof.",
+                    + "identity at an issuer the server trusts. Every client registered for this command must require "
+                    + "a recent passkey proof.",
             tags = "Platform administration")
     @ApiResponse(responseCode = "204", description = "The User holds the permission.", content = @Content)
     @ApiResponse(responseCode = "404", description = "Authorized lookup found no administrative target", content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = org.springframework.http.ProblemDetail.class)))
@@ -104,12 +105,13 @@ public final class PlatformGrantController {
             operationId = "platformRevokePlatformPermission",
             summary = "Revoke a Platform permission",
             description = "Makes the User not hold the Platform permission. The actor must hold "
-                    + "PLATFORM_GRANTS_MANAGE and may revoke from itself. The last holder of a permission cannot "
-                    + "lose it. Every client registered for this command must require a recent passkey proof.",
+                    + "PLATFORM_GRANTS_MANAGE and may revoke from itself. The last holder of a permission who can "
+                    + "sign in cannot lose it. Every client registered for this command must require a recent "
+                    + "passkey proof.",
             tags = "Platform administration")
     @ApiResponse(responseCode = "204", description = "The User does not hold the permission.", content = @Content)
     @ApiResponse(responseCode = "404", description = "Authorized lookup found no administrative target", content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = org.springframework.http.ProblemDetail.class)))
-    @ApiResponse(responseCode = "409", description = "The User is the last holder of the permission", content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = org.springframework.http.ProblemDetail.class)))
+    @ApiResponse(responseCode = "409", description = "No other holder of the permission can sign in", content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = org.springframework.http.ProblemDetail.class)))
     @DeleteMapping(PATH)
     ResponseEntity<Void> revoke(
             @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUserPrincipal principal,

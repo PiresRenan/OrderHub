@@ -2015,7 +2015,7 @@
     "description": "Admitted v1 business surface; existing paths have no /v1 prefix. Stateless bearer authentication, owner-controlled authorization and PostgreSQL transactions. See the repository API and security guides for integration and retry contracts.",
     "title": "OrderHub API",
     "version": "1.0.0",
-    "x-contract-digest": "sha384:eb08f9f689d760da31185bbe674fbc779acddcc3f9cbfe731134c6e51c03d4f580fac69dd30057d0ed1e731341f016c7"
+    "x-contract-digest": "sha384:4e85e6d2f8a897815e84257caa105cc72eb928452524d3ca1b9255134d9614cc656e1d1bb5b676959b5244a80521edc5"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -11076,7 +11076,7 @@
     },
     "/platform/administrative-grants/{userId}/permissions/{permissionCode}": {
       "delete": {
-        "description": "Makes the User not hold the Platform permission. The actor must hold PLATFORM_GRANTS_MANAGE and may revoke from itself. The last holder of a permission cannot lose it. Every client registered for this command must require a recent passkey proof.",
+        "description": "Makes the User not hold the Platform permission. The actor must hold PLATFORM_GRANTS_MANAGE and may revoke from itself. The last holder of a permission who can sign in cannot lose it. Every client registered for this command must require a recent passkey proof.",
         "operationId": "platformRevokePlatformPermission",
         "parameters": [
           {
@@ -11187,7 +11187,7 @@
                 }
               }
             },
-            "description": "The User is the last holder of the permission"
+            "description": "No other holder of the permission can sign in"
           },
           "500": {
             "content": {
@@ -11228,7 +11228,7 @@
         ]
       },
       "put": {
-        "description": "Makes the User hold the Platform permission. The actor must hold PLATFORM_GRANTS_MANAGE and the permission itself, and cannot grant to itself. The User must have an active external identity. Every client registered for this command must require a recent passkey proof.",
+        "description": "Makes the User hold the Platform permission. The actor must hold PLATFORM_GRANTS_MANAGE and the permission itself, and cannot grant to itself. The User must have an active external identity at an issuer the server trusts. Every client registered for this command must require a recent passkey proof.",
         "operationId": "platformGrantPlatformPermission",
         "parameters": [
           {
