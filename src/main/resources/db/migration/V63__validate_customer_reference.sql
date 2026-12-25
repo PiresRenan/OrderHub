@@ -3,5 +3,4 @@
 SET LOCAL lock_timeout = '5s';
 
 ALTER TABLE customers.customer_profiles VALIDATE CONSTRAINT ck_customer_profile_reference;
--- squawk-ignore adding-not-nullable-field -- proven by the check validated in the statement above
 ALTER TABLE customers.customer_profiles ALTER COLUMN reference SET NOT NULL;
