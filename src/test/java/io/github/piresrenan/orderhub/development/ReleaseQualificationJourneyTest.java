@@ -2,6 +2,7 @@ package io.github.piresrenan.orderhub.development;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.piresrenan.orderhub.support.CustomerProfiles;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -148,8 +149,7 @@ class ReleaseQualificationJourneyTest {
             // or application command exists. Only this reference row is seeded;
             // proof issuance, ownership and membership are established over HTTP.
             var customerId = UUID.randomUUID();
-            jdbc.update("INSERT INTO customers.customer_profiles (tenant_id, customer_id) VALUES (?, ?)",
-                    tenantId, customerId);
+            CustomerProfiles.insert(jdbc, tenantId, customerId);
             call(app, "GET", "/orders/" + UUID.randomUUID(), customer, tenant, null, 403);
             var customerProof = call(app, "POST", "/administration/tenants/" + tenant + "/customers/"
                     + customerId + "/account-link-proofs", staff, null, operation(), 200);

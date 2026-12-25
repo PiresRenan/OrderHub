@@ -143,7 +143,8 @@ class StaffColdStartProductionIntegrationTest {
                 """;
         assertThat(jdbc.queryForList(ceiling, String.class, fixture.tenant())).containsExactlyInAnyOrder(
                 "CATALOG_VIEW", "CATALOG_MANAGE", "CATALOG_PRICE_MANAGE", "INVENTORY_VIEW", "INVENTORY_RECEIVE",
-                "INVENTORY_ADJUST", "INVENTORY_POLICY_MANAGE", "TENANT_MEMBERS_VIEW");
+                "INVENTORY_ADJUST", "INVENTORY_POLICY_MANAGE", "TENANT_MEMBERS_VIEW", "CUSTOMERS_VIEW", "CUSTOMERS_MANAGE",
+                "ORDERS_VIEW");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM workforce.departments WHERE tenant_id = ? AND code = 'OPERATIONS_V1'",
                 Integer.class, fixture.tenant())).isEqualTo(1);
         jdbc.update("DELETE FROM workforce.job_position_permissions WHERE tenant_id = ? AND permission_code = 'CATALOG_VIEW' "

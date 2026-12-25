@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.github.piresrenan.orderhub.support.CustomerProfiles;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -493,18 +494,7 @@ class SecurityRealJwtOrdersHttpEndToEndTest {
             UUID customerId,
             UUID userId) {
 
-        jdbcTemplate.update(
-                """
-                INSERT INTO customers.customer_profiles (
-                    tenant_id,
-                    customer_id
-                )
-                VALUES (?, ?)
-                ON CONFLICT (tenant_id, customer_id)
-                DO NOTHING
-                """,
-                tenantId,
-                customerId);
+        CustomerProfiles.insert(jdbcTemplate, tenantId, customerId);
 
         jdbcTemplate.update(
                 """

@@ -1,6 +1,7 @@
 package io.github.piresrenan.orderhub.customers.adapter.out.persistence.postgresql;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import io.github.piresrenan.orderhub.support.CustomerProfiles;
 import io.github.piresrenan.orderhub.support.ConstraintViolations;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -26,7 +27,7 @@ class CustomerLinkProofMigrationTest {
     @Test void proofRequiresAnExistingCustomerInTheSameTenant() {
         var tenant = UUID.randomUUID();
         var customer = UUID.randomUUID();
-        jdbc.update("INSERT INTO customers.customer_profiles VALUES (?, ?)", tenant, customer);
+        CustomerProfiles.insert(jdbc, tenant, customer);
         ConstraintViolations.assertViolates("fk_customer_link_proof_profile", () -> insert(UUID.randomUUID(), customer, new byte[32], "15 minutes"));
         insert(tenant, customer, new byte[32], "15 minutes");
     }
@@ -34,7 +35,7 @@ class CustomerLinkProofMigrationTest {
     @Test void databaseBoundsDigestAndLifetime() {
         var tenant = UUID.randomUUID();
         var customer = UUID.randomUUID();
-        jdbc.update("INSERT INTO customers.customer_profiles VALUES (?, ?)", tenant, customer);
+        CustomerProfiles.insert(jdbc, tenant, customer);
         ConstraintViolations.assertViolates("ck_customer_link_proof_digest", () -> insert(tenant, customer, new byte[31], "15 minutes"));
         ConstraintViolations.assertViolates("ck_customer_link_proof_lifetime", () -> insert(tenant, customer, new byte[32], "25 hours"));
         ConstraintViolations.assertViolates("ck_customer_link_proof_lifetime", () -> insert(tenant, customer, new byte[32], "-1 second"));

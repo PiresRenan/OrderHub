@@ -76,7 +76,7 @@ class SeededFunctionalRolesE2ETest {
             assertThat(row.getString("persona")).isEqualTo("STAFF");
             stored.computeIfAbsent(row.getString("code"), key -> new TreeSet<>()).add(row.getString("permission_code"));
         });
-        assertThat(documented).hasSize(5);
+        assertThat(documented).hasSize(6);
         assertThat(stored).isEqualTo(documented);
 
         var union = new TreeSet<String>();

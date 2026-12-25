@@ -40,6 +40,11 @@ public enum PermissionCode {
     CUSTOMER_ORDERS_VIEW(AuthorizationPersona.CUSTOMER),
     CUSTOMER_ORDERS_CREATE(AuthorizationPersona.CUSTOMER),
 
+    CUSTOMERS_VIEW(AuthorizationPersona.STAFF),
+    CUSTOMERS_MANAGE(AuthorizationPersona.STAFF),
+
+    CUSTOMER_CATALOG_VIEW(AuthorizationPersona.CUSTOMER),
+
     AUDIT_VIEW(AuthorizationPersona.STAFF),
 
     PLATFORM_ORGANIZATIONS_VIEW(AdministrativeScopeType.PLATFORM),

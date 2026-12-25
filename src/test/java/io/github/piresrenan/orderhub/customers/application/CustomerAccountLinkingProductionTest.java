@@ -3,6 +3,7 @@ package io.github.piresrenan.orderhub.customers.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import io.github.piresrenan.orderhub.support.CustomerProfiles;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -97,7 +98,7 @@ class CustomerAccountLinkingProductionTest {
         assertThat(api.issue(f.manager(), f.tenant(), f.customer(), operation, UUID.randomUUID()))
                 .isEqualTo(new CustomerLinkIssuance.Replay(issued.proofId()));
         var other = UUID.randomUUID();
-        jdbc.update("INSERT INTO customers.customer_profiles VALUES (?, ?)", f.tenant(), other);
+        CustomerProfiles.insert(jdbc, f.tenant(), other);
         assertThatThrownBy(() -> api.issue(f.manager(), f.tenant(), other, operation, UUID.randomUUID()))
                 .isInstanceOf(CustomerLinkUnavailableException.class);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM customers.account_link_events WHERE proof_id = ?", Integer.class, issued.proofId())).isEqualTo(1);
@@ -343,7 +344,7 @@ class CustomerAccountLinkingProductionTest {
         var staff = staffConsumption.consume(bootstrap.credential(), "https://synthetic-customer-link.test", UUID.randomUUID().toString());
         var manager = jdbc.queryForObject("SELECT user_id FROM workforce.staff_profiles WHERE tenant_id = ? AND staff_id = ?", UUID.class, tenant, staff);
         var customer = UUID.randomUUID();
-        jdbc.update("INSERT INTO customers.customer_profiles VALUES (?, ?)", tenant, customer);
+        CustomerProfiles.insert(jdbc, tenant, customer);
         return new Fixture(tenant, customer, manager);
     }
     private record Fixture(UUID tenant, UUID customer, UUID manager) {}

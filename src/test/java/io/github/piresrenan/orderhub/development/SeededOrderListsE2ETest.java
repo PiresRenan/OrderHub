@@ -2,6 +2,7 @@ package io.github.piresrenan.orderhub.development;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.piresrenan.orderhub.support.CustomerProfiles;
 import java.net.http.HttpResponse;
 import java.util.ArrayList;
 import java.util.List;
@@ -69,8 +70,7 @@ class SeededOrderListsE2ETest {
     @Test
     void ordersOfAnotherCustomerOrTenantNeverAppearAlsoForTwoCustomersOfOnePerson() throws Exception {
         var second = UUID.randomUUID();
-        e2e.jdbc.update("INSERT INTO customers.customer_profiles (tenant_id, customer_id) VALUES (?::uuid, ?)", alpha,
-                second);
+        CustomerProfiles.insert(e2e.jdbc, UUID.fromString(alpha), second);
         var proof = e2e.call("POST", "/administration/tenants/" + alpha + "/customers/" + second
                 + "/account-link-proofs", "staff", null, SeededE2E.operation(), 200);
         e2e.call("POST", "/tenants/" + alpha + "/customer-account-links", "customer", null,

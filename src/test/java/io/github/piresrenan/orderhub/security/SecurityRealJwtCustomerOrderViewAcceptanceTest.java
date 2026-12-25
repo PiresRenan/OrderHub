@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.github.piresrenan.orderhub.support.CustomerProfiles;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -107,10 +108,11 @@ class SecurityRealJwtCustomerOrderViewAcceptanceTest {
                 TRUNCATE TABLE
                     customers.account_link_proofs,
                     customers.customer_account_bindings,
-                    customers.customer_profiles,
                     orders.order_items,
                     orders.orders
                 """);
+        // TRUNCATE is refused: the append-only profile evidence references this table.
+        jdbcTemplate.execute("DELETE FROM customers.customer_profiles");
     }
 
     @Test
@@ -467,17 +469,7 @@ class SecurityRealJwtCustomerOrderViewAcceptanceTest {
             UUID tenantId,
             UUID customerId) {
 
-        jdbcTemplate.update("""
-                INSERT INTO customers.customer_profiles (
-                    tenant_id,
-                    customer_id
-                )
-                VALUES (?, ?)
-                ON CONFLICT (tenant_id, customer_id)
-                DO NOTHING
-                """,
-                tenantId,
-                customerId);
+        CustomerProfiles.insert(jdbcTemplate, tenantId, customerId);
     }
 
     private void seedCustomerAccountBinding(

@@ -1,5 +1,6 @@
 package io.github.piresrenan.orderhub.development;
 
+import io.github.piresrenan.orderhub.support.CustomerProfiles;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
@@ -158,7 +159,7 @@ final class DevelopmentSeedScenario {
             var tenant = tenantIds.get(customer.tenant());
             var customerId = DevelopmentSeedCatalog.id(customer.tenant(), "customer", customer.key());
             // No Customer creation application command exists in v1. This validated reference row is fixture-only.
-            jdbc.update("INSERT INTO customers.customer_profiles (tenant_id, customer_id) VALUES (?, ?)", tenant, customerId);
+            CustomerProfiles.insert(jdbc, tenant, customerId);
             var staff = users.get(governance.get(customer.tenant()));
             var proof = (CustomerLinkIssuance.Issued) boundaries.linking().issue(staff, tenant, customerId,
                     operation("customer-proof", customer.key()), operation("customer-correlation", customer.key()));
