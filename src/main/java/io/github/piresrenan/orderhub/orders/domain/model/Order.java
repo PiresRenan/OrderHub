@@ -125,19 +125,6 @@ public final class Order {
     }
 
     /**
-     * Verifies structural invariants shared by creation and persistence
-     * reconstruction.
-     *
-     * <p>Lifecycle-specific decisions remain outside this method: creation chooses
-     * the initial status while rehydration restores an existing persisted status.</p>
-     *
-     * @param id aggregate identifier
-     * @param tenantId tenant owner
-     * @param customerId customer association
-     * @param items items owned by the aggregate
-     * @throws IllegalArgumentException when required aggregate state is invalid
-     */
-    /**
      * Returns this Order with the frozen price of its items and their total.
      *
      * @param currency currency of every price
@@ -165,6 +152,19 @@ public final class Order {
         return new Order(id, tenantId, customerId, items, status, recordedAt, currencyCode, totalMinorUnits);
     }
 
+    /**
+     * Verifies structural invariants shared by creation and persistence
+     * reconstruction.
+     *
+     * <p>Lifecycle-specific decisions remain outside this method: creation chooses
+     * the initial status while rehydration restores an existing persisted status.</p>
+     *
+     * @param id aggregate identifier
+     * @param tenantId tenant owner
+     * @param customerId customer association
+     * @param items items owned by the aggregate
+     * @throws IllegalArgumentException when required aggregate state is invalid
+     */
     private static void validateAggregateState(
             UUID id,
             UUID tenantId,
