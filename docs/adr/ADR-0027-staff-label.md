@@ -31,11 +31,13 @@ table or analytical table. Database operators and backups contain it.
 
 ### Rule
 
-Unicode NFC; 1 to 80 characters; letters, combining marks, the ASCII digits (at most four), space and
-`. , ' ’ ( ) -`; no leading, trailing or doubled space. So `@`, control and direction characters are refused,
-and so are e-mail addresses and long numbers. The value is never trimmed or normalized by the service, and a
-refusal does not repeat it. The adapter and the database hold the rule; the database lists the combining marks
-of Unicode 16 and may admit a few characters more than the adapter as letters, never fewer.
+Unicode NFC; 1 to 80 characters; no leading, trailing or doubled space; at most four ASCII digits. The value is
+never trimmed or normalized by the service, and a refusal does not repeat it.
+
+- The application accepts only letters, combining marks, the ASCII digits, space and `. , ' ’ ( ) -`.
+- The database, even without the application, refuses controls, the other ASCII signs (`@` and `<` among them)
+  and invisible and direction characters. It does not hold the positive list, so a direct write can store
+  another symbol or an unusual space.
 
 ### Retention
 

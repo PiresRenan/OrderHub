@@ -58,6 +58,12 @@ public interface TenantWorkforceReadRepository {
             this(staffId, userId, status, createdAt, departmentId, departmentName, positionId, positionTitle,
                     authorityBand, null);
         }
+
+        /** The label is personal data and never reaches a log through this text. */
+        @Override
+        public String toString() {
+            return "StaffRow[staffId=" + staffId + "]";
+        }
     }
 
     /** An intent row; {@code open} is true while {@code expires_at} is later than the database time. */
@@ -70,6 +76,12 @@ public interface TenantWorkforceReadRepository {
                 String initialRoleCode, UUID issuedByUserId, Instant issuedAt, Instant expiresAt, boolean open) {
             this(intentId, action, operationId, departmentId, positionId, initialRoleCode, issuedByUserId, issuedAt,
                     expiresAt, open, null);
+        }
+
+        /** The label is personal data and never reaches a log through this text. */
+        @Override
+        public String toString() {
+            return "IntentRow[intentId=" + intentId + "]";
         }
     }
 

@@ -19,7 +19,8 @@ import io.github.piresrenan.orderhub.support.ConstraintViolations;
 
 /**
  * Why: the database is the last guard of what a Staff label may hold (ADR-0027).
- * Covers: the rules of both label columns: form, length, spacing, forbidden characters and at most four digits.
+ * Covers: form, length, spacing, at most four digits, and the refusal of controls, signs, invisible and
+ * direction characters, by direct writes. The positive rule belongs to the application.
  * Prevents: an e-mail address, a phone or document number or a direction override being stored.
  */
 @Testcontainers
@@ -44,17 +45,20 @@ class StaffLabelMigrationTest {
     @Test
     void acceptedLabelsAreStored() {
         for (var label : new String[] {"A", "Ana Ara\u00FAjo", "O\u2019Neill (night), 2nd-shift. 123",
-                "\u0928\u093F\u0915\u093F\u0924\u093E", "x".repeat(80)}) {
+                "\u092A\u094D\u0930\u093F\u092F\u093E", "\u0645\u062D\u0645\u062F", "x".repeat(80)}) {
             insert(label);
         }
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM workforce.staff_profiles", Integer.class)).isEqualTo(5);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM workforce.staff_profiles", Integer.class)).isEqualTo(6);
     }
 
     @Test
     void refusedLabelsNameTheConstraint() {
-        for (var label : new String[] {"", " Ana", "Ana ", "Ana  Silva", "x".repeat(81), "ana@example", "Ana\u0007",
-                "Ana\tSilva", "Ana\u202EavlS", "Ana\u200BSilva", "Ana\u00A0Silva", "Arau\u0301jo", "Ana 12345",
-                "<b>Ana</b>", "Ana_Silva"}) {
+        for (var label : new String[] {"", " Ana", "Ana ", "Ana  Silva", "x".repeat(81), "Arau\u0301jo", "Ana 12345",
+                "ana@example", "<b>Ana</b>", "Ana_Silva", "Ana!", "Ana\"", "Ana#", "Ana&", "Ana*", "Ana+", "Ana/", "Ana:",
+                "Ana?", "Ana[", "Ana\\", "Ana]", "Ana^", "Ana`", "Ana{", "Ana|", "Ana~", "Ana\u0001", "Ana\u0007",
+                "Ana\tSilva", "Ana\u001F", "Ana\u007F", "Ana\u0085", "Ana\u009F", "Ana\u061C", "Ana\u200BSilva",
+                "Ana\u200F", "Ana\u2028", "Ana\u202EavlS", "Ana\u2060", "Ana\u2066", "Ana\u206F", "Ana\uFEFF",
+                "Ana\uDB40\uDC01", "Ana\uDB40\uDC7F"}) {
             ConstraintViolations.assertViolates("ck_workforce_staff_profile_label", () -> insert(label));
         }
     }

@@ -4,8 +4,9 @@ import java.text.Normalizer;
 import java.util.regex.Pattern;
 
 /**
- * The rule of the optional label by which a Tenant recognises a Staff member (ADR-0027). The database
- * holds the same rule. Refusals never repeat the refused value.
+ * The rule of the optional label by which a Tenant recognises a Staff member (ADR-0027): only letters, marks,
+ * ASCII digits and a short punctuation list. The database alone refuses controls, signs, invisible and direction
+ * characters. Refusals never repeat the refused value.
  */
 public final class StaffLabel {
 
