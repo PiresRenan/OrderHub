@@ -19,7 +19,9 @@ closed-loop HTTP client shared a JVM (maximum heap 8,535,408,640 bytes).
 
 The synthetic dataset has one tenant, customer and hot SKU. Orders and evidence
 grow during the run. Hikari maximum is 10, acquisition timeout is 30 seconds,
-and normal client request timeout is 15 seconds. Five seconds of warmup precede
+and normal client request timeout is 15 seconds. The service now waits 2.5
+seconds for a connection; [Container limits](#container-limits) has the
+measurement with the current settings. Five seconds of warmup precede
 two repetitions of 15-second stages at concurrency 1, 4, 16 and 64, followed by
 concurrency 1 recovery. Each ten-request cycle includes three reads, receipt and
 adjustment with matching replays, and Order creation, replay and an expected
@@ -68,27 +70,42 @@ The final database had 9,046 unique Orders, committed quantity 9,046 and on-hand
 quantity 1,009,146, exactly matching observed successful effects. Replay
 representations had zero mismatches. Final readiness was 200.
 
-## Container limits (500m CPU, 512 Mi): not yet measured
+## Container limits
 
-The image sets `-XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError` (see
-[configuration](configuration.md#jvm-memory)). The numbers above come from a probe that shares one JVM with its
-client and imposes no container limit, so they do not show how the service behaves at the limits of the base
-manifest. The experiment that remains to be run, with the existing probe and no code change:
+Measured on December 25, 2026, with `scripts/qualification/limited-run.sh`: the probe above inside a container with the
+limits of the base manifest and the JVM options of the image, on the same host, with Java 25.0.5 and PostgreSQL 18 in a
+container without limits. The load client and the token issuer share the CPU and the memory with the application, so
+these numbers are a lower bound of what one replica does and an upper bound of the memory it needs. The pool, the
+connection wait and the database time limits are the ones in [configuration](configuration.md). The container had one
+CPU and 768 MiB. Other test containers ran on the host at the same time, which lowers throughput further.
 
-1. Build the image and run the application container with `--cpus 0.5 --memory 512m`, with the application
-   connection settings of the base manifest, against a disposable PostgreSQL.
-2. Drive the same mixed workload at concurrency 1, 4, 16 and 64 from a separate client, and keep the client out of
-   the limited container.
-3. Record the peak container memory and the peak JVM heap, whether the container was killed for lack of memory, the
-   time from start to readiness against the startup probe budget (30 s), the peak and the pending count of the
-   database pool, and the status counts, in particular `503` with `Retry-After: 1` once the pool of 10 is exhausted
-   at concurrency 64.
-4. If the container is killed or the heap runs out, lower the percentage or raise the limit and repeat; record the
-   corrected number here.
+| Stage | Concurrency | Requests | Requests/s | p50 ms | p95 ms | p99 ms | Max ms | Pool active | Pool pending |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Warmup | 1 | 130 | 25.0 | 33 | 85 | 199 | 414 | 1 | 0 |
+| Load | 1 | 350 | 34.7 | 26 | 56 | 71 | 110 | 1 | 0 |
+| Load | 4 | 680 | 66.9 | 67 | 98 | 166 | 460 | 4 | 0 |
+| Load | 16 | 930 | 78.9 | 195 | 335 | 417 | 568 | 10 | 7 |
+| Load | 64 | 1270 | 84.7 | 679 | 1301 | 1700 | 2413 | 10 | 55 |
+| Recovery | 1 | 390 | 37.9 | 26 | 50 | 62 | 119 | 1 | 0 |
 
-No result is recorded yet: the probe starts its own application and database in one process, and running it with the
-limits requires an image run with access to a container runtime from inside the limited container, or a variant of
-the probe that targets an application already running with the limits.
+- **Answers:** only the expected `200`, `201` and `422`. Final stock equals the 375 committed Orders; no replay differed
+  and there was no deadlock.
+- **CPU is the limit.** The container was throttled in 36% of the scheduling periods. At 64 clients the wait for a
+  connection grows and throughput does not, so capacity comes from more replicas or more CPU, not from a larger pool.
+  With the former limit of half a CPU the same load stopped at 59 requests per second.
+- **Memory:** heap up to 132 MiB and process memory up to 415 MiB, without the file cache. With the whole heap taken
+  from the start, the worst case, process memory reaches 658 MiB and the container is not killed. This is why the memory
+  request of the base manifest equals its limit.
+- **Why 768 MiB and 50%:** with the former limit of 512 MiB the kernel killed the container in the same worst case, with
+  a heap of 60% and also with 45%.
+- **Start:** with these limits the image is ready 24 s after its container starts, inside the 120 s of the startup
+  probe.
+- **Pool exhausted:** with the ten connections held, a request gets the sanitized `503` with `Retry-After: 1` after 2.54
+  s, and liveness stays `200`.
+- **Database unavailable:** readiness and a business read answer `503` in 0.15 s while liveness stays `200`; readiness
+  is back 0.63 s after the database returns, with stock unchanged.
+
+Not shown here: throughput with a client outside the container, more than one replica, and a large database.
 
 ## Controlled faults
 
