@@ -116,7 +116,7 @@ public final class IdentityLifecycleController {
     }
     /** Delegates sensitive Customer selection only through the current authorized manager workflow. */
     @io.swagger.v3.oas.annotations.Operation(operationId = "identityIssueCustomerAccountProof", summary = "Issue a Customer account linking proof",
-            description = "Requires a bearer-bound internal User, active Tenant/membership and current TENANT_MEMBERS_MANAGE Staff authority within the workforce ceiling. Client operationId durably identifies issuance and correlationId attributes it. The first response returns the credential once; a matching replay returns only the identifier, never a recoverable credential. After a lost initial response, cancel the old proof and issue with a new operationId. The proof selects exactly this Customer; it lives for 15 minutes and never grants Staff authority. Successful responses carry Cache-Control: no-store.")
+            description = "Requires a bearer-bound internal User, active Tenant/membership and current CUSTOMERS_MANAGE or TENANT_MEMBERS_MANAGE Staff authority within the workforce ceiling. Client operationId durably identifies issuance and correlationId attributes it. The first response returns the credential once; a matching replay returns only the identifier, never a recoverable credential. After a lost initial response, cancel the old proof and issue with a new operationId. The proof selects exactly this Customer; it lives for 15 minutes and never grants Staff authority. Successful responses carry Cache-Control: no-store.")
     @ApiResponse(responseCode = "200", description = "Issue a Customer account linking proof succeeded",
             content = @Content(mediaType = "application/json", schema = @Schema(name = "CustomerAccountProofResult", oneOf = {CustomerLinkIssuance.Issued.class, CustomerLinkIssuance.Replay.class}, description = "Issued returns a one-time credential and expiry; replay returns only the durable identifier. There is no discriminator property.")))
     @PostMapping("/administration/tenants/{tenantId}/customers/{customerId}/account-link-proofs")
@@ -126,7 +126,7 @@ public final class IdentityLifecycleController {
     }
     /** Cancels a Tenant-scoped Customer proof through its owner policy and atomic evidence. */
     @io.swagger.v3.oas.annotations.Operation(operationId = "identityCancelCustomerAccountProof", summary = "Cancel a Customer account linking proof",
-            description = "Requires a bearer-bound internal User, active Tenant/membership and current TENANT_MEMBERS_MANAGE Staff authority within the workforce ceiling. Selects an opaque Tenant-scoped proof UUID; does not unlink established Customer relationships. Successful responses carry Cache-Control: no-store.")
+            description = "Requires a bearer-bound internal User, active Tenant/membership and current CUSTOMERS_MANAGE or TENANT_MEMBERS_MANAGE Staff authority within the workforce ceiling. Selects an opaque Tenant-scoped proof UUID; does not unlink established Customer relationships. Successful responses carry Cache-Control: no-store.")
     @ApiResponse(responseCode = "200", description = "Cancel a Customer account linking proof succeeded",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = Changed.class)))
     @DeleteMapping("/administration/tenants/{tenantId}/customer-account-link-proofs/{proofId}")

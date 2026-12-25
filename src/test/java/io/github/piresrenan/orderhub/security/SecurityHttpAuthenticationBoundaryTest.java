@@ -152,7 +152,7 @@ class SecurityHttpAuthenticationBoundaryTest {
                                         userId)));
 
         mockMvc.perform(
-                        get("/orders")
+                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/orders")
                                 .header(
                                         HttpHeaders.AUTHORIZATION,
                                         "Bearer " + ACCESS_TOKEN))

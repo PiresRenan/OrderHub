@@ -100,7 +100,9 @@ class OrderIdempotencyKeyApplicationBoundaryTest {
                         List.of(
                                 new CreateOrderRequest.Item(
                                         variantId,
-                                        2)));
+                                        2)),
+                        null,
+                        null);
 
         controller.create(
                 new TrustedActorContext(

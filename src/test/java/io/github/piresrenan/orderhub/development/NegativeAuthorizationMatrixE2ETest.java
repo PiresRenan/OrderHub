@@ -92,6 +92,15 @@ class NegativeAuthorizationMatrixE2ETest {
         map.put("inventorySetSafetyStock", new Row(Kind.TENANT_STAFF, "INVENTORY_POLICY_MANAGE", "staff"));
         map.put("ordersCreate", new Row(Kind.TENANT_CUSTOMER, "CUSTOMER_ORDERS_CREATE", "customer"));
         map.put("ordersView", new Row(Kind.TENANT_CUSTOMER, "CUSTOMER_ORDERS_VIEW", "customer", 404));
+        map.put("ordersList", new Row(Kind.TENANT_CUSTOMER, "CUSTOMER_ORDERS_VIEW", "customer"));
+        map.put("storefrontVariants", new Row(Kind.TENANT_CUSTOMER, "CUSTOMER_CATALOG_VIEW", "customer"));
+        for (var id : List.of("ordersListReceived", "ordersViewReceived")) {
+            map.put(id, new Row(Kind.TENANT_ADMIN, "ORDERS_VIEW", "staff"));
+        }
+        map.put("identityEstablishCustomer", new Row(Kind.TENANT_ADMIN, "CUSTOMERS_MANAGE", "staff"));
+        for (var id : List.of("identityViewCustomer", "identityListCustomers")) {
+            map.put(id, new Row(Kind.TENANT_ADMIN, "CUSTOMERS_VIEW", "staff"));
+        }
         map.put("identityListTenantStaff", new Row(Kind.TENANT_ADMIN, "TENANT_MEMBERS_VIEW", "staff"));
         for (var id : List.of("identityListOpenStaffProvisioning", "identityListWorkforceDepartments",
                 "identityListWorkforcePositions", "identityListWorkforceRoles")) {
@@ -129,6 +138,8 @@ class NegativeAuthorizationMatrixE2ETest {
     private static Map<String, Exemption> exceptions() {
         var map = new TreeMap<String, Exemption>();
         var self = "needs only a bound identity and acts on that identity's own data";
+        map.put("storefrontCustomerAccounts", new Exemption("Needs only an active membership of the Tenant and lists "
+                + "that identity's own Customer accounts", 200, List.of("staff", "alpha-member-no-role"), "GET"));
         map.put("tenantsDiscoverSelectable", new Exemption("Self-scoped discovery: " + self, 200,
                 List.of("outsider", "platform"), "GET"));
         map.put("identityAdministrativeCapabilities", new Exemption("Self-scoped read: " + self, 200,
@@ -245,7 +256,7 @@ class NegativeAuthorizationMatrixE2ETest {
         var rows = new TreeSet<>(TABLE.keySet());
         var exceptions = new TreeSet<>(EXCEPTIONS.keySet());
 
-        assertThat(served).as("operations of the contract").hasSize(77);
+        assertThat(served).as("operations of the contract").hasSize(85);
         var missing = new TreeSet<>(served);
         missing.removeAll(rows);
         missing.removeAll(exceptions);
@@ -622,6 +633,15 @@ class NegativeAuthorizationMatrixE2ETest {
         var path = operation.path();
         for (var entry : values.entrySet()) {
             path = path.replace("{" + entry.getKey() + "}", URLEncoder.encode(entry.getValue(), StandardCharsets.UTF_8));
+        }
+        // A required Customer selector in the query: without it the request would be refused as malformed.
+        for (var parameter : operation.node().path("parameters")) {
+            if ("query".equals(parameter.path("in").asString()) && "customerId".equals(parameter.path("name").asString())) {
+                path += "?customerId=" + e2e.customer("alpha-linked");
+                if ("storefrontVariants".equals(operation.id())) {
+                    path += "&currency=BRL";
+                }
+            }
         }
         Object body = null;
         if (operation.hasBody()) {

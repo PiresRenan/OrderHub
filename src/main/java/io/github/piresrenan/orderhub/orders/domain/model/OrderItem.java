@@ -4,7 +4,8 @@ import java.util.UUID;
 
 public record OrderItem(
         UUID variantId,
-        int quantity) {
+        int quantity,
+        Long unitPriceMinorUnits) {
 
     /**
      * Validates the invariants required for an item to participate in an order.
@@ -30,5 +31,13 @@ public record OrderItem(
             throw new IllegalArgumentException(
                     "A quantidade do item deve ser maior que zero.");
         }
+    }
+
+    /** An item without a price. */
+    public OrderItem(
+            UUID variantId,
+            int quantity) {
+
+        this(variantId, quantity, null);
     }
 }

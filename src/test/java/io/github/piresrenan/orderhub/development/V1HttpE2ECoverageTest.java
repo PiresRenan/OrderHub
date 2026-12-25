@@ -83,6 +83,10 @@ class V1HttpE2ECoverageTest {
         map.put("inventorySetPolicy", SIO + "policyAndSafetyStockUseOptimisticExpectations");
         map.put("inventorySetSafetyStock", SIO + "policyAndSafetyStockUseOptimisticExpectations");
         map.put("ordersCreate", SIO + "ordersAllocateByTenantPolicyAndReplayIdempotently");
+        var lists = "SeededOrderListsE2ETest#";
+        map.put("ordersList", lists + "anAbsentAndAForeignCustomerAreTheSameRefusalAndAnInvalidPageIsRejected");
+        map.put("ordersListReceived", lists + "theCompanyReadsWhatItReceivedAndEveryRefusalIsTheSame");
+        map.put("ordersViewReceived", lists + "theCompanyReadsWhatItReceivedAndEveryRefusalIsTheSame");
         map.put("ordersView", SIO + "ordersAreVisibleOnlyToTheirCustomerInTheirTenant");
         map.put("identityIssueStaffProvisioning", SIL + "normalStaffProvisioningUsesThePublishedPlacementAndHonoursCancellation");
         map.put("identityCancelStaffProvisioning", SIL + "normalStaffProvisioningUsesThePublishedPlacementAndHonoursCancellation");
@@ -118,6 +122,14 @@ class V1HttpE2ECoverageTest {
         map.put("platformListPlatformGrants", SPG + "holdersAreListedByUserAndPaged");
         map.put("platformGrantPlatformPermission", SPG + "grantAndRevokeStateTheWantedStateAndAlwaysLeaveEvidence");
         map.put("platformRevokePlatformPermission", SPG + "grantAndRevokeStateTheWantedStateAndAlwaysLeaveEvidence");
+        // OH-046 (ADR-0032): the Customers of a Tenant.
+        var customers = "SeededCustomerDirectoryE2ETest#";
+        map.put("identityEstablishCustomer", customers + "aCustomerIsCreatedOnceUnderItsReferenceAndReadWhereLocationSays");
+        map.put("identityViewCustomer", customers + "aCustomerIsCreatedOnceUnderItsReferenceAndReadWhereLocationSays");
+        map.put("identityListCustomers", customers + "aPageFollowsTheCustomerIdentifierAndTheReferenceFindsOne");
+        var storefront = "SeededStorefrontE2ETest#";
+        map.put("storefrontCustomerAccounts", storefront + "theCallerSeesOnlyItsOwnAccountsInTheTenant");
+        map.put("storefrontVariants", storefront + "onlyActiveVariantsOfActiveProductsWithAPriceInTheCurrencyAreOffered");
         // OH-023 (ADR-0021): self-scoped Tenant discovery, admitted to v1.0.0 by scope amendment.
         map.put("tenantsDiscoverSelectable", "SeededTenantDiscoveryE2ETest#everyPersonaDiscoversExactlyItsSelectableTenants");
         return java.util.Collections.unmodifiableMap(map);

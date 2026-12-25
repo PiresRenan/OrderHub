@@ -1,5 +1,7 @@
 package io.github.piresrenan.orderhub.catalog.config;
 
+import io.github.piresrenan.orderhub.catalog.adapter.out.persistence.postgresql.PostgreSqlReadSellableVariantCandidates;
+import io.github.piresrenan.orderhub.catalog.application.port.in.orderability.ReadSellableVariantCandidatesUseCase;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -8,6 +10,8 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import io.github.piresrenan.orderhub.catalog.adapter.out.persistence.postgresql.PostgreSqlCatalogOrderabilityRepository;
+import io.github.piresrenan.orderhub.catalog.adapter.out.persistence.postgresql.PostgreSqlReadBasePrices;
+import io.github.piresrenan.orderhub.catalog.application.port.in.orderability.ReadBasePricesUseCase;
 import io.github.piresrenan.orderhub.catalog.adapter.out.persistence.postgresql.PostgreSqlCategoryRepository;
 import io.github.piresrenan.orderhub.catalog.adapter.out.transaction.postgresql.PostgreSqlCategoryHierarchyMutationExecutor;
 import io.github.piresrenan.orderhub.catalog.application.port.in.SaveCategoryUseCase;
@@ -60,6 +64,14 @@ public class CatalogConfiguration {
     }
 
     @Bean
+    ReadBasePricesUseCase readBasePricesUseCase(
+            JdbcTemplate jdbcTemplate) {
+
+        return new PostgreSqlReadBasePrices(
+                jdbcTemplate);
+    }
+
+    @Bean
     CatalogOrderabilityRepository catalogOrderabilityRepository(
             JdbcTemplate jdbcTemplate) {
 
@@ -73,5 +85,10 @@ public class CatalogConfiguration {
 
         return new ValidateOrderableVariantsService(
                 repository);
+    }
+
+    @Bean
+    ReadSellableVariantCandidatesUseCase readSellableVariantCandidatesUseCase(JdbcTemplate jdbcTemplate) {
+        return new PostgreSqlReadSellableVariantCandidates(jdbcTemplate);
     }
 }

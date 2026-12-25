@@ -1,16 +1,23 @@
 package io.github.piresrenan.orderhub.orders.domain.model;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
 public final class Order {
 
+    /** Largest amount a JSON number carries exactly. */
+    public static final long MAX_EXACT_JSON_INTEGER = 9_007_199_254_740_991L;
+
     private final UUID id;
     private final UUID tenantId;
     private final UUID customerId;
     private final List<OrderItem> items;
     private final OrderStatus status;
+    private final Instant createdAt;
+    private final String currencyCode;
+    private final Long totalMinorUnits;
 
     /**
      * Builds an already validated aggregate and protects its item collection from
@@ -21,13 +28,19 @@ public final class Order {
             UUID tenantId,
             UUID customerId,
             List<OrderItem> items,
-            OrderStatus status) {
+            OrderStatus status,
+            Instant createdAt,
+            String currencyCode,
+            Long totalMinorUnits) {
 
         this.id = id;
         this.tenantId = tenantId;
         this.customerId = customerId;
         this.items = List.copyOf(items);
         this.status = status;
+        this.createdAt = createdAt;
+        this.currencyCode = currencyCode;
+        this.totalMinorUnits = totalMinorUnits;
     }
 
     /**
@@ -57,7 +70,10 @@ public final class Order {
                 tenantId,
                 customerId,
                 items,
-                OrderStatus.CREATED);
+                OrderStatus.CREATED,
+                null,
+                null,
+                null);
     }
 
     /**
@@ -102,7 +118,38 @@ public final class Order {
                 tenantId,
                 customerId,
                 items,
-                status);
+                status,
+                null,
+                null,
+                null);
+    }
+
+    /**
+     * Returns this Order with the frozen price of its items and their total.
+     *
+     * @param currency currency of every price
+     * @param total sum of unit price times quantity
+     * @param pricedItems the same items, each with its unit price
+     * @return priced copy
+     */
+    public Order priced(
+            String currency,
+            long total,
+            List<OrderItem> pricedItems) {
+
+        return new Order(id, tenantId, customerId, pricedItems, status, createdAt, currency, total);
+    }
+
+    /**
+     * Returns this Order with the date the store recorded for it.
+     *
+     * @param recordedAt creation time
+     * @return dated copy
+     */
+    public Order createdAt(
+            Instant recordedAt) {
+
+        return new Order(id, tenantId, customerId, items, status, recordedAt, currencyCode, totalMinorUnits);
     }
 
     /**
@@ -183,5 +230,20 @@ public final class Order {
      */
     public OrderStatus status() {
         return status;
+    }
+
+    /** Creation time, or null before the Order is stored. */
+    public Instant createdAt() {
+        return createdAt;
+    }
+
+    /** Currency of the frozen price, or null for an unpriced Order. */
+    public String currencyCode() {
+        return currencyCode;
+    }
+
+    /** Frozen total in minor units, or null for an unpriced Order. */
+    public Long totalMinorUnits() {
+        return totalMinorUnits;
     }
 }

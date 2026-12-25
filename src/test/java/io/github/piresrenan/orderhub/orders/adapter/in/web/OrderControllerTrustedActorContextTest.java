@@ -79,7 +79,9 @@ class OrderControllerTrustedActorContextTest {
                         List.of(
                                 new CreateOrderRequest.Item(
                                         variantId,
-                                        2)));
+                                        2)),
+                        null,
+                        null);
 
         var headers =
                 new HttpHeaders();

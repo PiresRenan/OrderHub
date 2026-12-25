@@ -16,16 +16,17 @@ than the authority of the first governor.
 
 ### Roles
 
-Five system roles (`BUILTIN_FUNCTIONAL`, persona `STAFF`, no Tenant, band `OPERATIONAL`), added by V55. A role
-only carries a permission that already protects an operation of the contract.
+Six system roles (`BUILTIN_FUNCTIONAL`, persona `STAFF`, no Tenant, band `OPERATIONAL`), five added by V55 and
+`ORDERS_OPERATOR` by V66 (ADR-0032). A role only carries a permission that protects an operation of the contract.
 
 | Role | Permissions |
 |---|---|
 | `CATALOG_MANAGER` | `CATALOG_VIEW`, `CATALOG_MANAGE`, `CATALOG_PRICE_MANAGE`, `INVENTORY_VIEW` |
 | `INVENTORY_OPERATOR` | `CATALOG_VIEW`, `INVENTORY_VIEW`, `INVENTORY_RECEIVE` |
-| `INVENTORY_MANAGER` | `CATALOG_VIEW`, `INVENTORY_VIEW`, `INVENTORY_RECEIVE`, `INVENTORY_ADJUST`, `INVENTORY_POLICY_MANAGE` |
-| `OPERATIONS_MANAGER` | `CATALOG_VIEW`, `CATALOG_MANAGE`, `CATALOG_PRICE_MANAGE`, `INVENTORY_VIEW`, `INVENTORY_RECEIVE`, `INVENTORY_ADJUST`, `INVENTORY_POLICY_MANAGE` |
-| `AUDITOR` | `CATALOG_VIEW`, `INVENTORY_VIEW`, `TENANT_MEMBERS_VIEW` |
+| `INVENTORY_MANAGER` | `CATALOG_VIEW`, `INVENTORY_VIEW`, `INVENTORY_RECEIVE`, `INVENTORY_ADJUST`, `INVENTORY_POLICY_MANAGE`, `ORDERS_VIEW` |
+| `OPERATIONS_MANAGER` | `CATALOG_VIEW`, `CATALOG_MANAGE`, `CATALOG_PRICE_MANAGE`, `INVENTORY_VIEW`, `INVENTORY_RECEIVE`, `INVENTORY_ADJUST`, `INVENTORY_POLICY_MANAGE`, `CUSTOMERS_VIEW`, `CUSTOMERS_MANAGE`, `ORDERS_VIEW` |
+| `AUDITOR` | `CATALOG_VIEW`, `INVENTORY_VIEW`, `TENANT_MEMBERS_VIEW`, `CUSTOMERS_VIEW`, `ORDERS_VIEW` |
+| `ORDERS_OPERATOR` | `CATALOG_VIEW`, `INVENTORY_VIEW`, `CUSTOMERS_VIEW`, `CUSTOMERS_MANAGE`, `ORDERS_VIEW` |
 
 They are assigned through the existing Staff provisioning, within the existing delegation policy: the actor
 must be able to delegate the whole role and the whole position, in the same Tenant.
@@ -33,9 +34,12 @@ must be able to delegate the whole role and the whole position, in the same Tena
 ### Position
 
 Every Tenant with the governor position has the department and position `OPERATIONS_V1`, band `OPERATIONAL`,
-whose ceiling is the union of the five roles. It has no permission to govern (`TENANT_MEMBERS_MANAGE`,
+whose ceiling is the union of the six roles. It has no permission to govern (`TENANT_MEMBERS_MANAGE`,
 `TENANT_ROLES_ASSIGN`, `TENANT_PRIVILEGED_ROLES_ASSIGN`). V55 creates it in existing Tenants, and the first-Staff
 ceremony creates it, or validates it when it exists, in the same transaction as the governor position.
+
+V66 adds `CUSTOMERS_VIEW`, `CUSTOMERS_MANAGE` and `ORDERS_VIEW` to the ceiling of every existing operations
+position, and the two Customer permissions to every governor role and position.
 
 A later permission reaches a role or this ceiling only by a new migration and a change of this table; a test
 compares both with the database.

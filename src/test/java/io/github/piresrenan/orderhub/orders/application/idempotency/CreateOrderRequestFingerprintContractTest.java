@@ -338,6 +338,34 @@ class CreateOrderRequestFingerprintContractTest {
                 value.getLeastSignificantBits());
     }
 
+    @Test
+    void anUnpricedRequestKeepsTheBytesOfTheFingerprintAlreadyStored() {
+
+        var command =
+                command(
+                        keyDigest(
+                                (byte) 1),
+                        List.of(
+                                item(
+                                        VARIANT_A,
+                                        2),
+                                item(
+                                        VARIANT_B,
+                                        5)));
+
+        // Taken from the code that wrote the records retained before prices existed.
+        assertThat(
+                java.util.HexFormat.of()
+                        .formatHex(
+                                io.github.piresrenan.orderhub.orders.application.idempotency.CreateOrderRequestFingerprint
+                                        .from(
+                                                command)
+                                        .bytes()))
+                .isEqualTo(
+                        "437da4c721694a645097076e5f6824d48c6e623ed46393482cf41e269e3413cf"
+                        + "dcfed9ca754b4e41df7ebee5b039a0b4");
+    }
+
     private static CreateOrderCommand command(
             CreateOrderIdempotencyKeyDigest keyDigest,
             List<CreateOrderCommand.Item> items) {

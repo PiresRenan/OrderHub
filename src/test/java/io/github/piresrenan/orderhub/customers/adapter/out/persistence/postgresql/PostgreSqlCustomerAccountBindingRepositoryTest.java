@@ -2,6 +2,7 @@ package io.github.piresrenan.orderhub.customers.adapter.out.persistence.postgres
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.piresrenan.orderhub.support.CustomerProfiles;
 import java.util.UUID;
 
 import org.flywaydb.core.Flyway;
@@ -106,9 +107,10 @@ class PostgreSqlCustomerAccountBindingRepositoryTest {
         jdbcTemplate.update("""
                 TRUNCATE TABLE
                     customers.account_link_proofs,
-                    customers.customer_account_bindings,
-                    customers.customer_profiles
+                    customers.customer_account_bindings
                 """);
+        // TRUNCATE is refused: the append-only profile evidence references this table.
+        jdbcTemplate.execute("DELETE FROM customers.customer_profiles");
 
         /*
          * Exact authority under test:
@@ -196,15 +198,7 @@ class PostgreSqlCustomerAccountBindingRepositoryTest {
             UUID tenantId,
             UUID customerId) {
 
-        jdbcTemplate.update("""
-                INSERT INTO customers.customer_profiles (
-                    tenant_id,
-                    customer_id
-                )
-                VALUES (?, ?)
-                """,
-                tenantId,
-                customerId);
+        CustomerProfiles.insert(jdbcTemplate, tenantId, customerId);
     }
 
     private static void insertBinding(

@@ -167,6 +167,22 @@ the DENY policy. Items above the technical maximum return 413. Staff cannot crea
 Customer's Order, a Staff caller, or an absent identifier — returns 404. A caller with no membership in the selected
 Tenant is refused earlier with 403.
 
+Send `currencyCode` and `expectedTotalMinorUnits` (the total shown to the Customer) to freeze the price; the
+Order is refused with 409 `PRICE_UNAVAILABLE` or `ORDER_TOTAL_CHANGED`, or 422 `ORDER_TOTAL_TOO_LARGE`, and the key
+stays unused. Without both fields the Order has no price.
+
+The Customer lists its own Orders with `GET /orders?customerId=<uuid>` (operation `ordersList`), newest first. Staff with
+`ORDERS_VIEW` read what the Tenant received with `GET /administration/tenants/{tenantId}/orders`
+(`ordersListReceived`) and `GET /administration/tenants/{tenantId}/orders/{orderId}` (`ordersViewReceived`). Pages
+are `{items, nextBeforeId}`; pass the cursor back as `beforeId`.
+
+Before ordering, the Customer finds its accounts with `GET /storefront/customer-accounts`
+(`storefrontCustomerAccounts`) and reads what it may order with
+`GET /storefront/variants?customerId=<uuid>&currency=BRL` (`storefrontVariants`): each item has the price now and
+`available`, which is a hint and not a reservation. A page examines at most `limit` Variants (1 to 100, 50 by default),
+so it may be short or empty while `nextAfterId` still says there is more: pass it back as `afterId` until it is null.
+An absent Customer and one of someone else are the same 403 `CUSTOMER_CATALOG_ACCESS_DENIED`.
+
 ## Identity and lifecycle
 
 **Initial Staff.** `POST /administration/tenants/{tenantId}/initial-staff-provisioning` issues a one-time proof to an
@@ -185,15 +201,21 @@ with no Tenant authority. An optional `staffLabel` names the person for the Tena
 |---|---|
 | `CATALOG_MANAGER` | Read and change the Catalog and prices; read Inventory |
 | `INVENTORY_OPERATOR` | Read Catalog and Inventory; receive stock |
-| `INVENTORY_MANAGER` | The operator's actions, adjust stock and manage Inventory policy |
-| `OPERATIONS_MANAGER` | The Catalog manager's and the Inventory manager's actions |
-| `AUDITOR` | Read Catalog, Inventory and the Staff list |
+| `INVENTORY_MANAGER` | The operator's actions, adjust stock, manage Inventory policy and read received Orders |
+| `OPERATIONS_MANAGER` | The Catalog manager's and the Inventory manager's actions; read and create Customers |
+| `AUDITOR` | Read Catalog, Inventory, Customers, received Orders and the Staff list |
+| `ORDERS_OPERATOR` | Read Catalog, Inventory and received Orders; read and create Customers |
 
 Invite them into the position and department `OPERATIONS_V1`. No operation changes the role of somebody who already
 entered, and a terminated membership is never reactivated
 ([ADR-0026](../adr/ADR-0026-functional-staff-roles.md)).
 
-**Customer linking.** The CustomerProfile must already exist. Authorized Staff issues a proof at
+**Customers.** Staff with CUSTOMERS_MANAGE create a Customer at
+`PUT /administration/tenants/{tenantId}/customers/{customerId}` with `{"reference":"..."}`, the company's own code for it,
+never a name, contact or document number. `GET .../customers?reference=ALPHA-0001` finds it again; the development data
+uses references such as `ALPHA-0001` and `BETA-0001`.
+
+**Customer linking.** The Customer must already exist. Staff with CUSTOMERS_MANAGE or TENANT_MEMBERS_MANAGE issue a proof at
 `POST /administration/tenants/{tenantId}/customers/{customerId}/account-link-proofs`; a bound User consumes it at
 `POST /tenants/{tenantId}/customer-account-links` and receives `{"id":"<customer-id>"}`. Linking grants the Customer
 relationship, never Staff authority.
@@ -293,5 +315,5 @@ rejects any development fixture class, resource or marker in the production arti
 
 Independent machine-to-machine or client-credentials principals, API keys, public self-service registration, password
 services, payment settlement, fulfillment, warehouse reservation services, public brokers or webhooks, full Workforce
-role and position CRUD, and generic CustomerProfile creation over HTTP are **not** v1 capabilities. Do not simulate
+role and position CRUD, and public Customer self-registration are **not** v1 capabilities. Do not simulate
 them in a client; see [frontend integration](frontend-integration.md) and [application integration](application-integration.md).

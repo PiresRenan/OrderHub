@@ -1,4 +1,8 @@
-/** Thin HTTP adaptation for platform and organization administration. */
+/**
+ * Thin HTTP adaptation for platform and organization administration.
+ *
+ * <p>orders::received lets the Tenant administration paths show the Orders a Tenant received, and customers::directory its Customers.</p>
+ */
 @org.springframework.modulith.ApplicationModule(
         allowedDependencies = {
                 "organizations::administration",
@@ -8,6 +12,8 @@
                 "workforce::staff-provisioning",
                 "workforce::membership-administration",
                 "customers::account-linking",
-                "authorization::staff-provisioning"
+                "customers::directory",
+                "authorization::staff-provisioning",
+                "orders::received"
         })
 package io.github.piresrenan.orderhub.administration;

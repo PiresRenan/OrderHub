@@ -272,7 +272,8 @@ class RetainedHttpsTransportTest {
         when(externalIdentities.resolve(query))
                 .thenReturn(Optional.of(new ResolvedUserIdentity(userId)));
 
-        assertThat(get("/orders", token(ISSUER, AUDIENCE))).startsWith("HTTP/1.1 405");
+        // A path that maps no GET: the request passes authentication and stops there.
+        assertThat(get("/identity/external-link-proofs", token(ISSUER, AUDIENCE))).startsWith("HTTP/1.1 405");
         verify(externalIdentities).resolve(query);
         verifyNoInteractions(memberships);
 

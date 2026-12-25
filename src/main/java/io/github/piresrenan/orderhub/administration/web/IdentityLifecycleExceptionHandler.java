@@ -13,14 +13,26 @@ import io.github.piresrenan.orderhub.workforce.application.service.StaffProvisio
 /** Never copies exceptions, selectors, credentials or provider claims into HTTP failures. */
 @org.springframework.core.annotation.Order(0)
 @RestControllerAdvice(assignableTypes = {IdentityBootstrapController.class, IdentityLifecycleController.class,
-        TenantWorkforceReadController.class})
+        TenantWorkforceReadController.class, ReceivedOrdersController.class, TenantCustomerController.class})
 public final class IdentityLifecycleExceptionHandler {
     @ExceptionHandler({ExternalIdentityLifecycleUnavailableException.class, StaffProvisioningUnavailableException.class,
             io.github.piresrenan.orderhub.customers.application.port.in.linking.CustomerLinkUnavailableException.class,
             io.github.piresrenan.orderhub.workforce.application.port.in.TenantMembershipAdministrationUnavailableException.class,
-            io.github.piresrenan.orderhub.authorization.application.port.in.provisioning.StaffProvisioningAuthorizationDeniedException.class})
+            io.github.piresrenan.orderhub.authorization.application.port.in.provisioning.StaffProvisioningAuthorizationDeniedException.class,
+            io.github.piresrenan.orderhub.orders.application.port.in.received.ReceivedOrdersDeniedException.class,
+            io.github.piresrenan.orderhub.customers.application.port.in.directory.CustomerDirectoryDeniedException.class})
     /** Keeps unavailable proof, ownership and authority outcomes equivalent without private diagnostics. */
     ProblemDetail denied() { return problem(HttpStatus.FORBIDDEN, "identity-lifecycle-unavailable", "Identity lifecycle operation is unavailable"); }
+    /** Only a permission holder reaches this: the authority check runs before any read. */
+    @ExceptionHandler(io.github.piresrenan.orderhub.orders.application.port.in.received.ReceivedOrderNotFoundException.class)
+    ProblemDetail orderNotFound() { return problem(HttpStatus.NOT_FOUND, "order-not-found", "Order not found"); }
+    /** Only a permission holder reaches these: the authority check runs before any Customer is touched. */
+    @ExceptionHandler(io.github.piresrenan.orderhub.customers.application.port.in.directory.CustomerNotFoundException.class)
+    ProblemDetail customerNotFound() { return problem(HttpStatus.NOT_FOUND, "customer-not-found", "Customer not found"); }
+    @ExceptionHandler(io.github.piresrenan.orderhub.customers.application.port.in.directory.CustomerStateConflictException.class)
+    ProblemDetail customerConflict() { return problem(HttpStatus.CONFLICT, "administrative-state-conflict", "Administrative operation conflicts with current state"); }
+    @ExceptionHandler(io.github.piresrenan.orderhub.customers.application.port.in.directory.CustomerReferenceInUseException.class)
+    ProblemDetail referenceInUse() { return problem(HttpStatus.CONFLICT, "customer-reference-in-use", "Customer reference is already in use"); }
     /** Reports authorized state conflict separately from uncertain persistence or transaction failure. */
     @ExceptionHandler(io.github.piresrenan.orderhub.workforce.application.port.in.StaffProvisioningConflictException.class)
     ProblemDetail conflict() { return problem(HttpStatus.CONFLICT, "identity-lifecycle-conflict", "Identity lifecycle operation conflicts with current state"); }

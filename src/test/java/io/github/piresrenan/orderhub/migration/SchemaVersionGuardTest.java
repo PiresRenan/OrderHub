@@ -51,7 +51,7 @@ class SchemaVersionGuardTest {
 
         assertThatThrownBy(() -> SchemaVersionGuard.verify(app(database), LOCATIONS))
                 .isInstanceOf(SchemaVersionGuard.SchemaNotReadyException.class)
-                .hasMessageContaining("Missing migrations: 12 migrations, 46 to 57 (first 46, 47, 48).")
+                .hasMessageContaining("Missing migrations: 23 migrations, 46 to 68 (first 46, 47, 48).")
                 .hasMessageNotContaining("Failed migrations");
     }
 
@@ -68,7 +68,7 @@ class SchemaVersionGuardTest {
 
         assertThatThrownBy(() -> SchemaVersionGuard.verify(app(database), LOCATIONS))
                 .isInstanceOf(SchemaVersionGuard.SchemaNotReadyException.class)
-                .hasMessageContaining("Missing migrations: 48, 49, 50, 51, 52, 53, 54, 55, 56, 57.")
+                .hasMessageContaining("Missing migrations: 21 migrations, 48 to 68 (first 48, 49, 50).")
                 .hasMessageNotContaining("Failed migrations");
     }
 
@@ -81,7 +81,7 @@ class SchemaVersionGuardTest {
         // The owner reads the empty history; the baseline is a shortcut for the migrator, so the versions after it stay pending.
         assertThatThrownBy(() -> SchemaVersionGuard.verify(owner(name), LOCATIONS))
                 .isInstanceOf(SchemaVersionGuard.SchemaNotReadyException.class)
-                .hasMessageContaining("Missing migrations: 13 migrations, 45 to 57 (first 45, 46, 47).");
+                .hasMessageContaining("Missing migrations: 24 migrations, 45 to 68 (first 45, 46, 47).");
     }
 
     @Test
@@ -129,7 +129,7 @@ class SchemaVersionGuardTest {
         var database = database("45");
 
         assertThatThrownBy(() -> start(database, "--spring.flyway.enabled=false"))
-                .hasStackTraceContaining("Missing migrations: 12 migrations, 46 to 57 (first 46, 47, 48).");
+                .hasStackTraceContaining("Missing migrations: 23 migrations, 46 to 68 (first 46, 47, 48).");
     }
 
     @Test

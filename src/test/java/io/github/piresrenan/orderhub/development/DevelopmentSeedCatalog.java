@@ -133,16 +133,16 @@ final class DevelopmentSeedCatalog {
                             Map.of("BRL", 2490L))),
                     List.of(new Movement("paper-a4", "RECEIPT", 10, "SEED_RECEIPT")), Map.of(), List.of()));
 
-    /** Customer profiles; only the reference row is fixture-owned (v1 has no Customer creation command). */
-    record Customer(String key, String tenant, String linkedPersona) { }
+    /** Customers, created by the application operation under a readable reference. */
+    record Customer(String key, String tenant, String reference, String linkedPersona) { }
 
     static final List<Customer> CUSTOMERS = List.of(
-            new Customer("alpha-linked", "alpha", "customer"),
-            new Customer("alpha-second", "alpha", "alpha-customer-2"),
-            new Customer("alpha-unlinked", "alpha", null),
-            new Customer("beta-linked-shared", "beta", "customer"),
-            new Customer("beta-linked", "beta", "beta-customer"),
-            new Customer("gamma-unlinked", "gamma", null));
+            new Customer("alpha-linked", "alpha", "ALPHA-0001", "customer"),
+            new Customer("alpha-second", "alpha", "ALPHA-0002", "alpha-customer-2"),
+            new Customer("alpha-unlinked", "alpha", "ALPHA-0003", null),
+            new Customer("beta-linked-shared", "beta", "BETA-0001", "customer"),
+            new Customer("beta-linked", "beta", "BETA-0002", "beta-customer"),
+            new Customer("gamma-unlinked", "gamma", "GAMMA-0001", null));
 
     private DevelopmentSeedCatalog() { }
 

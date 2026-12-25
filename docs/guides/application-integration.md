@@ -69,6 +69,22 @@ Content-Type: application/json
 After a timeout, repeat with the same key and body. Persist the idempotency identity alongside the business intent if
 the process can restart.
 
+Send `currencyCode` and `expectedTotalMinorUnits` (the total shown to the Customer) to freeze the price; the
+Order is refused with 409 `PRICE_UNAVAILABLE` or `ORDER_TOTAL_CHANGED`, or 422 `ORDER_TOTAL_TOO_LARGE`, and the key
+stays unused. Without both fields the Order has no price.
+
+The Customer lists its own Orders with `GET /orders?customerId=<uuid>` (operation `ordersList`), newest first. Staff with
+`ORDERS_VIEW` read what the Tenant received with `GET /administration/tenants/{tenantId}/orders`
+(`ordersListReceived`) and `GET /administration/tenants/{tenantId}/orders/{orderId}` (`ordersViewReceived`). Pages
+are `{items, nextBeforeId}`; pass the cursor back as `beforeId`.
+
+Before ordering, the Customer finds its accounts with `GET /storefront/customer-accounts`
+(`storefrontCustomerAccounts`) and reads what it may order with
+`GET /storefront/variants?customerId=<uuid>&currency=BRL` (`storefrontVariants`): each item has the price now and
+`available`, which is a hint and not a reservation. A page examines at most `limit` Variants (1 to 100, 50 by default),
+so it may be short or empty while `nextAfterId` still says there is more: pass it back as `afterId` until it is null.
+An absent Customer and one of someone else are the same 403 `CUSTOMER_CATALOG_ACCESS_DENIED`.
+
 ## Inventory and Catalog
 
 Receipts and adjustments carry a client `operationId`; `delta` must be non-zero and may be negative, and a request that
@@ -158,7 +174,7 @@ separate authenticated smoke check.
 | Scenario | Supported | Notes |
 | --- | --- | --- |
 | ERP operated by a human Staff user | yes | acts as that User; may read Catalog, receive or adjust stock and change policy as permissions allow |
-| Customer mobile application | yes | authenticate, select Tenant, create and view its own Orders; no Inventory administration, no other Customer's Orders |
+| Customer mobile application | yes | authenticate, select Tenant, read what it may order, create, list and view its own Orders; no Inventory administration, no other Customer's Orders |
 | Platform administration tool | yes | with Platform grants; Platform authority never implies Tenant-private access |
 | Nightly job with no user | **no** | v1 has no workload identity; post-v1 |
 | Payment settlement integration | **no** | no v1 payment capability; do not build a webhook pretending the contract exists |

@@ -70,6 +70,47 @@ class TransientFailureByStepE2ETest {
     }
 
     @Test
+    void storefrontAccountListing() throws Exception {
+        repeatable(200, () -> as("customer", "alpha", "GET", "/storefront/customer-accounts", null));
+    }
+
+    @Test
+    void storefrontVariantListing() throws Exception {
+        repeatable(200, () -> as("customer", "alpha", "GET", "/storefront/variants?currency=BRL&customerId="
+                + e2e.customer("alpha-linked"), null));
+    }
+
+    @Test
+    void customerListing() throws Exception {
+        repeatable(200, () -> as("staff", null, "GET",
+                "/administration/tenants/" + e2e.tenant("alpha") + "/customers", null));
+    }
+
+    @Test
+    void customerReading() throws Exception {
+        repeatable(200, () -> as("staff", null, "GET", "/administration/tenants/" + e2e.tenant("alpha")
+                + "/customers/" + e2e.customer("alpha-linked"), null));
+    }
+
+    @Test
+    void orderListing() throws Exception {
+        repeatable(200, () -> as("customer", "alpha", "GET",
+                "/orders?customerId=" + e2e.customer("alpha-linked"), null));
+    }
+
+    @Test
+    void receivedOrderListing() throws Exception {
+        repeatable(200, () -> as("staff", null, "GET",
+                "/administration/tenants/" + e2e.tenant("alpha") + "/orders", null));
+    }
+
+    @Test
+    void receivedOrderReading() throws Exception {
+        repeatable(200, () -> as("staff", null, "GET", "/administration/tenants/" + e2e.tenant("alpha") + "/orders/"
+                + e2e.seededOrder("alpha-single-item").get("orderId").asString(), null));
+    }
+
+    @Test
     void productReading() throws Exception {
         repeatable(200, () -> as("staff", "alpha", "GET",
                 "/catalog/products/" + e2e.product("alpha", "paper-ream"), null));

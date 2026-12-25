@@ -27,6 +27,7 @@ import io.github.piresrenan.orderhub.inventory.application.port.in.InventoryComm
 import io.github.piresrenan.orderhub.inventory.application.port.in.InventoryOperationException;
 import io.github.piresrenan.orderhub.orders.application.idempotency.CreateOrderIdempotencyKeyReusedException;
 import io.github.piresrenan.orderhub.orders.application.port.in.CustomerOrderAccessDeniedException;
+import io.github.piresrenan.orderhub.orders.application.port.in.OrderPriceRejectedException;
 import io.github.piresrenan.orderhub.orders.application.port.in.CustomerOrderUnavailableException;
 import io.github.piresrenan.orderhub.orders.application.port.out.CreateOrderIdempotencyInProgressException;
 import io.github.piresrenan.orderhub.orders.application.port.out.CreateOrderIdempotencyPersistenceException;
@@ -211,6 +212,60 @@ public final class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                                 .status(status)
                                 .body(problem);
         }
+        /**
+         * Reports a refused price without exposing any price or identifier.
+         */
+        @ExceptionHandler(OrderPriceRejectedException.class)
+        protected ResponseEntity<Object> handleOrderPriceRejected(
+                        OrderPriceRejectedException exception) {
+
+                return switch (exception.reason()) {
+                        case PRICE_UNAVAILABLE -> priceRefusal(
+                                        HttpStatus.CONFLICT,
+                                        "price-unavailable",
+                                        "PRICE_UNAVAILABLE");
+                        case ORDER_TOTAL_TOO_LARGE -> priceRefusal(
+                                        HttpStatus.UNPROCESSABLE_CONTENT,
+                                        "order-total-too-large",
+                                        "ORDER_TOTAL_TOO_LARGE");
+                        case ORDER_TOTAL_CHANGED -> priceRefusal(
+                                        HttpStatus.CONFLICT,
+                                        "order-total-changed",
+                                        "ORDER_TOTAL_CHANGED");
+                };
+        }
+
+        private ResponseEntity<Object> priceRefusal(
+                        HttpStatus status,
+                        String type,
+                        String code) {
+
+                return ResponseEntity
+                                .status(status)
+                                .body(problem(
+                                                status,
+                                                type,
+                                                "Order could not be accepted",
+                                                "The order could not be accepted.",
+                                                code));
+        }
+
+        /** Rejects a page size outside the accepted range. */
+        @ExceptionHandler(OrderPageLimitInvalidException.class)
+        protected ResponseEntity<Object> handleOrderPageLimitInvalid() {
+
+                var status = HttpStatus.BAD_REQUEST;
+
+                return ResponseEntity
+                                .status(status)
+                                .body(problem(
+                                                status,
+                                                "validation",
+                                                "Request validation failed",
+                                                "One or more request fields are invalid.",
+                                                "REQUEST_VALIDATION_FAILED"));
+        }
+
         @ExceptionHandler(InventoryCommitmentRejectedException.class)
         protected ResponseEntity<Object> handleInventoryCommitmentRejected() {
 

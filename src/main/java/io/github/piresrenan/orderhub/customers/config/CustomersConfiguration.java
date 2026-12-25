@@ -1,11 +1,16 @@
 package io.github.piresrenan.orderhub.customers.config;
 
+import io.github.piresrenan.orderhub.customers.adapter.out.persistence.postgresql.PostgreSqlOwnCustomerAccounts;
+import io.github.piresrenan.orderhub.customers.application.port.in.ListOwnCustomerAccountsUseCase;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import io.github.piresrenan.orderhub.customers.application.port.in.linking.CustomerAccountLinkingUseCase;
+import io.github.piresrenan.orderhub.customers.application.port.in.directory.CustomerDirectoryUseCase;
+import io.github.piresrenan.orderhub.customers.application.service.CustomerDirectoryService;
+import io.github.piresrenan.orderhub.customers.adapter.out.persistence.postgresql.PostgreSqlCustomerDirectoryRepository;
 import io.github.piresrenan.orderhub.customers.application.service.CustomerAccountLinkingService;
 import io.github.piresrenan.orderhub.customers.adapter.out.persistence.postgresql.PostgreSqlCustomerLinkProofRepository;
 import io.github.piresrenan.orderhub.customers.adapter.out.transaction.spring.SpringCustomerLinkTransactionExecutor;
@@ -36,6 +41,17 @@ public class CustomersConfiguration {
                 authority, memberships, ensureMembership, tenants);
     }
 
+    /** Composes Customer creation and its evidence under one bounded REQUIRED transaction. */
+    @Bean
+    CustomerDirectoryUseCase customerDirectoryUseCase(JdbcTemplate jdbc, PlatformTransactionManager manager,
+            AuthorizeStaffTenantActionUseCase authority, IsTenantMembershipOperationallyActiveUseCase memberships,
+            FindTenantOperationalStateUseCase tenants) {
+        var transaction = new TransactionTemplate(manager);
+        transaction.setTimeout(15);
+        return new CustomerDirectoryService(new PostgreSqlCustomerDirectoryRepository(jdbc),
+                new SpringCustomerLinkTransactionExecutor(transaction), authority, memberships, tenants);
+    }
+
     @Bean
     CustomerAccountBindingRepository customerAccountBindingRepository(
             JdbcTemplate jdbcTemplate) {
@@ -50,5 +66,10 @@ public class CustomersConfiguration {
 
         return new ResolveCustomerAccountBindingService(
                 repository);
+    }
+
+    @Bean
+    ListOwnCustomerAccountsUseCase listOwnCustomerAccountsUseCase(JdbcTemplate jdbcTemplate) {
+        return new PostgreSqlOwnCustomerAccounts(jdbcTemplate);
     }
 }

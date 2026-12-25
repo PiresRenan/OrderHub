@@ -30,6 +30,7 @@ final class CreateOrderServiceTestFactory {
                 orderIdGenerator,
                 transactionExecutor,
                 catalog,
+                (tenantId, currencyCode, variantIds) -> java.util.Map.of(),
                 inventory,
                 new AlwaysAcquiredIdempotencyRepository());
     }

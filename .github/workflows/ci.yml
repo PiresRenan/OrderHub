@@ -37,7 +37,8 @@ jobs:
   build:
     name: ci-build
     runs-on: ubuntu-26.04
-    timeout-minutes: 15
+    # The full verification takes about 15 minutes; the limit only stops a run that hangs.
+    timeout-minutes: 25
 
     steps:
       # Full history is required because pull request hygiene checks compare

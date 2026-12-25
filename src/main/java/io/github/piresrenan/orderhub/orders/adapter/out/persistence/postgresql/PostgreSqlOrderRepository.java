@@ -1,5 +1,8 @@
 package io.github.piresrenan.orderhub.orders.adapter.out.persistence.postgresql;
 
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -31,9 +34,12 @@ public final class PostgreSqlOrderRepository
                 tenant_id,
                 id,
                 customer_id,
-                status
+                status,
+                currency_code,
+                total_minor_units
             )
-            VALUES (?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?)
+            RETURNING created_at
             """;
 
     private static final String INSERT_ITEM_SQL = """
@@ -42,9 +48,10 @@ public final class PostgreSqlOrderRepository
                 order_id,
                 line_number,
                 variant_id,
-                quantity
+                quantity,
+                unit_price_minor_units
             )
-            VALUES (?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?)
             """;
 
     private static final String FIND_ORDER_SQL = """
@@ -52,7 +59,10 @@ public final class PostgreSqlOrderRepository
                 tenant_id,
                 id,
                 customer_id,
-                status
+                status,
+                created_at,
+                currency_code,
+                total_minor_units
             FROM orders.orders
             WHERE tenant_id = ?
               AND id = ?
@@ -61,7 +71,8 @@ public final class PostgreSqlOrderRepository
     private static final String FIND_ITEMS_SQL = """
             SELECT
                 variant_id,
-                quantity
+                quantity,
+                unit_price_minor_units
             FROM orders.order_items
             WHERE tenant_id = ?
               AND order_id = ?
@@ -84,13 +95,15 @@ public final class PostgreSqlOrderRepository
             Order order) {
 
         try {
-            insertOrderRoot(
-                    order);
+            var createdAt =
+                    insertOrderRoot(
+                            order);
 
             insertOrderItems(
                     order);
 
-            return order;
+            return order.createdAt(
+                    createdAt);
         } catch (DataAccessException exception) {
             throw new OrderPersistenceException(
                     exception);
@@ -120,32 +133,49 @@ public final class PostgreSqlOrderRepository
                             tenantId,
                             orderId);
 
-            return Optional.of(
+            var order =
                     Order.rehydrate(
-                            persistedRoot.id(),
-                            persistedRoot.tenantId(),
-                            persistedRoot.customerId(),
-                            items,
-                            persistedRoot.status()));
+                                    persistedRoot.id(),
+                                    persistedRoot.tenantId(),
+                                    persistedRoot.customerId(),
+                                    items,
+                                    persistedRoot.status())
+                            .createdAt(
+                                    persistedRoot.createdAt());
+
+            return Optional.of(
+                    persistedRoot.currencyCode() == null
+                            ? order
+                            : order.priced(
+                                    persistedRoot.currencyCode(),
+                                    persistedRoot.totalMinorUnits(),
+                                    items));
         } catch (DataAccessException exception) {
             throw new OrderPersistenceException(
                     exception);
         }
     }
 
-    private void insertOrderRoot(
+    private Instant insertOrderRoot(
             Order order) {
 
-        jdbcTemplate.update(
-                INSERT_ORDER_SQL,
-                order.tenantId(),
-                order.id(),
-                order.customerId(),
-                order.status().name());
+        return jdbcTemplate.queryForObject(
+                        INSERT_ORDER_SQL,
+                        OffsetDateTime.class,
+                        order.tenantId(),
+                        order.id(),
+                        order.customerId(),
+                        order.status().name(),
+                        order.currencyCode(),
+                        order.totalMinorUnits())
+                .toInstant();
     }
 
     private void insertOrderItems(
             Order order) {
+
+        var rows =
+                new ArrayList<Object[]>(order.items().size());
 
         for (int lineNumber = 0;
                 lineNumber < order.items().size();
@@ -155,14 +185,19 @@ public final class PostgreSqlOrderRepository
                     order.items()
                             .get(lineNumber);
 
-            jdbcTemplate.update(
-                    INSERT_ITEM_SQL,
+            rows.add(new Object[] {
                     order.tenantId(),
                     order.id(),
                     lineNumber,
                     item.variantId(),
-                    item.quantity());
+                    item.quantity(),
+                    item.unitPriceMinorUnits()
+            });
         }
+
+        jdbcTemplate.batchUpdate(
+                INSERT_ITEM_SQL,
+                rows);
     }
 
     private Optional<PersistedOrderRoot> loadOrderRoot(
@@ -185,7 +220,16 @@ public final class PostgreSqlOrderRepository
                                                 UUID.class),
                                         OrderStatus.valueOf(
                                                 resultSet.getString(
-                                                        "status"))),
+                                                        "status")),
+                                        resultSet.getObject(
+                                                "created_at",
+                                                OffsetDateTime.class)
+                                                .toInstant(),
+                                        resultSet.getString(
+                                                "currency_code"),
+                                        resultSet.getObject(
+                                                "total_minor_units",
+                                                Long.class)),
                         tenantId,
                         orderId);
 
@@ -205,7 +249,10 @@ public final class PostgreSqlOrderRepository
                                         "variant_id",
                                         UUID.class),
                                 resultSet.getInt(
-                                        "quantity")),
+                                        "quantity"),
+                                resultSet.getObject(
+                                        "unit_price_minor_units",
+                                        Long.class)),
                 tenantId,
                 orderId);
     }
@@ -214,6 +261,9 @@ public final class PostgreSqlOrderRepository
             UUID id,
             UUID tenantId,
             UUID customerId,
-            OrderStatus status) {
+            OrderStatus status,
+            Instant createdAt,
+            String currencyCode,
+            Long totalMinorUnits) {
     }
 }

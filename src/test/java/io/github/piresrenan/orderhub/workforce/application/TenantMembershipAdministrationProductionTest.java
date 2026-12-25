@@ -2,6 +2,7 @@ package io.github.piresrenan.orderhub.workforce.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import io.github.piresrenan.orderhub.support.CustomerProfiles;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,7 +49,7 @@ class TenantMembershipAdministrationProductionTest {
     @Test void suspendRecoverAndTerminateChangeFutureContextWithoutErasingCustomerHistory() throws Exception {
         var api = api(); var fixture = fixture();
         var target = user(); var customer = UUID.randomUUID();
-        jdbc.update("INSERT INTO customers.customer_profiles VALUES (?, ?)", fixture.tenant(), customer);
+        CustomerProfiles.insert(jdbc, fixture.tenant(), customer);
         var proof = (CustomerLinkIssuance.Issued) customers.issue(fixture.manager(), fixture.tenant(), customer, UUID.randomUUID(), UUID.randomUUID());
         customers.consume(target, fixture.tenant(), proof.credential());
         var query = new ResolveTrustedTenantContextQuery(new AuthenticatedUserPrincipal(target), fixture.tenant());

@@ -48,12 +48,12 @@ class DatabaseAccountsTest {
     private static final List<String> APPEND_ONLY = List.of(
             "access_control.administrative_grant_audit_events", "access_control.staff_provisioning_role_events",
             "bootstrap.first_operator_ceremony_events", "catalog.administrative_audit_events",
-            "customers.account_link_events", "inventory.movements", "inventory.policy_changes",
+            "customers.account_link_events", "customers.customer_profile_events", "inventory.movements", "inventory.policy_changes",
             "organizations.administrative_audit_events", "tenants.administrative_audit_events",
             "users.external_identity_events", "users.tenant_membership_events", "workforce.audit_events",
             "workforce.provisioning_events");
 
-    /** The 13 tables above plus the single-row ceremony, which also refuses TRUNCATE. */
+    /** The 14 tables above plus the single-row ceremony, which also refuses TRUNCATE. */
     private static final List<String> TRUNCATE_GUARDED = withCeremony();
 
     /** Expected privileges of the application account, written independently of afterMigrate.sql. */
@@ -94,7 +94,7 @@ class DatabaseAccountsTest {
     void everyEvidenceTableRefusesTruncateEvenForTheOwner() throws Exception {
         var database = migrated();
         try (var owner = DatabaseAccounts.connect(POSTGRES, database, DatabaseAccounts.OWNER)) {
-            assertThat(TRUNCATE_GUARDED).hasSize(14);
+            assertThat(TRUNCATE_GUARDED).hasSize(15);
             for (var table : TRUNCATE_GUARDED) {
                 assertThat(sqlState(owner, "TRUNCATE " + table + " CASCADE")).as("owner TRUNCATE %s", table).isEqualTo(CHECK_VIOLATION);
             }
@@ -337,7 +337,8 @@ class DatabaseAccountsTest {
         rows.put("catalog.category_hierarchy_guards", "INSERT,SELECT");
         rows.put("catalog.variant_base_prices", "INSERT,SELECT,UPDATE");
         rows.put("catalog.administrative_audit_events", "INSERT,SELECT");
-        rows.put("customers.customer_profiles", "SELECT");
+        rows.put("customers.customer_profiles", "INSERT,SELECT");
+        rows.put("customers.customer_profile_events", "INSERT,SELECT");
         rows.put("customers.account_link_proofs", "INSERT,SELECT,UPDATE");
         rows.put("customers.customer_account_bindings", "INSERT,SELECT");
         rows.put("customers.account_link_events", "INSERT,SELECT");

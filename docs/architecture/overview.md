@@ -33,10 +33,11 @@ There is no outbound webhook worker or public event feed.
 | `authorization` | Permission catalog, roles, grants, envelopes, overrides and decisions | Explicit Staff, Customer-owned and administrative use cases |
 | `security` | JWT validation, authenticated principal and trusted Tenant adaptation | HTTP adapters; no ownership of business permissions |
 | `workforce` | Staff, placement, position ceilings, delegation, provisioning and owner audit | Authorization source and bounded Analytics source |
-| `customers` | Customer account binding and ownership relationship | Customer self-service Orders; no general Customer creation HTTP API |
+| `customers` | Customer profiles, account binding and ownership relationship | Staff creates and reads Customers; Orders and Storefront ask for the exact account link |
 | `catalog` | Products, variants, categories, attributes, base prices and revision evidence | Inventory validates identity; Orders checks orderability |
 | `inventory` | Positions, policy, commitments, movements and policy evidence | Orders joins commitment to its transaction |
 | `orders` | Order state and create-operation idempotency | Customer create/read API; coordinates Catalog and Inventory |
+| `storefront` | Nothing; read-only composition for the Customer (ADR-0032) | Reads Catalog, Inventory and account links through their public ports; nothing depends on it |
 | `analytics` | Typed operational facts, pseudonym mapping and admitted retention | Consumes bounded Workforce source after durable notification |
 | `administration` | Thin HTTP coordination | Calls owner interfaces; does not become a shared domain or schema owner |
 | `bootstrap` | One-shot retained first-operator ceremony state and evidence (ADR-0022) | Offline command only; composes Users and Authorization owner contracts; nothing depends on it |

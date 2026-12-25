@@ -101,7 +101,8 @@ public final class CustomerAccountLinkingService implements CustomerAccountLinki
         Objects.requireNonNull(actor); Objects.requireNonNull(tenant);
         if (!memberships.isOperationallyActive(new IsTenantMembershipOperationallyActiveQuery(actor, tenant))
                 || tenants.find(new FindTenantOperationalStateQuery(tenant)).orElse(null) != TenantOperationalState.ACTIVE
-                || authority.authorize(actor, tenant, PermissionCode.TENANT_MEMBERS_MANAGE) != AuthorizationDecision.ALLOW) {
+                || (authority.authorize(actor, tenant, PermissionCode.CUSTOMERS_MANAGE) != AuthorizationDecision.ALLOW
+                        && authority.authorize(actor, tenant, PermissionCode.TENANT_MEMBERS_MANAGE) != AuthorizationDecision.ALLOW)) {
             throw new CustomerLinkUnavailableException();
         }
     }

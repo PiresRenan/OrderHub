@@ -3,6 +3,7 @@ package io.github.piresrenan.orderhub.security;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import io.github.piresrenan.orderhub.support.CustomerProfiles;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -123,7 +124,7 @@ class SecurityRealJwtIdentityLifecycleAcceptanceTest {
     @Test void httpColdStartCustomerLinkAndMembershipTransitionsPreserveOwnership() throws Exception {
         var fixture = httpFixture(); var customer = UUID.randomUUID(); var subject = UUID.randomUUID().toString();
         var customerUser = users.resolveOrCreate(new ResolveExternalIdentityQuery(ISSUER, subject)).userId();
-        jdbc.update("INSERT INTO customers.customer_profiles VALUES (?, ?)", fixture.tenant(), customer);
+        CustomerProfiles.insert(jdbc, fixture.tenant(), customer);
         var issuance = mvc.perform(post("/administration/tenants/" + fixture.tenant() + "/customers/" + customer + "/account-link-proofs")
                 .header("Authorization", bearer(fixture.manager())).contentType("application/json").content(operation()))
                 .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store")).andReturn().getResponse().getContentAsString();
@@ -296,7 +297,7 @@ class SecurityRealJwtIdentityLifecycleAcceptanceTest {
     @Test void customerProofCancellationPreventsClaimAndUnknownCustomerIsNotExposedToOutsider() throws Exception {
         var fixture = httpFixture(); var customer = UUID.randomUUID(); var outsider = UUID.randomUUID().toString();
         users.resolveOrCreate(new ResolveExternalIdentityQuery(ISSUER, outsider));
-        jdbc.update("INSERT INTO customers.customer_profiles VALUES (?, ?)", fixture.tenant(), customer);
+        CustomerProfiles.insert(jdbc, fixture.tenant(), customer);
         String previous = null;
         for (var selected : new UUID[]{customer, UUID.randomUUID()}) {
             var response = mvc.perform(post("/administration/tenants/" + fixture.tenant() + "/customers/" + selected + "/account-link-proofs")

@@ -3,6 +3,7 @@ package io.github.piresrenan.orderhub.customers.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import io.github.piresrenan.orderhub.support.CustomerProfiles;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -97,7 +98,7 @@ class CustomerAccountLinkingProductionTest {
         assertThat(api.issue(f.manager(), f.tenant(), f.customer(), operation, UUID.randomUUID()))
                 .isEqualTo(new CustomerLinkIssuance.Replay(issued.proofId()));
         var other = UUID.randomUUID();
-        jdbc.update("INSERT INTO customers.customer_profiles VALUES (?, ?)", f.tenant(), other);
+        CustomerProfiles.insert(jdbc, f.tenant(), other);
         assertThatThrownBy(() -> api.issue(f.manager(), f.tenant(), other, operation, UUID.randomUUID()))
                 .isInstanceOf(CustomerLinkUnavailableException.class);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM customers.account_link_events WHERE proof_id = ?", Integer.class, issued.proofId())).isEqualTo(1);
@@ -315,6 +316,44 @@ class CustomerAccountLinkingProductionTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM users.tenant_memberships WHERE user_id = ?", Integer.class, user)).isZero();
     }
 
+    /** Why: whoever creates Customers links them, and so does whoever already managed the Tenant's members. */
+    @Test void eitherPermissionAloneIssuesAndConsumes() {
+        for (var kept : java.util.List.of("CUSTOMERS_MANAGE", "TENANT_MEMBERS_MANAGE")) {
+            var f = fixture();
+            deny(f, kept.equals("CUSTOMERS_MANAGE") ? "TENANT_MEMBERS_MANAGE" : "CUSTOMERS_MANAGE");
+
+            var issued = issue(f);
+
+            assertThat(api.consume(user(), f.tenant(), issued.credential())).as(kept).isEqualTo(f.customer());
+            assertThat(api.cancel(f.manager(), f.tenant(), issue(f).proofId(), UUID.randomUUID())).as(kept).isTrue();
+        }
+    }
+
+    @Test void neitherPermissionIssuesNothing() {
+        var f = fixture();
+        deny(f, "CUSTOMERS_MANAGE");
+        deny(f, "TENANT_MEMBERS_MANAGE");
+
+        assertThatThrownBy(() -> issue(f)).isInstanceOf(CustomerLinkUnavailableException.class);
+        assertThat(linkEvidence(f)).isEmpty();
+    }
+
+    @Test void aProofOfAnIssuerWhoLostBothPermissionsIsNotConsumed() {
+        var f = fixture();
+        var issued = issue(f);
+        deny(f, "CUSTOMERS_MANAGE");
+        deny(f, "TENANT_MEMBERS_MANAGE");
+
+        assertThatThrownBy(() -> api.consume(user(), f.tenant(), issued.credential()))
+                .isInstanceOf(CustomerLinkUnavailableException.class);
+        assertPending(issued);
+    }
+
+    private void deny(Fixture f, String permission) {
+        jdbc.update("INSERT INTO access_control.user_permission_overrides(override_id,user_id,tenant_id,permission_code,effect) "
+                + "VALUES (?,?,?,?,'DENY')", UUID.randomUUID(), f.manager(), f.tenant(), permission);
+    }
+
     /** Evidence of the Tenant as {@code action:actor:subject:customer:proof}, oldest first. */
     private java.util.List<String> linkEvidence(Fixture f) {
         return jdbc.queryForList("""
@@ -343,7 +382,7 @@ class CustomerAccountLinkingProductionTest {
         var staff = staffConsumption.consume(bootstrap.credential(), "https://synthetic-customer-link.test", UUID.randomUUID().toString());
         var manager = jdbc.queryForObject("SELECT user_id FROM workforce.staff_profiles WHERE tenant_id = ? AND staff_id = ?", UUID.class, tenant, staff);
         var customer = UUID.randomUUID();
-        jdbc.update("INSERT INTO customers.customer_profiles VALUES (?, ?)", tenant, customer);
+        CustomerProfiles.insert(jdbc, tenant, customer);
         return new Fixture(tenant, customer, manager);
     }
     private record Fixture(UUID tenant, UUID customer, UUID manager) {}

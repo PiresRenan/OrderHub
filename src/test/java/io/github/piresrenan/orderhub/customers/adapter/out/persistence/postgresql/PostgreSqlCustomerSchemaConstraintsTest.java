@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+import io.github.piresrenan.orderhub.support.CustomerProfiles;
 import io.github.piresrenan.orderhub.support.ConstraintViolations;
 import java.util.UUID;
 
@@ -104,7 +105,9 @@ class PostgreSqlCustomerSchemaConstraintsTest {
                                         "customer_account_bindings.customer_id:uuid:NO",
                                         "customer_account_bindings.user_id:uuid:NO",
                                         "customer_profiles.tenant_id:uuid:NO",
-                                        "customer_profiles.customer_id:uuid:NO"),
+                                        "customer_profiles.customer_id:uuid:NO",
+                                        "customer_profiles.reference:text:NO",
+                                        "customer_profiles.created_at:timestamp with time zone:NO"),
 
                 () ->
                         assertThat(customerKeyConstraints())
@@ -364,16 +367,7 @@ class PostgreSqlCustomerSchemaConstraintsTest {
             UUID tenantId,
             UUID customerId) {
 
-        jdbcTemplate.update(
-                """
-                INSERT INTO customers.customer_profiles (
-                    tenant_id,
-                    customer_id
-                )
-                VALUES (?, ?)
-                """,
-                tenantId,
-                customerId);
+        CustomerProfiles.insert(jdbcTemplate, tenantId, customerId);
     }
 
     private static void insertCustomerBinding(

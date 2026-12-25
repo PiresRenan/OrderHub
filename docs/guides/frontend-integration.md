@@ -141,7 +141,8 @@ const order = await orderHubRequest(apiBase, '/orders', {
 });
 ```
 
-A success is 201 and carries `id`, `status`, `customerId`, `tenantId`, `items` and `allocationOutcome`. After a timeout
+A success is 201 and carries `id`, `status`, `customerId`, `tenantId`, `createdAt`, `currencyCode`,
+`totalMinorUnits`, `items` and `allocationOutcome`. After a timeout
 or an uncertain network result, retry with the **same key, same body and same Tenant**; never mint a new key to "try
 again". Possible outcomes are 201 (first execution or replay of the same intent), 409 (concurrent acquisition of the
 key, or insufficient stock under a DENY policy) and 422 (same key, different content). A suggested UI state machine:
@@ -150,6 +151,22 @@ key, or insufficient stock under a DENY policy) and 422 (same key, different con
 idle -> submitting -> success
                    -> uncertain -> reconcile with same key/body -> success | conflict
 ```
+
+Send `currencyCode` and `expectedTotalMinorUnits` (the total shown to the Customer) to freeze the price; the
+Order is refused with 409 `PRICE_UNAVAILABLE` or `ORDER_TOTAL_CHANGED`, or 422 `ORDER_TOTAL_TOO_LARGE`, and the key
+stays unused. Without both fields the Order has no price.
+
+The Customer lists its own Orders with `GET /orders?customerId=<uuid>` (operation `ordersList`), newest first. Staff with
+`ORDERS_VIEW` read what the Tenant received with `GET /administration/tenants/{tenantId}/orders`
+(`ordersListReceived`) and `GET /administration/tenants/{tenantId}/orders/{orderId}` (`ordersViewReceived`). Pages
+are `{items, nextBeforeId}`; pass the cursor back as `beforeId`.
+
+Before ordering, the Customer finds its accounts with `GET /storefront/customer-accounts`
+(`storefrontCustomerAccounts`) and reads what it may order with
+`GET /storefront/variants?customerId=<uuid>&currency=BRL` (`storefrontVariants`): each item has the price now and
+`available`, which is a hint and not a reservation. A page examines at most `limit` Variants (1 to 100, 50 by default),
+so it may be short or empty while `nextAfterId` still says there is more: pass it back as `afterId` until it is null.
+An absent Customer and one of someone else are the same 403 `CUSTOMER_CATALOG_ACCESS_DENIED`.
 
 ## Catalog and Inventory
 

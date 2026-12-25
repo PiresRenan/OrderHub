@@ -1,5 +1,6 @@
 package io.github.piresrenan.orderhub.orders.adapter.in.web;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -19,6 +20,12 @@ public record OrderResponse(
         OrderStatus status,
         @Schema(description = "Inventory allocation outcome of this create-Order execution, distinct from Order lifecycle state.", requiredMode = Schema.RequiredMode.REQUIRED)
         CreateOrderAllocationOutcome allocationOutcome,
+        @Schema(description = "When the Order was created.", type = "string", format = "date-time", requiredMode = Schema.RequiredMode.REQUIRED)
+        Instant createdAt,
+        @Schema(description = "Currency of the frozen price; null for an Order without a price.", types = {"string", "null"}, requiredMode = Schema.RequiredMode.REQUIRED)
+        String currencyCode,
+        @Schema(description = "Frozen total in minor units; null for an Order without a price.", type = "integer", types = {"integer", "null"}, format = "int64", requiredMode = Schema.RequiredMode.REQUIRED)
+        Long totalMinorUnits,
         @Schema(description = "Accepted Order items.", requiredMode = Schema.RequiredMode.REQUIRED)
         List<Item> items) {
 
@@ -27,7 +34,9 @@ public record OrderResponse(
             @Schema(description = "Catalog Variant identifier.", format = "uuid", requiredMode = Schema.RequiredMode.REQUIRED)
             UUID variantId,
             @Schema(description = "Accepted quantity for this Variant.", type = "integer", types = {"integer"}, format = "int32", minimum = "1", maximum = "2147483647", requiredMode = Schema.RequiredMode.REQUIRED)
-            int quantity) {
+            int quantity,
+            @Schema(description = "Frozen unit price in minor units; null for an Order without a price.", type = "integer", types = {"integer", "null"}, format = "int64", requiredMode = Schema.RequiredMode.REQUIRED)
+            Long unitPriceMinorUnits) {
     }
 
     /**
@@ -54,7 +63,8 @@ public record OrderResponse(
                         .map(item ->
                                 new Item(
                                         item.variantId(),
-                                        item.quantity()))
+                                        item.quantity(),
+                                        item.unitPriceMinorUnits()))
                         .toList();
 
         return new OrderResponse(
@@ -63,6 +73,9 @@ public record OrderResponse(
                 order.customerId(),
                 order.status(),
                 result.allocationOutcome(),
+                order.createdAt(),
+                order.currencyCode(),
+                order.totalMinorUnits(),
                 items);
     }
 }

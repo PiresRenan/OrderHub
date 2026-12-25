@@ -12,7 +12,17 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import io.micrometer.core.instrument.MeterRegistry;
+import io.github.piresrenan.orderhub.orders.adapter.out.persistence.postgresql.PostgreSqlOrderListing;
+import io.github.piresrenan.orderhub.orders.application.port.in.ListCustomerOrdersUseCase;
+import io.github.piresrenan.orderhub.orders.application.port.in.received.ReadReceivedOrdersUseCase;
+import io.github.piresrenan.orderhub.orders.application.port.out.OrderListingRepository;
+import io.github.piresrenan.orderhub.orders.application.service.ListCustomerOrdersService;
+import io.github.piresrenan.orderhub.orders.application.service.ReadReceivedOrdersService;
+import io.github.piresrenan.orderhub.tenants.application.port.in.operational.FindTenantOperationalStateUseCase;
+import io.github.piresrenan.orderhub.users.application.port.in.IsTenantMembershipOperationallyActiveUseCase;
+import io.github.piresrenan.orderhub.workforce.application.port.in.authorization.AuthorizeStaffTenantActionUseCase;
 import io.github.piresrenan.orderhub.authorization.application.port.in.AuthorizeCustomerOwnedResourceActionUseCase;
+import io.github.piresrenan.orderhub.catalog.application.port.in.orderability.ReadBasePricesUseCase;
 import io.github.piresrenan.orderhub.catalog.application.port.in.orderability.ValidateOrderableVariantsUseCase;
 import io.github.piresrenan.orderhub.customers.application.port.in.ResolveCustomerAccountBindingUseCase;
 import io.github.piresrenan.orderhub.inventory.application.port.in.CommitOrderInventoryUseCase;
@@ -115,6 +125,7 @@ public class OrdersConfiguration {
             OrderIdGenerator orderIdGenerator,
             TransactionExecutor transactionExecutor,
             ValidateOrderableVariantsUseCase catalog,
+            ReadBasePricesUseCase prices,
             CommitOrderInventoryUseCase inventory,
             CreateOrderIdempotencyRepository idempotency,
             MeterRegistry meterRegistry) {
@@ -125,6 +136,7 @@ public class OrdersConfiguration {
                         orderIdGenerator,
                         transactionExecutor,
                         catalog,
+                        prices,
                         inventory,
                         idempotency);
 
@@ -154,5 +166,41 @@ public class OrdersConfiguration {
                 orderRepository,
                 bindings,
                 authorization);
+    }
+
+    @Bean
+    OrderListingRepository orderListingRepository(
+            JdbcTemplate jdbcTemplate) {
+
+        return new PostgreSqlOrderListing(
+                jdbcTemplate);
+    }
+
+    @Bean
+    ListCustomerOrdersUseCase listCustomerOrdersUseCase(
+            OrderListingRepository orderListingRepository,
+            ResolveCustomerAccountBindingUseCase bindings,
+            AuthorizeCustomerOwnedResourceActionUseCase authorization) {
+
+        return new ListCustomerOrdersService(
+                orderListingRepository,
+                bindings,
+                authorization);
+    }
+
+    @Bean
+    ReadReceivedOrdersUseCase readReceivedOrdersUseCase(
+            OrderListingRepository orderListingRepository,
+            OrderRepository orderRepository,
+            IsTenantMembershipOperationallyActiveUseCase memberships,
+            FindTenantOperationalStateUseCase tenants,
+            AuthorizeStaffTenantActionUseCase authority) {
+
+        return new ReadReceivedOrdersService(
+                orderListingRepository,
+                orderRepository,
+                memberships,
+                tenants,
+                authority);
     }
 }

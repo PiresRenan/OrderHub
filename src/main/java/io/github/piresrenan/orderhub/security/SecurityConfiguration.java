@@ -59,7 +59,7 @@ public class SecurityConfiguration {
         policy.setMaxAge(600L);
         var source = new UrlBasedCorsConfigurationSource();
         for (var path : List.of("/orders", "/catalog", "/inventory", "/identity", "/administration",
-                "/platform", "/organizations", "/tenants")) {
+                "/platform", "/organizations", "/tenants", "/storefront")) {
             source.registerCorsConfiguration(path, policy);
             source.registerCorsConfiguration(path + "/**", policy);
         }

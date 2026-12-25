@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.github.piresrenan.orderhub.support.CustomerProfiles;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
@@ -306,8 +307,7 @@ class SecurityRealJwtBusinessAdministrationAcceptanceTest {
         // Prevents: self-service identity granting Catalog or Inventory authority.
         var actor = member();
         var customerId = UUID.randomUUID();
-        jdbc.update("INSERT INTO customers.customer_profiles(tenant_id,customer_id) VALUES (?,?)",
-                actor.tenantId(), customerId);
+        CustomerProfiles.insert(jdbc, actor.tenantId(), customerId);
         jdbc.update("INSERT INTO customers.customer_account_bindings(tenant_id,customer_id,user_id) VALUES (?,?,?)",
                 actor.tenantId(), customerId, actor.userId());
         mvc.perform(as(actor, post("/catalog/products")).content(productBody(UUID.randomUUID())))

@@ -6,6 +6,34 @@ The project follows Semantic Versioning.
 
 ## [Unreleased]
 
+### Customer accounts and catalog (#80)
+
+- `GET /storefront/customer-accounts` lists the caller's Customer accounts in the Tenant.
+- `GET /storefront/variants` lists what a Customer may order, with the price in one currency and whether one unit would
+  be accepted now; it needs `CUSTOMER_CATALOG_VIEW` and the exact account link, and refuses with
+  `CUSTOMER_CATALOG_ACCESS_DENIED`.
+- V67 and V68 add two indexes built `CONCURRENTLY`.
+
+### Customers of a company (#80)
+
+- `PUT /administration/tenants/{tenantId}/customers/{customerId}` creates a Customer under the Tenant's own
+  reference; `GET` on the same path and on `.../customers` reads them.
+- New permissions `CUSTOMERS_VIEW`, `CUSTOMERS_MANAGE` and `CUSTOMER_CATALOG_VIEW`, and the functional role
+  `ORDERS_OPERATOR`.
+- Account-linking proofs are issued, cancelled and consumed under `CUSTOMERS_MANAGE` or `TENANT_MEMBERS_MANAGE`.
+- V62 to V66 add the reference and creation date (existing profiles receive `legacy-<customerId>`), the append-only
+  creation evidence and the permissions.
+
+### Customer orders: frozen price, date and lists (#80)
+
+- `POST /orders` accepts `currencyCode` and `expectedTotalMinorUnits` and freezes the unit prices and total; it refuses
+  a missing, changed or oversized price before storing anything. Order responses add `createdAt`, `currencyCode`,
+  `totalMinorUnits` and `unitPriceMinorUnits`.
+- `GET /orders` lists a Customer's Orders; `GET /administration/tenants/{tenantId}/orders` and
+  `.../orders/{orderId}` show the company the Orders it received, under `ORDERS_VIEW`.
+- V58 to V61 add the columns, their checks and two indexes built `CONCURRENTLY`. See
+  `docs/adr/ADR-0032-customer-ordering.md`.
+
 ### Platform grants, functional Staff roles and Staff label (#62)
 
 - The first-operator ceremony grants the five Platform permissions, `PLATFORM_GRANTS_MANAGE` among them, and records

@@ -59,6 +59,9 @@ Neither last-path recovery nor identity reassignment is supported.
 | `POST /administration/tenants/{tenantId}/memberships/{subjectId}/recover` | none |
 | `POST /administration/tenants/{tenantId}/memberships/{subjectId}/terminate` | none |
 
+Customer account proofs are issued, cancelled and consumed only while the issuing Staff holds `CUSTOMERS_MANAGE`
+or `TENANT_MEMBERS_MANAGE` ([ADR-0032](adr/ADR-0032-customer-ordering.md)).
+
 Normal Staff issuance requires current Tenant Staff authority and
 `TENANT_MEMBERS_MANAGE`. Optional roles additionally require the existing
 role/delegation rules and independent role permissions. New issuance returns

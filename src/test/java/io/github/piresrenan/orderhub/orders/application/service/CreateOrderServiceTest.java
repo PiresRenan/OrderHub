@@ -30,7 +30,7 @@ import io.github.piresrenan.orderhub.orders.domain.model.Order;
 class CreateOrderServiceTest {
 
     @Test
-    void persistsOrderThenValidatesCatalogThenCommitsInventoryInsideSameTransaction() {
+    void validatesCatalogThenPersistsOrderThenCommitsInventoryInsideSameTransaction() {
 
         var events =
                 new ArrayList<String>();
@@ -102,8 +102,8 @@ class CreateOrderServiceTest {
 
         assertThat(events)
                 .containsExactly(
-                        "order",
                         "catalog",
+                        "order",
                         "inventory");
 
         assertThat(transaction.executionCount)
@@ -291,7 +291,7 @@ class CreateOrderServiceTest {
     }
 
     @Test
-    void propagatesCatalogRejectionAfterOrderPersistenceAndBeforeInventory() {
+    void propagatesCatalogRejectionBeforeOrderPersistenceAndInventory() {
 
         var transaction =
                 new RecordingTransactionExecutor();
@@ -343,11 +343,10 @@ class CreateOrderServiceTest {
 
         assertThat(events)
                 .containsExactly(
-                        "order",
                         "catalog");
 
         assertThat(repository.saveCount)
-                .isEqualTo(1);
+                .isZero();
 
         assertThat(catalog.validateCount)
                 .isEqualTo(1);
@@ -409,8 +408,8 @@ class CreateOrderServiceTest {
 
         assertThat(events)
                 .containsExactly(
-                        "order",
                         "catalog",
+                        "order",
                         "inventory");
 
         assertThat(repository.saveCount)

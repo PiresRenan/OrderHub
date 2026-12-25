@@ -63,7 +63,7 @@ class OpenApiContractTest {
         }));
         // v1.0.0 contract: the originally qualified 60 operations plus OH-023 Tenant discovery, admitted by the
         // 2026-09-23 v1 scope amendment (ADR-0020, ADR-0021), plus the OH-028 administrative operations (ADR-0024).
-        assertThat(actual).hasSize(77);
+        assertThat(actual).hasSize(85);
         assertThat(documented).containsExactlyElementsOf(actual);
         assertThat(document.path("openapi").asString()).startsWith("3.1.");
         assertThat(document.at("/info/version").asString()).isEqualTo("1.0.0");
@@ -176,7 +176,10 @@ class OpenApiContractTest {
         }
         schemas.properties().forEach(component -> component.getValue().path("properties").properties().forEach(field -> {
             if (Set.of("int32", "int64").contains(field.getValue().path("format").asString())) {
-                assertThat(field.getValue().path("type").asString()).as("%s.%s", component.getKey(), field.getKey()).isEqualTo("integer");
+                var type = field.getValue().path("type");
+                // A value the server may leave null is exactly "integer or null", still never another number type.
+                assertThat(type.isArray() ? type.toString() : type.asString()).as("%s.%s", component.getKey(), field.getKey())
+                        .isIn("integer", "[\"integer\",\"null\"]");
             }
         }));
         assertThat(schemas.path("CatalogPriceRequest").path("additionalProperties").asBoolean(true)).isFalse();

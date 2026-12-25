@@ -157,6 +157,11 @@ class TelemetryExportE2ETest {
         e2e.raw("POST", "/orders", e2e.token("customer"), e2e.tenant("alpha"), order(UUID.randomUUID().toString()),
                 "telemetry-" + UUID.randomUUID());
         e2e.publish(new WorkforceAuthorityChangeAuditRecorded(UUID.randomUUID(), UUID.randomUUID()));
+        var reference = "SENTINEL-telemetry-reference";
+        var customers = "/administration/tenants/" + e2e.tenant("alpha") + "/customers";
+        e2e.call("PUT", customers + "/" + UUID.randomUUID(), "staff", null, Map.of("reference", reference), 201);
+        e2e.call("PUT", customers + "/" + UUID.randomUUID(), "staff", null, Map.of("reference", reference), 409);
+        e2e.call("GET", customers + "?reference=" + reference, "staff", null, null, 200);
         var traced = get("/catalog/products/" + e2e.product("alpha", "paper-ream"), Map.of(
                 "Authorization", "Bearer " + e2e.token("staff"), "X-Tenant-Id", e2e.tenant("alpha"),
                 "traceparent", "00-" + TRACE_ID + "-b7ad6b7169203331-00",
@@ -169,7 +174,9 @@ class TelemetryExportE2ETest {
         for (var name : OUR_METRICS) {
             assertThat(contains(METRICS, name)).as(name).isTrue();
         }
-        for (var absent : List.of("caller-state-canary", "caller-baggage-canary", e2e.tenant("alpha"),
+        // The route of those requests arrived, so their spans are among the ones searched below.
+        await(() -> contains(TRACES, "/administration/tenants/{tenantId}/customers"));
+        for (var absent : List.of(reference, "caller-state-canary", "caller-baggage-canary", e2e.tenant("alpha"),
                 e2e.product("alpha", "paper-ream"), "SELECT ")) {
             assertThat(contains(TRACES, absent)).as(absent).isFalse();
             assertThat(contains(METRICS, absent)).as(absent).isFalse();

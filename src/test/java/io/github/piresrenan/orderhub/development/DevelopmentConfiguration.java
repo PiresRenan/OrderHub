@@ -79,6 +79,7 @@ public class DevelopmentConfiguration {
             CatalogCategoryAdministrationService categories, CatalogPricingAdministrationService pricing,
             InventoryPolicyAdministrationService inventoryPolicy, RecordInventoryMovementUseCase movements,
             InventoryAdministrationReadService inventoryRead, CustomerAccountLinkingUseCase linking,
+            io.github.piresrenan.orderhub.customers.application.port.in.directory.CustomerDirectoryUseCase directory,
             CreateCustomerOrderUseCase orders) {
         return args -> {
             try (var connection = dataSource.getConnection()) {
@@ -90,8 +91,8 @@ public class DevelopmentConfiguration {
             // The owned database is discarded if any later step fails; no incomplete fixture is advertised.
             var boundaries = new DevelopmentSeedScenario.Boundaries(users, grants, organizations, placements, tenants,
                     coldStart, staffConsumption, staffProvisioning, memberships, catalog, categories, pricing,
-                    inventoryPolicy, movements, inventoryRead, linking, orders);
-            // Fixture rows no application operation creates (customer profiles) are written as the schema owner, openly.
+                    inventoryPolicy, movements, inventoryRead, linking, directory, orders);
+            // The schema owner connection is for what no application operation does.
             issuer.ready(new DevelopmentSeedScenario(boundaries, issuer, ownerJdbc(database)).apply());
         };
     }

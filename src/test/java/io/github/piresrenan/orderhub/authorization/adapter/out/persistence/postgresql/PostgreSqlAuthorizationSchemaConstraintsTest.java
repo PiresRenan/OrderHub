@@ -101,6 +101,7 @@ class PostgreSqlAuthorizationSchemaConstraintsTest {
 
         assertThat(persistedCustomerPermissions)
                 .containsExactly(
+                        "CUSTOMER_CATALOG_VIEW",
                         "CUSTOMER_ORDERS_CREATE",
                         "CUSTOMER_ORDERS_VIEW");
     }
