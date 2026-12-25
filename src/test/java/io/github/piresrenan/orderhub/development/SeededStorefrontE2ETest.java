@@ -39,7 +39,7 @@ class SeededStorefrontE2ETest {
 
     @Test
     void theCallerSeesOnlyItsOwnAccountsInTheTenant() throws Exception {
-        var response = get(ACCOUNTS, "customer", "alpha", 200);
+        var response = get("/storefront/customer-accounts", "customer", "alpha", 200);
         assertThat(response.headers().firstValue("Cache-Control")).contains("no-store");
         var items = e2e.read(response, 200).get("items");
         assertThat(items.size()).isEqualTo(1);
@@ -65,6 +65,8 @@ class SeededStorefrontE2ETest {
                 variant(product("ACTIVE"), "ACTIVE", null, 0));
 
         var items = walk("BRL", 7);
+        // One request by its literal path, besides the walk.
+        e2e.call("GET", "/storefront/variants?currency=BRL&customerId=" + customer, "customer", "alpha", null, 200);
 
         assertThat(items).doesNotContainKeys(hidden.toArray(String[]::new));
         var item = items.get(offered);

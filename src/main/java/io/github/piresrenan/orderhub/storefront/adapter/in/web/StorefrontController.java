@@ -66,7 +66,7 @@ public final class StorefrontController {
             String productName,
             @Schema(description = "Variant name.", requiredMode = Schema.RequiredMode.REQUIRED)
             String variantName,
-            @Schema(description = "Base price of one unit now, in minor units.", type = "integer", format = "int64", requiredMode = Schema.RequiredMode.REQUIRED)
+            @Schema(description = "Base price of one unit now, in minor units.", type = "integer", types = {"integer"}, format = "int64", requiredMode = Schema.RequiredMode.REQUIRED)
             long unitPriceMinorUnits,
             @Schema(description = "Currency of the price.", requiredMode = Schema.RequiredMode.REQUIRED)
             String currencyCode,
