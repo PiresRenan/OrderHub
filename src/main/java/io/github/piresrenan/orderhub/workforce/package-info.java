@@ -1,5 +1,5 @@
 /**
- * The dependency on telemetry is only to record the closed operational event of a failed label purge.
+ * The dependency on telemetry is only to record the closed operational event of a failed label or proof purge.
  */
 @org.springframework.modulith.ApplicationModule(
         allowedDependencies = {"authorization :: policy-model", "authorization :: tenant-authorization",

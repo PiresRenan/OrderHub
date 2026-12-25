@@ -339,7 +339,7 @@ class DatabaseAccountsTest {
         rows.put("catalog.administrative_audit_events", "INSERT,SELECT");
         rows.put("customers.customer_profiles", "INSERT,SELECT");
         rows.put("customers.customer_profile_events", "INSERT,SELECT");
-        rows.put("customers.account_link_proofs", "INSERT,SELECT,UPDATE");
+        rows.put("customers.account_link_proofs", "DELETE,INSERT,SELECT,UPDATE");
         rows.put("customers.customer_account_bindings", "INSERT,SELECT");
         rows.put("customers.account_link_events", "INSERT,SELECT");
         rows.put("inventory.inventory_commitments", "INSERT,SELECT");
@@ -357,7 +357,7 @@ class DatabaseAccountsTest {
         rows.put("tenants.administrative_audit_events", "INSERT,SELECT");
         rows.put("users.users", "INSERT,SELECT");
         rows.put("users.external_identity_bindings", "INSERT,SELECT,UPDATE");
-        rows.put("users.external_identity_link_proofs", "INSERT,SELECT,UPDATE");
+        rows.put("users.external_identity_link_proofs", "DELETE,INSERT,SELECT,UPDATE");
         rows.put("users.external_identity_events", "INSERT,SELECT");
         rows.put("users.tenant_memberships", "INSERT,SELECT,UPDATE");
         rows.put("users.tenant_membership_events", "INSERT,SELECT");
@@ -367,7 +367,7 @@ class DatabaseAccountsTest {
         rows.put("workforce.reporting_relationships", "SELECT");
         rows.put("workforce.staff_profiles", "INSERT,SELECT");
         rows.put("workforce.staff_placements", "INSERT,SELECT,UPDATE");
-        rows.put("workforce.staff_provisioning_intents", "INSERT,SELECT,UPDATE");
+        rows.put("workforce.staff_provisioning_intents", "DELETE,INSERT,SELECT,UPDATE");
         rows.put("workforce.provisioning_events", "INSERT,SELECT");
         rows.put("workforce.audit_events", "INSERT,SELECT");
         rows.put("public.event_publication", "DELETE,INSERT,SELECT,UPDATE");

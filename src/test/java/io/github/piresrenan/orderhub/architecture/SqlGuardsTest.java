@@ -66,6 +66,10 @@ class SqlGuardsTest {
                     "A credential is redeemed by the digest of its secret; the Tenant is learned from the intent itself."),
             new Exemption("PostgreSqlStaffProvisioningIntentRepository", "workforce.staff_provisioning_intents", "set staff_label = null where intent_id in",
                     "Retention erases the label of long-expired invitations of every Tenant; it is a platform routine."),
+            new Exemption("PostgreSqlExpiredCustomerLinkProofRepository", "customers.account_link_proofs", "delete from customers.account_link_proofs where proof_id = any",
+                    "Retention removes long-expired proofs of every Tenant; it is a platform routine."),
+            new Exemption("PostgreSqlExpiredStaffProofRepository", "workforce.staff_provisioning_intents", "delete from workforce.staff_provisioning_intents where intent_id = any",
+                    "Retention removes long-expired proofs of every Tenant; it is a platform routine."),
             new Exemption("PostgreSqlStaffProfileLabelRepository", "workforce.staff_profiles", "where staff_label is not null and (user_id, tenant_id) >",
                     "Retention walks the labelled profiles of every Tenant; the statuses are then asked and erased per Tenant."));
 

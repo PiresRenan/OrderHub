@@ -61,8 +61,8 @@ public final class FirstOperatorBootstrapCommand {
      * <li>Logging uses the discarding configuration, so explicitly configured logger levels have no output.</li>
      * <li>Flyway is disabled: schema migration belongs to the deployment migration step, and V46 must already
      * exist. On an older schema the ceremony fails without mutating anything.</li>
-     * <li>The current background mutators (outstanding-event republication, analytics housekeeping and the Staff
-     * label purge) are disabled.</li>
+     * <li>The current background mutators (outstanding-event republication, analytics housekeeping, the Staff
+     * label purge and the proof purges) are disabled.</li>
      * <li>The certificate and private key of the listener are not read: the command serves no requests, so it
      * neither needs them nor should hold them.</li>
      * </ul>
@@ -77,6 +77,9 @@ public final class FirstOperatorBootstrapCommand {
             Map.entry("spring.modulith.events.republish-outstanding-events-on-restart", "false"),
             Map.entry("orderhub.analytics.housekeeping.enabled", "false"),
             Map.entry("orderhub.workforce.staff-label-purge.enabled", "false"),
+            Map.entry("orderhub.users.proof-purge.enabled", "false"),
+            Map.entry("orderhub.customers.proof-purge.enabled", "false"),
+            Map.entry("orderhub.workforce.proof-purge.enabled", "false"),
             Map.entry("spring.ssl.bundle.pem.orderhub-server.keystore.certificate", ""),
             Map.entry("spring.ssl.bundle.pem.orderhub-server.keystore.private-key", ""));
 

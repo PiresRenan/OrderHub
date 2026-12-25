@@ -14,6 +14,7 @@
 --   * MAINTAIN: LOCK TABLE ... IN SHARE (or stronger) mode needs a
 --     whole-table privilege; it is granted on the two role tables only.
 --   * Audit tables: INSERT and SELECT only.
+--   * DELETE on the three one-time proof tables is for their purge; a trigger protects recent proofs (ADR-0033).
 --   * A table that does not exist yet (an older target version) is skipped.
 DO $orderhub$
 DECLARE
@@ -70,7 +71,7 @@ BEGIN
             ('catalog', 'administrative_audit_events', 'SELECT, INSERT', false),
             ('customers', 'customer_profiles', 'SELECT, INSERT', false),
             ('customers', 'customer_profile_events', 'SELECT, INSERT', false),
-            ('customers', 'account_link_proofs', 'SELECT, INSERT, UPDATE', false),
+            ('customers', 'account_link_proofs', 'SELECT, INSERT, UPDATE, DELETE', false),
             ('customers', 'customer_account_bindings', 'SELECT, INSERT', false),
             ('customers', 'account_link_events', 'SELECT, INSERT', false),
             ('inventory', 'inventory_commitments', 'SELECT, INSERT', false),
@@ -88,7 +89,7 @@ BEGIN
             ('tenants', 'administrative_audit_events', 'SELECT, INSERT', false),
             ('users', 'users', 'SELECT, INSERT', true),
             ('users', 'external_identity_bindings', 'SELECT, INSERT, UPDATE', false),
-            ('users', 'external_identity_link_proofs', 'SELECT, INSERT, UPDATE', false),
+            ('users', 'external_identity_link_proofs', 'SELECT, INSERT, UPDATE, DELETE', false),
             ('users', 'external_identity_events', 'SELECT, INSERT', false),
             ('users', 'tenant_memberships', 'SELECT, INSERT, UPDATE', false),
             ('users', 'tenant_membership_events', 'SELECT, INSERT', false),
@@ -98,7 +99,7 @@ BEGIN
             ('workforce', 'reporting_relationships', 'SELECT', false),
             ('workforce', 'staff_profiles', 'SELECT, INSERT', true),
             ('workforce', 'staff_placements', 'SELECT, INSERT, UPDATE', false),
-            ('workforce', 'staff_provisioning_intents', 'SELECT, INSERT, UPDATE', false),
+            ('workforce', 'staff_provisioning_intents', 'SELECT, INSERT, UPDATE, DELETE', false),
             ('workforce', 'provisioning_events', 'SELECT, INSERT', false),
             ('workforce', 'audit_events', 'SELECT, INSERT', false),
             ('public', 'event_publication', 'SELECT, INSERT, UPDATE, DELETE', false),

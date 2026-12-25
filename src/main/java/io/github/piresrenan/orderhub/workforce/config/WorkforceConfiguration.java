@@ -330,4 +330,22 @@ public class WorkforceConfiguration {
                 auditRecorder,
                 authorizationService);
     }
+
+    /** One bounded pass of the purge of Staff provisioning proofs (ADR-0033). */
+    @Bean
+    io.github.piresrenan.orderhub.workforce.application.port.in.PurgeExpiredStaffProofsUseCase purgeExpiredStaffProofsUseCase(JdbcTemplate jdbc) {
+        return new io.github.piresrenan.orderhub.workforce.application.service.StaffProofPurgeService(
+                new io.github.piresrenan.orderhub.workforce.adapter.out.persistence.postgresql.PostgreSqlExpiredStaffProofRepository(jdbc), 500, 20);
+    }
+
+    /** On unless switched off: the purge is a retention duty. The one-shot commands switch it off. */
+    @Bean
+    @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(
+            name = "orderhub.workforce.proof-purge.enabled", havingValue = "true", matchIfMissing = true)
+    io.github.piresrenan.orderhub.workforce.adapter.in.scheduling.StaffProofPurgeTrigger staffProofPurgeTrigger(
+            io.github.piresrenan.orderhub.workforce.application.port.in.PurgeExpiredStaffProofsUseCase purge,
+            org.springframework.beans.factory.ObjectProvider<io.micrometer.core.instrument.MeterRegistry> meters) {
+        return new io.github.piresrenan.orderhub.workforce.adapter.in.scheduling.StaffProofPurgeTrigger(purge,
+                meters.getIfAvailable(io.micrometer.core.instrument.simple.SimpleMeterRegistry::new));
+    }
 }
