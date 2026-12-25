@@ -36,6 +36,14 @@ page fails the build.
 | `NOT_ACCEPTABLE` | `not-acceptable` | 406 | The response type asked for is not offered. |
 | `METHOD_NOT_ALLOWED` | `method-not-allowed` | 405 | The method is not allowed for the route. |
 
+## Storefront
+
+| Code | Type | Status | Meaning |
+| --- | --- | --- | --- |
+| `CUSTOMER_CATALOG_ACCESS_DENIED` | `customer-catalog-access-denied` | 403 | The caller may not read the catalog of this Customer: an absent Customer and a Customer of someone else are the same answer. |
+
+An invalid page size or currency is `REQUEST_VALIDATION_FAILED`.
+
 ## Authentication and access
 
 | Code | Type | Status | Meaning |

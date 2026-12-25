@@ -1,5 +1,7 @@
 package io.github.piresrenan.orderhub.customers.config;
 
+import io.github.piresrenan.orderhub.customers.adapter.out.persistence.postgresql.PostgreSqlOwnCustomerAccounts;
+import io.github.piresrenan.orderhub.customers.application.port.in.ListOwnCustomerAccountsUseCase;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -64,5 +66,10 @@ public class CustomersConfiguration {
 
         return new ResolveCustomerAccountBindingService(
                 repository);
+    }
+
+    @Bean
+    ListOwnCustomerAccountsUseCase listOwnCustomerAccountsUseCase(JdbcTemplate jdbcTemplate) {
+        return new PostgreSqlOwnCustomerAccounts(jdbcTemplate);
     }
 }

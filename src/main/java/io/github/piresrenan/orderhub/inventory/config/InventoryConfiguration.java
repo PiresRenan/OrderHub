@@ -1,5 +1,7 @@
 package io.github.piresrenan.orderhub.inventory.config;
 
+import io.github.piresrenan.orderhub.inventory.adapter.out.persistence.postgresql.PostgreSqlReadUnitAvailability;
+import io.github.piresrenan.orderhub.inventory.application.port.in.ReadUnitAvailabilityUseCase;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -71,5 +73,10 @@ public class InventoryConfiguration {
                 commitmentRepository,
                 commitmentIdGenerator,
                 timeProvider);
+    }
+
+    @Bean
+    ReadUnitAvailabilityUseCase readUnitAvailabilityUseCase(JdbcTemplate jdbcTemplate) {
+        return new PostgreSqlReadUnitAvailability(jdbcTemplate);
     }
 }

@@ -19,7 +19,7 @@ import io.github.piresrenan.orderhub.catalog.application.port.in.orderability.Re
 public final class PostgreSqlReadBasePrices
         implements ReadBasePricesUseCase {
 
-    private static final String PRICES_SQL = """
+    static final String PRICES_SQL = """
             SELECT variant_id, minor_units
             FROM catalog.variant_base_prices
             WHERE tenant_id = ?

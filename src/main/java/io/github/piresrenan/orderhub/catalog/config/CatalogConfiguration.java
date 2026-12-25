@@ -1,5 +1,7 @@
 package io.github.piresrenan.orderhub.catalog.config;
 
+import io.github.piresrenan.orderhub.catalog.adapter.out.persistence.postgresql.PostgreSqlReadSellableVariantCandidates;
+import io.github.piresrenan.orderhub.catalog.application.port.in.orderability.ReadSellableVariantCandidatesUseCase;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -83,5 +85,10 @@ public class CatalogConfiguration {
 
         return new ValidateOrderableVariantsService(
                 repository);
+    }
+
+    @Bean
+    ReadSellableVariantCandidatesUseCase readSellableVariantCandidatesUseCase(JdbcTemplate jdbcTemplate) {
+        return new PostgreSqlReadSellableVariantCandidates(jdbcTemplate);
     }
 }
