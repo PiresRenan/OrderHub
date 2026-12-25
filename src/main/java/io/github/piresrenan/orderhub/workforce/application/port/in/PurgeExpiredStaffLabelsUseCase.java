@@ -1,9 +1,9 @@
 package io.github.piresrenan.orderhub.workforce.application.port.in;
 
-/** Removes the personal label from invitations that can no longer be accepted (ADR-0027). */
+/** Removes the personal label from expired invitations and from terminated members (ADR-0027). */
 @FunctionalInterface
 public interface PurgeExpiredStaffLabelsUseCase {
 
-    /** Erases one bounded batch and returns how many intents changed. */
+    /** Erases one bounded run and returns how many invitations and profiles changed. */
     int purgeOneBatch();
 }

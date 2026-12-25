@@ -15,8 +15,16 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
+import io.github.piresrenan.orderhub.users.application.port.in.ReadTenantMembershipStatusesUseCase;
+import io.github.piresrenan.orderhub.workforce.adapter.out.persistence.postgresql.PostgreSqlStaffProfileLabelRepository;
+import io.github.piresrenan.orderhub.workforce.adapter.out.persistence.postgresql.PostgreSqlStaffProvisioningIntentRepository;
+import io.github.piresrenan.orderhub.workforce.adapter.out.transaction.spring.SpringWorkforceTransactionExecutor;
 import io.github.piresrenan.orderhub.workforce.application.port.in.PurgeExpiredStaffLabelsUseCase;
+import io.github.piresrenan.orderhub.workforce.application.service.StaffLabelPurgeService;
 import io.micrometer.core.instrument.MeterRegistry;
 import tools.jackson.databind.JsonNode;
 
@@ -24,7 +32,7 @@ import tools.jackson.databind.JsonNode;
  * Why: the Staff label is personal data: it must be seen by the Tenant only, live only as long as it is needed
  * and never leak (ADR-0027).
  * Covers: issuance, replay, conflict, refusal of invalid values, consumption, suspension, termination,
- * cancellation, the first-Staff ceremony, the hourly purge and a sentinel over logs, meters, problems and evidence.
+ * cancellation, the first-Staff ceremony, the hourly purge (also of a termination by the previous version) and a sentinel over logs, meters, problems and evidence.
  * Prevents: a label that outlives the membership or the invitation, and one copied into logs or evidence.
  */
 @ExtendWith(OutputCaptureExtension.class)
@@ -130,6 +138,87 @@ class SeededStaffLabelE2ETest {
         assertThat(intentLabel(held)).isNull();
         assertThat(intentLabel(recent)).isEqualTo("Recent one");
         e2e.call("DELETE", path + "/" + recent, "staff", null, null, 200);
+    }
+
+    @Test
+    void aTerminationThatKeptTheLabelLosesItInTheNextPurge() throws Exception {
+        var tenant = UUID.randomUUID();
+        var active = profile(tenant, "ACTIVE");
+        var suspended = profile(tenant, "SUSPENDED");
+        var leaving = profile(tenant, "ACTIVE");
+        try {
+            terminateAsThePreviousVersionDid(tenant, leaving);
+            purge();
+            assertThat(profileLabel(tenant, leaving)).isNull();
+            assertThat(profileLabel(tenant, active)).isEqualTo("Kept one");
+            assertThat(profileLabel(tenant, suspended)).isEqualTo("Kept one");
+        } finally {
+            forget(tenant);
+        }
+    }
+
+    @Test
+    void theSweepResumesAfterItsCapAndStartsAgainAfterTheEnd() {
+        // Small bounds: two pages of two profiles in each run. These Users sort after the others.
+        var service = sweep(2, 2);
+        var tenant = UUID.randomUUID();
+        var users = new java.util.ArrayList<UUID>();
+        try {
+            for (int number = 1; number <= 5; number++) {
+                users.add(profile(tenant, new UUID(-1, number), "ACTIVE"));
+            }
+            terminateAsThePreviousVersionDid(tenant, users.get(4));
+            service.purgeOneBatch();
+            assertThat(profileLabel(tenant, users.get(4))).isEqualTo("Kept one");
+            service.purgeOneBatch();
+            assertThat(profileLabel(tenant, users.get(4))).isNull();
+            terminateAsThePreviousVersionDid(tenant, users.get(0));
+            service.purgeOneBatch();
+            assertThat(profileLabel(tenant, users.get(0))).isNull();
+            assertThat(profileLabel(tenant, users.get(1))).isEqualTo("Kept one");
+        } finally {
+            forget(tenant);
+        }
+    }
+
+    /** The real adapters over the pool of the application account. */
+    private static PurgeExpiredStaffLabelsUseCase sweep(int pageSize, int pagesPerRun) {
+        var jdbc = new JdbcTemplate(e2e.applicationDataSource());
+        assertThat(jdbc.queryForObject("SELECT current_user", String.class)).isEqualTo("orderhub_app");
+        return new StaffLabelPurgeService(new PostgreSqlStaffProvisioningIntentRepository(jdbc),
+                new PostgreSqlStaffProfileLabelRepository(jdbc), e2e.bean(ReadTenantMembershipStatusesUseCase.class),
+                new SpringWorkforceTransactionExecutor(
+                        new TransactionTemplate(e2e.bean(PlatformTransactionManager.class))),
+                pageSize, pagesPerRun);
+    }
+
+    /** A membership and a labelled profile written directly: the Tenant is synthetic and seen by this test only. */
+    private static UUID profile(UUID tenant, String membershipStatus) {
+        return profile(tenant, UUID.randomUUID(), membershipStatus);
+    }
+
+    private static UUID profile(UUID tenant, UUID user, String membershipStatus) {
+        e2e.jdbc.update("INSERT INTO users.users (id) VALUES (?)", user);
+        e2e.jdbc.update("INSERT INTO users.tenant_memberships (user_id, tenant_id, status) VALUES (?, ?, ?)",
+                user, tenant, membershipStatus);
+        e2e.jdbc.update("INSERT INTO workforce.staff_profiles (staff_id, user_id, tenant_id, status, staff_label) "
+                + "VALUES (?, ?, ?, 'ACTIVE', 'Kept one')", UUID.randomUUID(), user, tenant);
+        return user;
+    }
+
+    private static void terminateAsThePreviousVersionDid(UUID tenant, UUID user) {
+        e2e.jdbc.update("UPDATE users.tenant_memberships SET status = 'TERMINATED' WHERE tenant_id = ? AND user_id = ?",
+                tenant, user);
+    }
+
+    private static String profileLabel(UUID tenant, UUID user) {
+        return e2e.jdbc.queryForObject("SELECT staff_label FROM workforce.staff_profiles WHERE tenant_id = ? AND user_id = ?",
+                String.class, tenant, user);
+    }
+
+    /** The other tests count labels in the whole table. */
+    private static void forget(UUID tenant) {
+        e2e.jdbc.update("UPDATE workforce.staff_profiles SET staff_label = NULL WHERE tenant_id = ?", tenant);
     }
 
     private static void expire(String intent, String ago) {

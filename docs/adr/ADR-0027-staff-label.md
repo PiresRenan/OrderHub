@@ -44,11 +44,20 @@ never trimmed or normalized by the service, and a refusal does not repeat it.
 | Where | Written | Erased |
 |---|---|---|
 | Invitation | at issuance | on consumption, on cancellation, or by an hourly batch once expired for more than one hour |
-| Staff profile | on consumption | in the transaction that terminates the membership; suspension keeps it |
+| Staff profile | on consumption | in the transaction that terminates the membership, or by the hourly sweep when that did not happen; suspension keeps it |
 
-The batch takes at most 100 invitations each hour and skips rows that another transaction holds. It is on unless
-`orderhub.workforce.staff-label-purge.enabled=false`; `orderhub.workforce.staff-label-purge.fixed-delay` changes
-the interval. Backups keep the value until they expire.
+The batch takes at most 100 invitations each hour and skips rows that another transaction holds.
+
+The sweep covers a termination that left the label in the profile, as the previous version does. In each run it
+reads at most ten pages of 100 labelled profiles in the order of User and Tenant, asks Users for the membership
+statuses and erases the labels of the terminated ones; no module reads another's schema. It takes no row lock,
+because a terminated membership never becomes active again. It resumes where the previous run stopped and starts
+again after the last profile, so up to 1,000 labelled profiles are all seen every hour and more take one more hour
+for each further thousand. The position is in memory: a restart starts from the beginning.
+
+Both are on unless `orderhub.workforce.staff-label-purge.enabled=false`;
+`orderhub.workforce.staff-label-purge.fixed-delay` changes the interval. Backups keep the value until they
+expire.
 
 ### Replay
 
@@ -64,7 +73,7 @@ the person, requests of the person). This record does not replace that assessmen
 
 V56 adds two nullable columns and V57 validates their checks. The previous application version may run at the
 same time: it writes no label and does not return one, and a termination it executes leaves the label in the
-profile.
+profile until the hourly sweep of this version erases it.
 
 ## Rejected alternatives
 

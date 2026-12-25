@@ -188,8 +188,9 @@ create `OPERATIONS_V1`; issue it with this version.
 
 V56 adds a nullable `staff_label` to Staff invitations and profiles with its checks `NOT VALID`, and V57 validates
 them (ADR-0027). The application account also needs `UPDATE (staff_label)` on the profile, which `afterMigrate`
-grants. The previous application version keeps running; it writes no label, and a membership it terminates keeps
-the label in the profile. The hourly purge is on unless `orderhub.workforce.staff-label-purge.enabled=false`.
+grants. The previous application version keeps running; it writes no label, and the label left by a membership it
+terminates is erased by the hourly sweep of this version. The hourly purge is on unless
+`orderhub.workforce.staff-label-purge.enabled=false`.
 
 ### Upgrade note: SHA-384 digests
 

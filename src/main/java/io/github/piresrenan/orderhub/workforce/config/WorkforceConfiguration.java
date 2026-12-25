@@ -66,12 +66,19 @@ import io.github.piresrenan.orderhub.tenants.application.port.in.operational.Fin
 @EnableConfigurationProperties(StaffProvisioningProperties.class)
 public class WorkforceConfiguration {
 
-    private static final int LABEL_PURGE_BATCH = 100;
+    private static final int LABEL_SWEEP_PAGE = 100;
+    private static final int LABEL_SWEEP_PAGES = 10;
 
-    /** One bounded batch of the label purge of ADR-0027. */
+    /** One bounded run of the label purge of ADR-0027. */
     @Bean
-    PurgeExpiredStaffLabelsUseCase purgeExpiredStaffLabelsUseCase(StaffProvisioningIntentRepository intents) {
-        return () -> intents.eraseExpiredLabels(LABEL_PURGE_BATCH);
+    PurgeExpiredStaffLabelsUseCase purgeExpiredStaffLabelsUseCase(StaffProvisioningIntentRepository intents,
+            io.github.piresrenan.orderhub.users.application.port.in.ReadTenantMembershipStatusesUseCase statuses,
+            PlatformTransactionManager manager, JdbcTemplate jdbc) {
+        var transaction = new TransactionTemplate(manager);
+        transaction.setTimeout(15);
+        return new io.github.piresrenan.orderhub.workforce.application.service.StaffLabelPurgeService(intents,
+                new io.github.piresrenan.orderhub.workforce.adapter.out.persistence.postgresql.PostgreSqlStaffProfileLabelRepository(jdbc),
+                statuses, new SpringWorkforceTransactionExecutor(transaction), LABEL_SWEEP_PAGE, LABEL_SWEEP_PAGES);
     }
 
     /** On unless switched off: the purge is a retention duty. The bootstrap command switches it off. */
