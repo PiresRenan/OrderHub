@@ -3,6 +3,8 @@ package io.github.piresrenan.orderhub.telemetry;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
+import java.nio.file.NoSuchFileException;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 
@@ -111,5 +113,29 @@ class OutcomeLogFilterTest {
 
         assertThat(text).contains("java.lang.IllegalStateException", "java.lang.IllegalArgumentException",
                 "OutcomeLogFilterTest.java:").doesNotContain("synthetic-row-value", "synthetic-cause-value");
+    }
+
+    @Test
+    void theStructuredStackTraceNamesTheSqlStateAndTheFileAndNoMessage() throws Exception {
+        var text = new StringBuilder();
+
+        new MessageFreeStackTraces().printStackTrace(new IllegalStateException("synthetic-outer-value",
+                new SQLException("synthetic-row-value", "28P01", new NoSuchFileException(
+                        "/synthetic/absent.crt", null, "synthetic-reason-value"))), text);
+
+        assertThat(text).contains("java.sql.SQLException [SQLSTATE 28P01]",
+                "java.nio.file.NoSuchFileException [/synthetic/absent.crt]")
+                .doesNotContain("synthetic-outer-value", "synthetic-row-value", "synthetic-reason-value");
+    }
+
+    @Test
+    void aStateOutsideTheSqlStateFormatIsNotRepeated() throws Exception {
+        for (var state : new String[] {"synthetic-state", "28p01", "28P011", null}) {
+            var text = new StringBuilder();
+
+            new MessageFreeStackTraces().printStackTrace(new SQLException("synthetic-row-value", state), text);
+
+            assertThat(text).contains("java.sql.SQLException").doesNotContain("SQLSTATE", "synthetic-row-value");
+        }
     }
 }

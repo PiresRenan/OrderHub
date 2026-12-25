@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
@@ -20,8 +21,9 @@ import io.github.piresrenan.orderhub.OrderHubApplication;
  * negotiate whatever the JDK defaults allow.
  * Scenario: the real entry point launched in a separate JVM with the retained profile, with and without the
  * {@code -D} properties of the {@code ENTRYPOINT} of the image.
- * Covers: no properties at all, and the properties with a database URL that does not verify the server.
- * Prevents: a retained replica that starts outside the profile, and a credential in the refusal.
+ * Covers: no properties at all, the properties with a database URL that does not verify the server and a setting
+ * refused before logging is configured.
+ * Prevents: a retained replica that starts outside the profile, a refusal without its reason, and a credential in it.
  */
 class RetainedStartupProfileTest {
 
@@ -56,6 +58,18 @@ class RetainedStartupProfileTest {
                 .doesNotContain("jdk.tls.");
     }
 
+    @Test
+    void theRefusalOfASettingReadBeforeLoggingNamesTheSetting() throws Exception {
+        var result = launch(entryPointProperties(), PASSWORD, "",
+                Map.of("ORDERHUB_OTLP_ENDPOINT", "http://collector.example.test:4318"));
+
+        assertThat(result.exitCode()).isNotZero();
+        assertThat(result.output())
+                .contains("APPLICATION FAILED TO START")
+                .contains("ORDERHUB_OTLP_ENDPOINT may use http only on a loopback address")
+                .doesNotContain(PASSWORD);
+    }
+
     /** The {@code -D} properties between {@code java} and {@code -jar} in the {@code ENTRYPOINT} of the image. */
     static List<String> entryPointProperties() throws IOException {
         var line = Files.readAllLines(Path.of("Dockerfile")).stream()
@@ -70,6 +84,11 @@ class RetainedStartupProfileTest {
     }
 
     private static Result launch(List<String> jvmProperties, String password, String query) throws Exception {
+        return launch(jvmProperties, password, query, Map.of());
+    }
+
+    private static Result launch(List<String> jvmProperties, String password, String query,
+            Map<String, String> environment) throws Exception {
         var command = new ArrayList<String>(List.of(
                 Path.of(System.getProperty("java.home"), "bin", "java").toString()));
         command.addAll(jvmProperties);
@@ -82,7 +101,9 @@ class RetainedStartupProfileTest {
                 "--orderhub.security.jwt.jwk-set-uri=http://127.0.0.1:1/unused",
                 "--spring.datasource.url=jdbc:postgresql://orderhub_app:" + password
                         + "@127.0.0.1:1/unreachable" + query));
-        var process = new ProcessBuilder(command).redirectErrorStream(true).start();
+        var builder = new ProcessBuilder(command).redirectErrorStream(true);
+        builder.environment().putAll(environment);
+        var process = builder.start();
         var output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         assertThat(process.waitFor(120, TimeUnit.SECONDS)).as("application process terminated").isTrue();
         return new Result(process.exitValue(), output);

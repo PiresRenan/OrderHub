@@ -11,7 +11,8 @@ The project follows Semantic Versioning.
 - With `ORDERHUB_OTLP_ENDPOINT` set, metrics and traces are sent over OTLP to a collector with the JDK HTTP client;
   without it nothing is sent. `ORDERHUB_TRACE_SAMPLING_RATIO` decides the sampled fraction. There is no metrics route.
 - The console is ECS JSON (text under the development profile), with the trace id, six fixed event codes and stack
-  traces without exception messages. A failure that nothing answered gives the documented `500` problem.
+  traces without exception messages. A failure that nothing answered gives the documented `500` problem. A refusal to
+  start still gives the reason that the service wrote.
 - ADR-0030 records the choice.
 
 ### Production limits and transient failures (#72)

@@ -20,7 +20,10 @@ could not see a failure without access to the process.
 4. **The sampling is ours.** `traceparent` continues the trace of the caller, but its sampled flag does not decide,
    and `baggage` and `tracestate` are ignored: a header proves no identity and must not drive cost.
 5. **Closed vocabularies.** Metric labels and log events come from closed lists. Spans and structured logs carry no
-   exception message, because a database message may hold the values of a row.
+   exception message, because a database message may hold the values of a row. A structured stack trace adds only the
+   SQLSTATE of a database failure and the path that a `FileSystemException` carries, which quote no data. A
+   refusal to start is reported with the text of the exceptions that the service itself creates, never of a library,
+   because without it the operator cannot tell which setting to correct.
 
 ## Consequences
 

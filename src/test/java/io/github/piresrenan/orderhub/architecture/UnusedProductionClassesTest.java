@@ -43,7 +43,8 @@ class UnusedProductionClassesTest {
             "org.springframework.boot.CommandLineRunner",
             "org.springframework.boot.ApplicationRunner",
             // Loaded by name from META-INF/spring.factories.
-            "org.springframework.boot.EnvironmentPostProcessor");
+            "org.springframework.boot.EnvironmentPostProcessor",
+            "org.springframework.boot.diagnostics.FailureAnalyzer");
 
     @Test
     void everyProductionClassIsUsedByAnotherClassOrIsAnEntryPoint() {
