@@ -1,5 +1,7 @@
 package io.github.piresrenan.orderhub.database;
 
+import java.util.regex.Pattern;
+
 import javax.sql.DataSource;
 
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -71,9 +73,13 @@ class DatabaseConfiguration {
 
     /**
      * Sets the session options of a pool before any property is bound to it: binding may open a connection, which
-     * seals the pool. A pool property bound afterwards must not replace the options, so that is checked at the end.
+     * seals the pool. A pool property bound afterwards must not replace the options, and a parameter of the URL wins
+     * over the pool in the driver, so both are checked at the end.
      */
     static final class SessionLimitsPostProcessor implements BeanPostProcessor, EnvironmentAware, PriorityOrdered {
+
+        /** The driver does not decode the names of the URL parameters, so the literal name is the only spelling. */
+        private static final Pattern OPTIONS_IN_URL = Pattern.compile("[?&]options(=|&|$)");
 
         private Environment environment;
 
@@ -97,10 +103,12 @@ class DatabaseConfiguration {
 
         @Override
         public Object postProcessAfterInitialization(Object bean, String beanName) {
-            if (bean instanceof HikariDataSource pool && !DatabaseLimits.from(environment).sessionOptions()
-                    .equals(pool.getDataSourceProperties().get("options"))) {
-                throw new IllegalStateException("spring.datasource.hikari.data-source-properties.options must not be "
-                        + "set, because it replaces the session limits: change them with orderhub.database.*");
+            if (bean instanceof HikariDataSource pool && (!DatabaseLimits.from(environment).sessionOptions()
+                    .equals(pool.getDataSourceProperties().get("options"))
+                    || pool.getJdbcUrl() != null && OPTIONS_IN_URL.matcher(pool.getJdbcUrl()).find())) {
+                throw new IllegalStateException("The session limits must not be replaced by \"options\", in "
+                        + "spring.datasource.url or in spring.datasource.hikari.data-source-properties: change them "
+                        + "with orderhub.database.*");
             }
             return bean;
         }

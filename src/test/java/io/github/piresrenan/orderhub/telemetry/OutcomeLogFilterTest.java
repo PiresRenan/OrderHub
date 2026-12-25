@@ -2,6 +2,7 @@ package io.github.piresrenan.orderhub.telemetry;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.nio.file.NoSuchFileException;
 import java.sql.SQLException;
@@ -126,6 +127,21 @@ class OutcomeLogFilterTest {
         assertThat(text).contains("java.sql.SQLException [SQLSTATE 28P01]",
                 "java.nio.file.NoSuchFileException [/synthetic/absent.crt]")
                 .doesNotContain("synthetic-outer-value", "synthetic-row-value", "synthetic-reason-value");
+    }
+
+    @Test
+    void theMessageOfTheFileNotFoundExceptionOfTheJdkNamesTheFileAndThatOfASubclassIsNotRepeated() throws Exception {
+        var text = new StringBuilder();
+
+        new MessageFreeStackTraces().printStackTrace(new FileNotFoundException("/synthetic/absent.crt (absent)"),
+                text);
+        new MessageFreeStackTraces().printStackTrace(new FileNotFoundException("synthetic-subclass-value") {
+        }, text);
+        new MessageFreeStackTraces().printStackTrace(
+                new FileNotFoundException("https://example.test/synthetic-url-value"), text);
+
+        assertThat(text).contains("java.io.FileNotFoundException [/synthetic/absent.crt (absent)]")
+                .doesNotContain("synthetic-subclass-value", "synthetic-url-value");
     }
 
     @Test

@@ -23,7 +23,7 @@ import com.zaxxer.hikari.HikariDataSource;
  * Why: the pool connects as soon as a property of its wait is bound from the environment, and a started pool accepts
  * no more session options.
  * Covers: the application pool and the readiness pool with the pool wait set by an environment variable, and session
- * options set as a pool property.
+ * options set as a pool property or in the URL.
  * Prevents: a service that does not start with a common Spring setting, and session limits replaced without notice.
  */
 class SessionLimitsBindingTest {
@@ -62,8 +62,19 @@ class SessionLimitsBindingTest {
     void sessionOptionsSetAsAPoolPropertyAreRefused() {
         runner().withPropertyValues("spring.datasource.hikari.data-source-properties.options=-c lock_timeout=0")
                 .run(context -> assertThat(context).getFailure()
-                        .hasStackTraceContaining("spring.datasource.hikari.data-source-properties.options")
+                        .hasStackTraceContaining("spring.datasource.hikari.data-source-properties:")
                         .hasStackTraceContaining("orderhub.database."));
+    }
+
+    @Test
+    void sessionOptionsSetInTheDatabaseUrlAreRefusedWithoutRepeatingTheUrl() {
+        runner().withPropertyValues("spring.datasource.url=jdbc:postgresql://127.0.0.1:1/synthetic-database"
+                        + "?options=-c%20lock_timeout%3D0")
+                .run(context -> assertThat(context).getFailure()
+                        .hasStackTraceContaining("spring.datasource.url or in")
+                        .hasStackTraceContaining("orderhub.database.")
+                        .satisfies(failure -> assertThat(failure).rootCause().message()
+                                .doesNotContain("synthetic-database", "lock_timeout%3D0")));
     }
 
     private static ApplicationContextRunner runner() {

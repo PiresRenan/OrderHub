@@ -12,7 +12,7 @@ The project follows Semantic Versioning.
   without it nothing is sent. `ORDERHUB_TRACE_SAMPLING_RATIO` decides the sampled fraction. There is no metrics route.
 - The console is ECS JSON (text under the development profile), with the trace id, six fixed event codes and stack
   traces without exception messages. A failure that nothing answered gives the documented `500` problem. A refusal to
-  start still gives the reason that the service wrote.
+  start still gives the reason that the service wrote, and a stack trace names the path of a file that cannot be read.
 - ADR-0030 records the choice.
 
 ### Production limits and transient failures (#72)
@@ -20,7 +20,7 @@ The project follows Semantic Versioning.
 - Database connections: a pool of 10 per replica (`ORDERHUB_DB_POOL_SIZE`), bounded lock, statement and transaction
   times, and a separate connection for readiness.
 - The session limits are set before the pool settings are read, so `SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT`
-  no longer stops the start, and `data-source-properties.options` is refused.
+  no longer stops the start, and `options`, in the database URL or in `data-source-properties`, is refused.
 - A transient database failure answers `503` with `Retry-After: 1` and `TEMPORARILY_UNAVAILABLE`; a lost connection
   does so only on order creation. The cause is kept through every translation, so this holds at any step of a request,
   and a test guards the `catch` blocks. `docs/api/errors.md` lists every code.

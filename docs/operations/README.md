@@ -345,8 +345,8 @@ the trace id, not the decision.
 Besides the meters below, the framework meters (HTTP server, JVM, connection pool,
 executors) are sent. Labels of all meters come from a closed list; `uri` is the route
 template. Spans and structured logs carry exception classes, never messages; a stack
-trace adds only the SQLSTATE of a database failure and the path that a
-`FileSystemException` carries.
+trace adds only the SQLSTATE of a database failure and the path of a file that cannot
+be read.
 A refusal to start begins with `APPLICATION FAILED TO START` and gives the reason in
 the words of the service, never in those of a library.
 

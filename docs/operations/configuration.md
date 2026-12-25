@@ -214,7 +214,7 @@ contract artifact or an authenticated client.
 | Setting | Value | Meaning |
 | --- | --- | --- |
 | `ORDERHUB_DB_POOL_SIZE` (`orderhub.database.pool-size`) | `10`, from 2 to 50 | Connections of the application pool, per replica. |
-| `spring.datasource.hikari.connection-timeout` | `2500` ms | A request waits at most this long for a connection, then receives a retryable `503`. Change it with `SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT`; the session limits below are not changed by `data-source-properties.options`, which refuses the start. |
+| `spring.datasource.hikari.connection-timeout` | `2500` ms | A request waits at most this long for a connection, then receives a retryable `503`. Change it with `SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT`; the session limits below are not changed by `options`, in `spring.datasource.url` or in `spring.datasource.hikari.data-source-properties`: either one refuses the start. |
 | `orderhub.database.lock-timeout` | `3s` | Session `lock_timeout`: longest wait for a lock. |
 | `orderhub.database.statement-timeout` | `10s` | Session `statement_timeout`. |
 | `orderhub.database.idle-in-transaction-timeout` | `15s` | Session `idle_in_transaction_session_timeout`. |
