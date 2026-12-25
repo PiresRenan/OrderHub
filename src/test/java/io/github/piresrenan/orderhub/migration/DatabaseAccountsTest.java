@@ -50,10 +50,11 @@ class DatabaseAccountsTest {
             "bootstrap.first_operator_ceremony_events", "catalog.administrative_audit_events",
             "customers.account_link_events", "customers.customer_profile_events", "inventory.movements", "inventory.policy_changes",
             "organizations.administrative_audit_events", "tenants.administrative_audit_events",
-            "users.external_identity_events", "users.tenant_membership_events", "workforce.audit_events",
+            "users.external_identity_events", "users.person_erasure_events", "users.tenant_membership_events",
+            "workforce.audit_events",
             "workforce.provisioning_events");
 
-    /** The 14 tables above plus the single-row ceremony, which also refuses TRUNCATE. */
+    /** The 15 tables above plus the single-row ceremony, which also refuses TRUNCATE. */
     private static final List<String> TRUNCATE_GUARDED = withCeremony();
 
     /** Expected privileges of the application account, written independently of afterMigrate.sql. */
@@ -63,7 +64,9 @@ class DatabaseAccountsTest {
     private static final Set<String> ROW_LOCK_ONLY = Set.of("access_control.administrative_grants",
             "analytics.workforce_authority_change_facts", "catalog.category_hierarchy_guards", "users.users",
             "workforce.departments", "workforce.job_positions", "workforce.job_position_permissions",
-            "workforce.staff_profiles");
+            "workforce.staff_profiles",
+            // Not a lock: the one column of a binding the application rewrites.
+            "users.external_identity_bindings");
 
     private static int databases;
 
@@ -94,7 +97,7 @@ class DatabaseAccountsTest {
     void everyEvidenceTableRefusesTruncateEvenForTheOwner() throws Exception {
         var database = migrated();
         try (var owner = DatabaseAccounts.connect(POSTGRES, database, DatabaseAccounts.OWNER)) {
-            assertThat(TRUNCATE_GUARDED).hasSize(15);
+            assertThat(TRUNCATE_GUARDED).hasSize(16);
             for (var table : TRUNCATE_GUARDED) {
                 assertThat(sqlState(owner, "TRUNCATE " + table + " CASCADE")).as("owner TRUNCATE %s", table).isEqualTo(CHECK_VIOLATION);
             }
@@ -264,12 +267,14 @@ class DatabaseAccountsTest {
                 """, rows -> {
                     columns.computeIfAbsent(rows.getString("name"), key -> new ArrayList<>()).add(rows.getString("attname"));
                 });
-        // Each one must be a primary key column, except the Staff label (ADR-0027).
+        // Each one must be a primary key column, except the Staff label (ADR-0027) and the activity of a binding.
         columns.forEach((table, names) -> assertThat(jdbc.queryForList("""
                 SELECT a.attname FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey)
                 WHERE i.indrelid = ?::regclass AND i.indisprimary
                 """, String.class, table)).as("primary key of %s", table).containsAll(names.stream()
-                        .filter(name -> !(table.equals("workforce.staff_profiles") && name.equals("staff_label"))).toList()));
+                        .filter(name -> !(table.equals("workforce.staff_profiles") && name.equals("staff_label")))
+                        .filter(name -> !(table.equals("users.external_identity_bindings") && name.equals("active")))
+                        .toList()));
         return columns;
     }
 
@@ -306,7 +311,7 @@ class DatabaseAccountsTest {
     }
 
     /** Listed in the matrix with no privilege at all. */
-    private static final Set<String> NO_PRIVILEGE_TABLES = Set.of("catalog.media");
+    private static final Set<String> NO_PRIVILEGE_TABLES = Set.of("catalog.media", "users.person_erasure_events");
 
     private static List<String> withCeremony() {
         var tables = new ArrayList<>(APPEND_ONLY);
@@ -339,7 +344,7 @@ class DatabaseAccountsTest {
         rows.put("catalog.administrative_audit_events", "INSERT,SELECT");
         rows.put("customers.customer_profiles", "INSERT,SELECT");
         rows.put("customers.customer_profile_events", "INSERT,SELECT");
-        rows.put("customers.account_link_proofs", "INSERT,SELECT,UPDATE");
+        rows.put("customers.account_link_proofs", "DELETE,INSERT,SELECT,UPDATE");
         rows.put("customers.customer_account_bindings", "INSERT,SELECT");
         rows.put("customers.account_link_events", "INSERT,SELECT");
         rows.put("inventory.inventory_commitments", "INSERT,SELECT");
@@ -356,8 +361,8 @@ class DatabaseAccountsTest {
         rows.put("tenants.tenants", "INSERT,SELECT,UPDATE");
         rows.put("tenants.administrative_audit_events", "INSERT,SELECT");
         rows.put("users.users", "INSERT,SELECT");
-        rows.put("users.external_identity_bindings", "INSERT,SELECT,UPDATE");
-        rows.put("users.external_identity_link_proofs", "INSERT,SELECT,UPDATE");
+        rows.put("users.external_identity_bindings", "INSERT,SELECT");
+        rows.put("users.external_identity_link_proofs", "DELETE,INSERT,SELECT,UPDATE");
         rows.put("users.external_identity_events", "INSERT,SELECT");
         rows.put("users.tenant_memberships", "INSERT,SELECT,UPDATE");
         rows.put("users.tenant_membership_events", "INSERT,SELECT");
@@ -367,7 +372,7 @@ class DatabaseAccountsTest {
         rows.put("workforce.reporting_relationships", "SELECT");
         rows.put("workforce.staff_profiles", "INSERT,SELECT");
         rows.put("workforce.staff_placements", "INSERT,SELECT,UPDATE");
-        rows.put("workforce.staff_provisioning_intents", "INSERT,SELECT,UPDATE");
+        rows.put("workforce.staff_provisioning_intents", "DELETE,INSERT,SELECT,UPDATE");
         rows.put("workforce.provisioning_events", "INSERT,SELECT");
         rows.put("workforce.audit_events", "INSERT,SELECT");
         rows.put("public.event_publication", "DELETE,INSERT,SELECT,UPDATE");

@@ -72,4 +72,22 @@ public class CustomersConfiguration {
     ListOwnCustomerAccountsUseCase listOwnCustomerAccountsUseCase(JdbcTemplate jdbcTemplate) {
         return new PostgreSqlOwnCustomerAccounts(jdbcTemplate);
     }
+
+    /** One bounded pass of the purge of Customer account link proofs (ADR-0033). */
+    @Bean
+    io.github.piresrenan.orderhub.customers.application.port.in.PurgeExpiredCustomerLinkProofsUseCase purgeExpiredCustomerLinkProofsUseCase(JdbcTemplate jdbc) {
+        return new io.github.piresrenan.orderhub.customers.application.service.CustomerLinkProofPurgeService(
+                new io.github.piresrenan.orderhub.customers.adapter.out.persistence.postgresql.PostgreSqlExpiredCustomerLinkProofRepository(jdbc), 500, 20);
+    }
+
+    /** On unless switched off: the purge is a retention duty. The one-shot commands switch it off. */
+    @Bean
+    @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(
+            name = "orderhub.customers.proof-purge.enabled", havingValue = "true", matchIfMissing = true)
+    io.github.piresrenan.orderhub.customers.adapter.in.scheduling.CustomerLinkProofPurgeTrigger customerLinkProofPurgeTrigger(
+            io.github.piresrenan.orderhub.customers.application.port.in.PurgeExpiredCustomerLinkProofsUseCase purge,
+            org.springframework.beans.factory.ObjectProvider<io.micrometer.core.instrument.MeterRegistry> meters) {
+        return new io.github.piresrenan.orderhub.customers.adapter.in.scheduling.CustomerLinkProofPurgeTrigger(purge,
+                meters.getIfAvailable(io.micrometer.core.instrument.simple.SimpleMeterRegistry::new));
+    }
 }

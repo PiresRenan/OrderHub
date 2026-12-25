@@ -104,14 +104,28 @@ class BootstrapModuleContractTest {
         }
         assertThat(found).containsOnlyKeys("@Scheduled", "@ApplicationModuleListener");
         assertThat(found.get("@Scheduled")).containsExactly("AnalyticsHousekeepingTrigger.java",
-                "StaffLabelPurgeTrigger.java");
+                "CustomerLinkProofPurgeTrigger.java", "IdentityLinkProofPurgeTrigger.java", "StaffLabelPurgeTrigger.java",
+                "StaffProofPurgeTrigger.java");
         assertThat(found.get("@ApplicationModuleListener")).containsExactly("WorkforceAuthorityChangeAuditRecordedListener.java");
         var command = java.nio.file.Files.readString(base.resolve(
                 "io/github/piresrenan/orderhub/bootstrap/adapter/in/command/FirstOperatorBootstrapCommand.java"));
-        // Both scheduled mutators are off; listeners only run for outstanding publications, which are not
+        // Every scheduled mutator is off; listeners only run for outstanding publications, which are not
         // republished, and the ceremony publishes none. Migration is never run by the command.
         assertThat(command).contains("\"orderhub.analytics.housekeeping.enabled\", \"false\"",
                 "\"orderhub.workforce.staff-label-purge.enabled\", \"false\"",
+                "\"orderhub.users.proof-purge.enabled\", \"false\"",
+                "\"orderhub.customers.proof-purge.enabled\", \"false\"",
+                "\"orderhub.workforce.proof-purge.enabled\", \"false\"",
+                "\"spring.modulith.events.republish-outstanding-events-on-restart\", \"false\"",
+                "\"spring.flyway.enabled\", \"false\"", "\"logging.config\", LOGGING_CONFIG");
+        // The erasure command switches the same mutators off.
+        assertThat(java.nio.file.Files.readString(base.resolve(
+                "io/github/piresrenan/orderhub/privacy/adapter/in/command/ErasePersonCommand.java"))).contains(
+                "\"orderhub.analytics.housekeeping.enabled\", \"false\"",
+                "\"orderhub.workforce.staff-label-purge.enabled\", \"false\"",
+                "\"orderhub.users.proof-purge.enabled\", \"false\"",
+                "\"orderhub.customers.proof-purge.enabled\", \"false\"",
+                "\"orderhub.workforce.proof-purge.enabled\", \"false\"",
                 "\"spring.modulith.events.republish-outstanding-events-on-restart\", \"false\"",
                 "\"spring.flyway.enabled\", \"false\"", "\"logging.config\", LOGGING_CONFIG");
     }

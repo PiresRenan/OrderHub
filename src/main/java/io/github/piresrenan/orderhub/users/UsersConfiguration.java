@@ -318,4 +318,28 @@ public class UsersConfiguration {
         UserExistenceUseCase userExistenceUseCase(UserRepository userRepository) {
                 return new UserExistenceService(userRepository);
         }
+
+    /** One bounded pass of the purge of identity link proofs (ADR-0033). */
+    @Bean
+    io.github.piresrenan.orderhub.users.application.port.in.PurgeExpiredIdentityLinkProofsUseCase purgeExpiredIdentityLinkProofsUseCase(JdbcTemplate jdbc) {
+        return new io.github.piresrenan.orderhub.users.application.service.IdentityLinkProofPurgeService(
+                new io.github.piresrenan.orderhub.users.adapter.out.persistence.postgresql.PostgreSqlExpiredIdentityLinkProofRepository(jdbc), 500, 20);
+    }
+
+    /** On unless switched off: the purge is a retention duty. The one-shot commands switch it off. */
+    @Bean
+    @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(
+            name = "orderhub.users.proof-purge.enabled", havingValue = "true", matchIfMissing = true)
+    io.github.piresrenan.orderhub.users.adapter.in.scheduling.IdentityLinkProofPurgeTrigger identityLinkProofPurgeTrigger(
+            io.github.piresrenan.orderhub.users.application.port.in.PurgeExpiredIdentityLinkProofsUseCase purge,
+            org.springframework.beans.factory.ObjectProvider<io.micrometer.core.instrument.MeterRegistry> meters) {
+        return new io.github.piresrenan.orderhub.users.adapter.in.scheduling.IdentityLinkProofPurgeTrigger(purge,
+                meters.getIfAvailable(io.micrometer.core.instrument.simple.SimpleMeterRegistry::new));
+    }
+
+    /** Erasure of a person, used only by the erase-person command (ADR-0033). */
+    @org.springframework.context.annotation.Bean
+    io.github.piresrenan.orderhub.users.application.port.in.erasure.EraseUserIdentityUseCase eraseUserIdentityUseCase(org.springframework.jdbc.core.JdbcTemplate jdbc) {
+        return new io.github.piresrenan.orderhub.users.adapter.out.persistence.postgresql.PostgreSqlUserIdentityErasureRepository(jdbc);
+    }
 }

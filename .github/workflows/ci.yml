@@ -37,7 +37,7 @@ jobs:
   build:
     name: ci-build
     runs-on: ubuntu-26.04
-    # The full verification takes about 15 minutes; the limit only stops a run that hangs.
+    # The limit only stops a run that hangs.
     timeout-minutes: 25
 
     steps:
@@ -132,10 +132,11 @@ jobs:
           bash scripts/test-check-migrations.sh
           bash scripts/check-migrations.sh
 
+      # Two test processes: the suite mostly waits for PostgreSQL and for processes to start.
       - name: Run complete verification
         run: |
           chmod +x mvnw
-          ./mvnw --batch-mode --no-transfer-progress clean verify
+          ./mvnw --batch-mode --no-transfer-progress clean verify -DforkCount=2
 
       # The HTML report is written in the verify phase, so after a failing test run only the raw execution data
       # exists; it is kept either way.

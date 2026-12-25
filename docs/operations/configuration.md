@@ -166,6 +166,8 @@ decision, not a credential or a supplied legal duration.
 | `spring.modulith.events.jdbc.schema` | Schema name / `public` | Matches V23/B44; do not redirect to another schema or mutable search path. |
 | `spring.modulith.events.completion-mode` | Enum / `delete` | Successful publications are deleted; incomplete/failed ones remain recoverable. |
 | `spring.modulith.events.republish-outstanding-events-on-restart` | Boolean / `true` | Startup republishes outstanding work at least once; no periodic recovery job or remote replay endpoint exists. |
+| `orderhub.users.proof-purge.enabled`, `orderhub.customers.proof-purge.enabled`, `orderhub.workforce.proof-purge.enabled` | Boolean / `true` | Hourly removal of one-time proofs that expired 30 days ago (PROPOSED). The one-shot commands switch it off. |
+| `orderhub.users.proof-purge.fixed-delay` and the `customers` and `workforce` equivalents | Duration / `1h` | Delay between passes of at most 10,000 rows. |
 | `orderhub.analytics.housekeeping.enabled` | Boolean / `false` | Disabled unless explicitly chosen. Enabling requires a valid retention window. |
 | `orderhub.analytics.housekeeping.retention-window` | Duration / absent | Positive when enabled; ignored while disabled. Very large positive values can exceed `Instant` arithmetic at execution and fail before deleting/projecting. |
 | `orderhub.analytics.housekeeping.batch-size` | Integer / `100` | Inclusive 1–1000; invalid binding rejects startup. Checked even when disabled. |

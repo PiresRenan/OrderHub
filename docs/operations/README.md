@@ -293,7 +293,8 @@ feed. See [ADR-0014](../adr/ADR-0014-privacy-safe-operational-analytics-foundati
 
 ### Analytical housekeeping
 
-Housekeeping is disabled by default. The only admitted dataset is
+Housekeeping is disabled in the packaged configuration and switched on in the Kubernetes base with a window of
+12 months (`P365D`, PROPOSED, [ADR-0033](../adr/ADR-0033-data-lifecycle-and-erasure.md)). The only admitted dataset is
 `analytics.workforce_authority_change_facts`; operational audit, identity,
 authorization, Orders, Inventory evidence, analytical subject mappings,
 idempotency records and Flyway history are outside its deletion authority.
@@ -323,6 +324,46 @@ Database space management remains PostgreSQL operations. A bounded logical
 delete does not promise immediate filesystem shrinkage or replace vacuum/storage
 planning. [ADR-0018](../adr/ADR-0018-bounded-operational-data-lifecycle.md) owns the
 accepted lifecycle and concurrency semantics.
+
+### One-time proofs
+
+The application removes proofs 30 days (PROPOSED) after they expired, every hour, in batches of 500 and at most 10,000
+rows per table and pass. A backlog of a million rows therefore takes about four days; watch
+`orderhub.users.proof.purge.rows`, `orderhub.customers.proof.purge.rows` and `orderhub.workforce.proof.purge.rows`, and
+the `outcome="failure"` counts of the matching `*.proof.purge` meters. After a proof is removed, a retry with its
+`operationId` is a new request.
+
+### Erasing a person
+
+Order for the first use: migrate, update every replica, and only then erase. The previous version does not know the
+`ERASED` evidence.
+
+1. End every membership of the person and revoke every administrative grant through the normal operations. The command
+   refuses while one is left; the last governor of a Tenant must be replaced first.
+2. Run `erase-person` with the schema owner credential, sending on standard input one line with the `userId`, or two
+   lines with issuer and subject. [`infra/kubernetes/erasure`](../../infra/kubernetes/erasure/job.yaml) is an example.
+3. Keep the receipt: `userId`, date and counts. Then delete the finished Job. Applying the same manifest while it exists
+   starts nothing, so each person needs a Job of its own.
+4. To erase the same person again, after a restore, use the `userId`: once erased, the pair is free, and the same pair that
+   signs in again is a new person with no access.
+
+Results: `ERASED`, `UNKNOWN_PERSON`, `MEMBERSHIP_NOT_ENDED`, `ADMINISTRATIVE_GRANT`, `INVALID_INPUT`,
+`PERSISTENCE_FAILURE`. Only `ERASED` changes anything.
+
+**After restoring a backup**, before opening traffic, run the command again with the `userId` of every receipt issued
+after the restored instant. Keep the receipts outside the database.
+
+### Tables that only grow
+
+Order idempotency records have no term. Measure them with:
+
+```sql
+SELECT c.reltuples::bigint AS approximate_rows, pg_size_pretty(pg_total_relation_size(c.oid)) AS total_size
+FROM pg_class c WHERE c.oid = 'orders.order_request_idempotency'::regclass;
+```
+
+Estimate from the column widths, not measured: about 250 bytes per row and 100 per index entry, so roughly 0.4 GB per
+million Orders.
 
 ## Logs and metrics
 
