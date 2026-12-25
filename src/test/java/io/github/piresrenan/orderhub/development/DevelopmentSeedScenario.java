@@ -1,6 +1,5 @@
 package io.github.piresrenan.orderhub.development;
 
-import io.github.piresrenan.orderhub.support.CustomerProfiles;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
@@ -24,6 +23,7 @@ import io.github.piresrenan.orderhub.catalog.application.service.CatalogAdminist
 import io.github.piresrenan.orderhub.catalog.application.service.CatalogCategoryAdministrationService;
 import io.github.piresrenan.orderhub.catalog.application.service.CatalogPricingAdministrationService;
 import io.github.piresrenan.orderhub.catalog.domain.model.ProductVariantAttribute;
+import io.github.piresrenan.orderhub.customers.application.port.in.directory.CustomerDirectoryUseCase;
 import io.github.piresrenan.orderhub.customers.application.port.in.linking.CustomerAccountLinkingUseCase;
 import io.github.piresrenan.orderhub.customers.application.port.in.linking.CustomerLinkIssuance;
 import io.github.piresrenan.orderhub.inventory.application.port.in.InventoryMovementCommand;
@@ -67,6 +67,7 @@ final class DevelopmentSeedScenario {
             CatalogCategoryAdministrationService categories, CatalogPricingAdministrationService pricing,
             InventoryPolicyAdministrationService inventoryPolicy, RecordInventoryMovementUseCase movements,
             InventoryAdministrationReadService inventoryRead, CustomerAccountLinkingUseCase linking,
+            CustomerDirectoryUseCase directory,
             CreateCustomerOrderUseCase orders) { }
 
     private final Boundaries boundaries;
@@ -158,9 +159,9 @@ final class DevelopmentSeedScenario {
         for (var customer : DevelopmentSeedCatalog.CUSTOMERS) {
             var tenant = tenantIds.get(customer.tenant());
             var customerId = DevelopmentSeedCatalog.id(customer.tenant(), "customer", customer.key());
-            // No Customer creation application command exists in v1. This validated reference row is fixture-only.
-            CustomerProfiles.insert(jdbc, tenant, customerId);
             var staff = users.get(governance.get(customer.tenant()));
+            boundaries.directory().establish(staff, tenant, customerId, customer.reference(),
+                    operation("customer-establish", customer.key()));
             var proof = (CustomerLinkIssuance.Issued) boundaries.linking().issue(staff, tenant, customerId,
                     operation("customer-proof", customer.key()), operation("customer-correlation", customer.key()));
             if (customer.linkedPersona() != null) {
@@ -172,7 +173,7 @@ final class DevelopmentSeedScenario {
                 boundaries.linking().cancel(staff, tenant, proof.proofId(), operation("customer-cancel", customer.key()));
             }
             customers.add(entry("key", customer.key(), "tenant", customer.tenant(), "customerId", customerId,
-                    "linkedPersona", customer.linkedPersona()));
+                    "reference", customer.reference(), "linkedPersona", customer.linkedPersona()));
         }
 
         for (var tenant : List.of("alpha", "beta", "gamma")) {

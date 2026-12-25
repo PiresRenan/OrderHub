@@ -2392,13 +2392,13 @@
     "description": "Admitted v1 business surface; existing paths have no /v1 prefix. Stateless bearer authentication, owner-controlled authorization and PostgreSQL transactions. See the repository API and security guides for integration and retry contracts.",
     "title": "OrderHub API",
     "version": "1.0.0",
-    "x-contract-digest": "sha384:88636cdaebe01b659b9105e53d6c27ac8937eaedbefe02bdc4d34cb85dadec1a8cae14b7290eebd0a7e0e85b18dcbb71"
+    "x-contract-digest": "sha384:5be2228e39d20dfb269658ee9cdbecded929651beac02c0cc50f6a107a6bf91f2b6d605d3b47cde80a7bc5cedaae32c7"
   },
   "openapi": "3.1.0",
   "paths": {
     "/administration/tenants/{tenantId}/customer-account-link-proofs/{proofId}": {
       "delete": {
-        "description": "Requires a bearer-bound internal User, active Tenant/membership and current TENANT_MEMBERS_MANAGE Staff authority within the workforce ceiling. Selects an opaque Tenant-scoped proof UUID; does not unlink established Customer relationships. Successful responses carry Cache-Control: no-store.",
+        "description": "Requires a bearer-bound internal User, active Tenant/membership and current CUSTOMERS_MANAGE or TENANT_MEMBERS_MANAGE Staff authority within the workforce ceiling. Selects an opaque Tenant-scoped proof UUID; does not unlink established Customer relationships. Successful responses carry Cache-Control: no-store.",
         "operationId": "identityCancelCustomerAccountProof",
         "parameters": [
           {
@@ -3088,7 +3088,7 @@
     },
     "/administration/tenants/{tenantId}/customers/{customerId}/account-link-proofs": {
       "post": {
-        "description": "Requires a bearer-bound internal User, active Tenant/membership and current TENANT_MEMBERS_MANAGE Staff authority within the workforce ceiling. Client operationId durably identifies issuance and correlationId attributes it. The first response returns the credential once; a matching replay returns only the identifier, never a recoverable credential. After a lost initial response, cancel the old proof and issue with a new operationId. The proof selects exactly this Customer; it lives for 15 minutes and never grants Staff authority. Successful responses carry Cache-Control: no-store.",
+        "description": "Requires a bearer-bound internal User, active Tenant/membership and current CUSTOMERS_MANAGE or TENANT_MEMBERS_MANAGE Staff authority within the workforce ceiling. Client operationId durably identifies issuance and correlationId attributes it. The first response returns the credential once; a matching replay returns only the identifier, never a recoverable credential. After a lost initial response, cancel the old proof and issue with a new operationId. The proof selects exactly this Customer; it lives for 15 minutes and never grants Staff authority. Successful responses carry Cache-Control: no-store.",
         "operationId": "identityIssueCustomerAccountProof",
         "parameters": [
           {

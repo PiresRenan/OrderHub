@@ -140,7 +140,11 @@ The decisions arrive in separate commits. Nothing below is done until it says so
   The price is read without a lock inside the Order transaction, before the Order
   is written, because the application account may only insert Orders.
 - Order lists (decisions 9 and 10): done, V60 and V61; measures below.
-- Customer creation, reads, permissions and evidence (decisions 1 to 4): pending.
+- Customer creation, reads, permissions and evidence (decisions 1 to 4): done,
+  V62 to V66. Beyond the decisions: a read of an absent Customer answers 404
+  `customer-not-found` to a permission holder; a list filtered by `reference`
+  refuses a cursor; a page of Customers costs 10 statements for one row and for a
+  hundred (authentication included).
 - Customer accounts, catalog and availability (decisions 5 to 7): pending.
 
 ## Measures of the Order lists

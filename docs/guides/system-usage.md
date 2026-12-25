@@ -194,15 +194,21 @@ with no Tenant authority. An optional `staffLabel` names the person for the Tena
 |---|---|
 | `CATALOG_MANAGER` | Read and change the Catalog and prices; read Inventory |
 | `INVENTORY_OPERATOR` | Read Catalog and Inventory; receive stock |
-| `INVENTORY_MANAGER` | The operator's actions, adjust stock and manage Inventory policy |
-| `OPERATIONS_MANAGER` | The Catalog manager's and the Inventory manager's actions |
-| `AUDITOR` | Read Catalog, Inventory and the Staff list |
+| `INVENTORY_MANAGER` | The operator's actions, adjust stock, manage Inventory policy and read received Orders |
+| `OPERATIONS_MANAGER` | The Catalog manager's and the Inventory manager's actions; read and create Customers |
+| `AUDITOR` | Read Catalog, Inventory, Customers, received Orders and the Staff list |
+| `ORDERS_OPERATOR` | Read Catalog, Inventory and received Orders; read and create Customers |
 
 Invite them into the position and department `OPERATIONS_V1`. No operation changes the role of somebody who already
 entered, and a terminated membership is never reactivated
 ([ADR-0026](../adr/ADR-0026-functional-staff-roles.md)).
 
-**Customer linking.** The CustomerProfile must already exist. Authorized Staff issues a proof at
+**Customers.** Staff with CUSTOMERS_MANAGE create a Customer at
+`PUT /administration/tenants/{tenantId}/customers/{customerId}` with `{"reference":"..."}`, the company's own code for it,
+never a name, contact or document number. `GET .../customers?reference=ALPHA-0001` finds it again; the development data
+uses references such as `ALPHA-0001` and `BETA-0001`.
+
+**Customer linking.** The Customer must already exist. Staff with CUSTOMERS_MANAGE or TENANT_MEMBERS_MANAGE issue a proof at
 `POST /administration/tenants/{tenantId}/customers/{customerId}/account-link-proofs`; a bound User consumes it at
 `POST /tenants/{tenantId}/customer-account-links` and receives `{"id":"<customer-id>"}`. Linking grants the Customer
 relationship, never Staff authority.

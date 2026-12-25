@@ -12,6 +12,7 @@ The project follows Semantic Versioning.
   reference; `GET` on the same path and on `.../customers` reads them.
 - New permissions `CUSTOMERS_VIEW`, `CUSTOMERS_MANAGE` and `CUSTOMER_CATALOG_VIEW`, and the functional role
   `ORDERS_OPERATOR`.
+- Account-linking proofs are issued, cancelled and consumed under `CUSTOMERS_MANAGE` or `TENANT_MEMBERS_MANAGE`.
 - V62 to V66 add the reference and creation date (existing profiles receive `legacy-<customerId>`), the append-only
   creation evidence and the permissions.
 

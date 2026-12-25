@@ -316,6 +316,44 @@ class CustomerAccountLinkingProductionTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM users.tenant_memberships WHERE user_id = ?", Integer.class, user)).isZero();
     }
 
+    /** Why: whoever creates Customers links them, and so does whoever already managed the Tenant's members. */
+    @Test void eitherPermissionAloneIssuesAndConsumes() {
+        for (var kept : java.util.List.of("CUSTOMERS_MANAGE", "TENANT_MEMBERS_MANAGE")) {
+            var f = fixture();
+            deny(f, kept.equals("CUSTOMERS_MANAGE") ? "TENANT_MEMBERS_MANAGE" : "CUSTOMERS_MANAGE");
+
+            var issued = issue(f);
+
+            assertThat(api.consume(user(), f.tenant(), issued.credential())).as(kept).isEqualTo(f.customer());
+            assertThat(api.cancel(f.manager(), f.tenant(), issue(f).proofId(), UUID.randomUUID())).as(kept).isTrue();
+        }
+    }
+
+    @Test void neitherPermissionIssuesNothing() {
+        var f = fixture();
+        deny(f, "CUSTOMERS_MANAGE");
+        deny(f, "TENANT_MEMBERS_MANAGE");
+
+        assertThatThrownBy(() -> issue(f)).isInstanceOf(CustomerLinkUnavailableException.class);
+        assertThat(linkEvidence(f)).isEmpty();
+    }
+
+    @Test void aProofOfAnIssuerWhoLostBothPermissionsIsNotConsumed() {
+        var f = fixture();
+        var issued = issue(f);
+        deny(f, "CUSTOMERS_MANAGE");
+        deny(f, "TENANT_MEMBERS_MANAGE");
+
+        assertThatThrownBy(() -> api.consume(user(), f.tenant(), issued.credential()))
+                .isInstanceOf(CustomerLinkUnavailableException.class);
+        assertPending(issued);
+    }
+
+    private void deny(Fixture f, String permission) {
+        jdbc.update("INSERT INTO access_control.user_permission_overrides(override_id,user_id,tenant_id,permission_code,effect) "
+                + "VALUES (?,?,?,?,'DENY')", UUID.randomUUID(), f.manager(), f.tenant(), permission);
+    }
+
     /** Evidence of the Tenant as {@code action:actor:subject:customer:proof}, oldest first. */
     private java.util.List<String> linkEvidence(Fixture f) {
         return jdbc.queryForList("""
