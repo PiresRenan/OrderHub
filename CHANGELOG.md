@@ -6,6 +6,17 @@ The project follows Semantic Versioning.
 
 ## [Unreleased]
 
+### Data terms, purge and erasure (#81)
+
+- One-time proofs are removed 30 days after they expire (proposed term); a retry with the `operationId` of a removed
+  proof is a new request. The database refuses to remove a proof that has not been expired for 24 hours.
+- The Kubernetes base switches the analytical purge on, with a window of 12 months (proposed term).
+- New one-shot command `erase-person`; it runs with the migration account.
+- The application account gains `DELETE` on the three proof tables and may now update only `active` of an identity
+  binding.
+- V69 to V73 add three indexes built `CONCURRENTLY`, the delete guards and the `ERASED` evidence.
+- [Data retention](docs/operations/data-retention.md) lists every table and its proposed term.
+
 ### Customer accounts and catalog (#80)
 
 - `GET /storefront/customer-accounts` lists the caller's Customer accounts in the Tenant.

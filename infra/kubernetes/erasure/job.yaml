@@ -1,0 +1,129 @@
+# Erases one person (ADR-0033). Apply it only on request, with an explicit namespace, then send the request on
+# standard input and read the receipt from the log:
+#
+#   kubectl apply --namespace <ns> -k infra/kubernetes/erasure
+#   echo "<userId>" | kubectl attach --namespace <ns> -i job/orderhub-erase-person
+#   kubectl logs --namespace <ns> job/orderhub-erase-person
+#
+# It uses the schema owner credential, like the migration Job, and the configuration of the application.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: orderhub-erase-person
+  labels:
+    app.kubernetes.io/name: orderhub
+    app.kubernetes.io/component: erasure
+    app.kubernetes.io/part-of: orderhub
+
+spec:
+  # One attempt only. A refusal or a failure changes nothing and is read in the log.
+  backoffLimit: 0
+  completions: 1
+  parallelism: 1
+
+  # Stops a Job that nobody sent a request to.
+  activeDeadlineSeconds: 600
+
+  # The log holds the receipt: keep it before the Job is removed after a day.
+  ttlSecondsAfterFinished: 86400
+
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: orderhub
+        app.kubernetes.io/component: erasure
+        app.kubernetes.io/part-of: orderhub
+    spec:
+      restartPolicy: Never
+
+      # The command does not call the Kubernetes API.
+      serviceAccountName: orderhub
+      automountServiceAccountToken: false
+
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+
+      containers:
+        - name: erase-person
+          image: orderhub:1.0.0
+          imagePullPolicy: IfNotPresent
+
+          args:
+            - erase-person
+
+          # The request arrives on standard input, never as an argument.
+          stdin: true
+          stdinOnce: true
+
+          envFrom:
+            - configMapRef:
+                name: orderhub-runtime-config
+            - configMapRef:
+                name: orderhub-security
+                optional: false
+
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: retained
+
+            - name: SPRING_DATASOURCE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: orderhub-database-migrator
+                  key: url
+                  optional: false
+
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: orderhub-database-migrator
+                  key: username
+                  optional: false
+
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: orderhub-database-migrator
+                  key: password
+                  optional: false
+
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+
+          resources:
+            requests:
+              cpu: 100m
+              memory: 768Mi
+            limits:
+              cpu: 500m
+              memory: 768Mi
+
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+
+            - name: orderhub-database-ca
+              mountPath: /etc/orderhub/database-ca
+              readOnly: true
+
+      volumes:
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi
+
+        - name: orderhub-database-ca
+          secret:
+            secretName: orderhub-database-ca
+            optional: false
+            defaultMode: 0440
