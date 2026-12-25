@@ -348,4 +348,10 @@ public class WorkforceConfiguration {
         return new io.github.piresrenan.orderhub.workforce.adapter.in.scheduling.StaffProofPurgeTrigger(purge,
                 meters.getIfAvailable(io.micrometer.core.instrument.simple.SimpleMeterRegistry::new));
     }
+
+    /** Erasure of a person, used only by the erase-person command (ADR-0033). */
+    @org.springframework.context.annotation.Bean
+    io.github.piresrenan.orderhub.workforce.application.port.in.erasure.EraseStaffPersonDataUseCase eraseStaffPersonDataUseCase(org.springframework.jdbc.core.JdbcTemplate jdbc) {
+        return new io.github.piresrenan.orderhub.workforce.adapter.out.persistence.postgresql.PostgreSqlStaffPersonErasureRepository(jdbc);
+    }
 }

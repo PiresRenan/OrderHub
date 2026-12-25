@@ -88,9 +88,10 @@ BEGIN
             ('tenants', 'tenants', 'SELECT, INSERT, UPDATE', false),
             ('tenants', 'administrative_audit_events', 'SELECT, INSERT', false),
             ('users', 'users', 'SELECT, INSERT', true),
-            ('users', 'external_identity_bindings', 'SELECT, INSERT, UPDATE', false),
+            ('users', 'external_identity_bindings', 'SELECT, INSERT', false),
             ('users', 'external_identity_link_proofs', 'SELECT, INSERT, UPDATE, DELETE', false),
             ('users', 'external_identity_events', 'SELECT, INSERT', false),
+            ('users', 'person_erasure_events', '', false),
             ('users', 'tenant_memberships', 'SELECT, INSERT, UPDATE', false),
             ('users', 'tenant_membership_events', 'SELECT, INSERT', false),
             ('workforce', 'departments', 'SELECT, INSERT', true),
@@ -132,6 +133,13 @@ BEGIN
     IF EXISTS (SELECT 1 FROM pg_attribute
                WHERE attrelid = to_regclass('workforce.staff_profiles') AND attname = 'staff_label' AND NOT attisdropped) THEN
         GRANT UPDATE (staff_label) ON TABLE workforce.staff_profiles TO orderhub_app;
+    END IF;
+
+    -- The one column of a binding the application rewrites. Replacing the pair is for erase-person, which runs with the
+    -- owner account (ADR-0033).
+    IF EXISTS (SELECT 1 FROM pg_attribute
+               WHERE attrelid = to_regclass('users.external_identity_bindings') AND attname = 'active' AND NOT attisdropped) THEN
+        GRANT UPDATE (active) ON TABLE users.external_identity_bindings TO orderhub_app;
     END IF;
 
     -- Functions the application calls, directly or from a trigger. Every other

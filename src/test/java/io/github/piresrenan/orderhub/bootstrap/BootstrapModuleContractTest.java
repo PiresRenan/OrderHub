@@ -118,6 +118,16 @@ class BootstrapModuleContractTest {
                 "\"orderhub.workforce.proof-purge.enabled\", \"false\"",
                 "\"spring.modulith.events.republish-outstanding-events-on-restart\", \"false\"",
                 "\"spring.flyway.enabled\", \"false\"", "\"logging.config\", LOGGING_CONFIG");
+        // The erasure command switches the same mutators off.
+        assertThat(java.nio.file.Files.readString(base.resolve(
+                "io/github/piresrenan/orderhub/privacy/adapter/in/command/ErasePersonCommand.java"))).contains(
+                "\"orderhub.analytics.housekeeping.enabled\", \"false\"",
+                "\"orderhub.workforce.staff-label-purge.enabled\", \"false\"",
+                "\"orderhub.users.proof-purge.enabled\", \"false\"",
+                "\"orderhub.customers.proof-purge.enabled\", \"false\"",
+                "\"orderhub.workforce.proof-purge.enabled\", \"false\"",
+                "\"spring.modulith.events.republish-outstanding-events-on-restart\", \"false\"",
+                "\"spring.flyway.enabled\", \"false\"", "\"logging.config\", LOGGING_CONFIG");
     }
 
     @Test

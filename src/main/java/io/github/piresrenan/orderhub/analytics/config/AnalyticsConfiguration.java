@@ -157,4 +157,10 @@ public class AnalyticsConfiguration {
                 projectionService,
                 meterRegistry);
     }
+
+    /** Erasure of a person, used only by the erase-person command (ADR-0033). */
+    @org.springframework.context.annotation.Bean
+    io.github.piresrenan.orderhub.analytics.application.port.in.erasure.EraseAnalyticalPseudonymsUseCase eraseAnalyticalPseudonymsUseCase(org.springframework.jdbc.core.JdbcTemplate jdbc) {
+        return new io.github.piresrenan.orderhub.analytics.adapter.out.persistence.postgresql.PostgreSqlPseudonymErasureRepository(jdbc);
+    }
 }

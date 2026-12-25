@@ -183,4 +183,10 @@ public class AuthorizationConfiguration {
         return new AdministrativeAuthorizationService(
                 grants);
     }
+
+    /** Erasure of a person, used only by the erase-person command (ADR-0033). */
+    @org.springframework.context.annotation.Bean
+    io.github.piresrenan.orderhub.authorization.application.port.in.erasure.HoldsAdministrativeGrantUseCase holdsAdministrativeGrantUseCase(org.springframework.jdbc.core.JdbcTemplate jdbc) {
+        return new io.github.piresrenan.orderhub.authorization.adapter.out.persistence.postgresql.PostgreSqlAdministrativeGrantPresenceRepository(jdbc);
+    }
 }

@@ -27,7 +27,8 @@ a person. The [data retention list](../operations/data-retention.md) states what
    the normal operations, which have their own rules (for example, the last governor of a Tenant). In one transaction
    it replaces issuer and subject by `urn:orderhub:erased` and the binding identifier, makes the bindings inactive,
    cancels the pending identity link proofs of the person, removes the analytical pseudonyms and any Staff label, and
-   records one `ERASED` evidence with internal identifiers only. A pending proof is cancelled, not deleted, because of
+   records one `ERASED` evidence with internal identifiers only, in
+   `users.person_erasure_events`, a table the application account cannot read or write. A pending proof is cancelled, not deleted, because of
    the 24 hour rule; the purge removes it later. The database accepts this one change of a binding and never the way
    back, and the application account may only change whether a binding is active.
 5. **Evidence stays.** It holds internal identifiers that no longer lead to anyone, and it is the reason the records

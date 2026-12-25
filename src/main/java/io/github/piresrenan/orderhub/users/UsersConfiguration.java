@@ -336,4 +336,10 @@ public class UsersConfiguration {
         return new io.github.piresrenan.orderhub.users.adapter.in.scheduling.IdentityLinkProofPurgeTrigger(purge,
                 meters.getIfAvailable(io.micrometer.core.instrument.simple.SimpleMeterRegistry::new));
     }
+
+    /** Erasure of a person, used only by the erase-person command (ADR-0033). */
+    @org.springframework.context.annotation.Bean
+    io.github.piresrenan.orderhub.users.application.port.in.erasure.EraseUserIdentityUseCase eraseUserIdentityUseCase(org.springframework.jdbc.core.JdbcTemplate jdbc) {
+        return new io.github.piresrenan.orderhub.users.adapter.out.persistence.postgresql.PostgreSqlUserIdentityErasureRepository(jdbc);
+    }
 }

@@ -52,8 +52,9 @@ exists. After `erase-person` they no longer lead to anyone.
 | `tenants.administrative_audit_events` | yes | actor_user_id | evidence of Tenant changes | 5 years after the Tenant leaves (PROPOSED) | none yet; identifiers unlink on erasure | term not enforced |
 | `tenants.tenants` | no | - | Tenants | life of the record | normal operations | in force |
 | `users.external_identity_bindings` | yes | issuer, subject, user_id | sign-in identity of a User | until the person is erased (PROPOSED) | erase-person replaces issuer and subject | in force |
-| `users.external_identity_events` | yes | user_id | evidence of identity changes and of erasure | 5 years after the Tenant leaves (PROPOSED) | none yet; identifiers unlink on erasure | term not enforced |
+| `users.external_identity_events` | yes | user_id | evidence of identity changes | 5 years after the Tenant leaves (PROPOSED) | none yet; identifiers unlink on erasure | term not enforced |
 | `users.external_identity_link_proofs` | yes | user_id, credential_digest | one-time identity link credential | 30 days after expiry (PROPOSED) | hourly purge | in force |
+| `users.person_erasure_events` | yes | user_id | evidence of an erasure | while backups taken before it can be restored (PROPOSED) | none | in force |
 | `users.tenant_membership_events` | yes | actor_user_id, subject_user_id | evidence of membership changes | 5 years after the Tenant leaves (PROPOSED) | none yet; identifiers unlink on erasure | term not enforced |
 | `users.tenant_memberships` | yes | user_id | membership of a User in a Tenant | until the person is erased (PROPOSED) | none; the identifier unlinks on erasure | in force |
 | `users.users` | yes | id | internal identifier of a person | kept | none; holds nothing but the identifier | in force |
