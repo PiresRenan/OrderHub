@@ -153,17 +153,16 @@ class SeededStorefrontE2ETest {
                     variants.add(id);
                 }
                 var listed = walk("BRL", 100);
-                var accepted = new ArrayList<Boolean>();
                 var available = new ArrayList<Boolean>();
                 for (var id : variants) {
-                    available.add(listed.get(id).get("available").asBoolean());
+                    var orderable = listed.get(id).get("available").asBoolean();
+                    available.add(orderable);
                     var order = e2e.raw("POST", "/orders", e2e.token("customer"), alpha,
                             Map.of("customerId", customer, "items", List.of(Map.of("variantId", id, "quantity", 1))),
                             "storefront-" + UUID.randomUUID());
-                    assertThat(order.statusCode()).isIn(201, 409);
-                    accepted.add(order.statusCode() == 201);
+                    assertThat(order.statusCode()).as("policy %s, Variant %s", policy, variants.indexOf(id))
+                            .isEqualTo(orderable ? 201 : 409);
                 }
-                assertThat(available).as("policy %s", policy).isEqualTo(accepted);
                 var expected = policy == null ? List.of(false, false, false, false, false, false, false)
                         : policy.equals("DENY") ? List.of(false, true, false, false, false, true, false)
                         : List.of(false, true, true, true, true, true, true);
