@@ -10,6 +10,8 @@ import org.springframework.boot.jdbc.health.DataSourceHealthIndicator;
 import org.springframework.context.EnvironmentAware;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
+import org.springframework.core.PriorityOrdered;
 import org.springframework.core.env.Environment;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
@@ -32,7 +34,7 @@ class DatabaseConfiguration {
     private static final int READINESS_WAIT_MILLIS = 1_000;
 
     @Bean
-    static BeanPostProcessor databaseSessionLimits() {
+    static SessionLimitsPostProcessor databaseSessionLimits() {
         return new SessionLimitsPostProcessor();
     }
 
@@ -67,8 +69,11 @@ class DatabaseConfiguration {
         return new DataSourceHealthIndicator(readinessDataSource, "SELECT 1");
     }
 
-    /** Adds the session options to a pool before its first connection is opened. */
-    static final class SessionLimitsPostProcessor implements BeanPostProcessor, EnvironmentAware {
+    /**
+     * Sets the session options of a pool before any property is bound to it: binding may open a connection, which
+     * seals the pool. A pool property bound afterwards must not replace the options, so that is checked at the end.
+     */
+    static final class SessionLimitsPostProcessor implements BeanPostProcessor, EnvironmentAware, PriorityOrdered {
 
         private Environment environment;
 
@@ -78,13 +83,24 @@ class DatabaseConfiguration {
         }
 
         @Override
+        public int getOrder() {
+            return Ordered.HIGHEST_PRECEDENCE;
+        }
+
+        @Override
         public Object postProcessBeforeInitialization(Object bean, String beanName) {
             if (bean instanceof HikariDataSource pool) {
-                var limits = DatabaseLimits.from(environment);
-                var existing = pool.getDataSourceProperties().getProperty("options");
-                var options = existing == null || existing.isBlank() ? limits.sessionOptions()
-                        : existing + " " + limits.sessionOptions();
-                pool.addDataSourceProperty("options", options);
+                pool.addDataSourceProperty("options", DatabaseLimits.from(environment).sessionOptions());
+            }
+            return bean;
+        }
+
+        @Override
+        public Object postProcessAfterInitialization(Object bean, String beanName) {
+            if (bean instanceof HikariDataSource pool && !DatabaseLimits.from(environment).sessionOptions()
+                    .equals(pool.getDataSourceProperties().get("options"))) {
+                throw new IllegalStateException("spring.datasource.hikari.data-source-properties.options must not be "
+                        + "set, because it replaces the session limits: change them with orderhub.database.*");
             }
             return bean;
         }
