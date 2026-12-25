@@ -37,6 +37,21 @@ class StaffLabelTest {
     }
 
     @Test
+    void anAtSignIsRefused() {
+        assertThatThrownBy(() -> StaffLabel.requireValid("Ana@Silva")).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void anAngleBracketIsRefused() {
+        assertThatThrownBy(() -> StaffLabel.requireValid("Ana<Silva")).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void aTextDirectionCharacterIsRefused() {
+        assertThatThrownBy(() -> StaffLabel.requireValid("Ana\u202Eavlis")).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void theRowsThatCarryTheLabelDoNotPrintIt() {
         var id = UUID.randomUUID();
         assertThat(new StaffRow(id, id, "ACTIVE", Instant.EPOCH, id, "d", id, "p", "OPERATIONAL", "Zyxsentinel").toString())

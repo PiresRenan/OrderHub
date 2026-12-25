@@ -48,6 +48,8 @@ class SeededFunctionalRolesE2ETest {
         e2e.call("POST", "/inventory/receipts", "unbound", "alpha", Map.of("operationId", UUID.randomUUID(),
                 "variantId", e2e.variant("alpha", "PAPER-LETTER"), "quantity", 1, "reason", "E2E_DENIED"), 403);
         e2e.call("GET", base + "/staff", "unbound", null, null, 403);
+        // The open invitations carry the Staff label: reading the Catalog does not give them.
+        e2e.call("GET", base + "/staff-provisioning", "unbound", null, null, 403);
     }
 
     @Test
