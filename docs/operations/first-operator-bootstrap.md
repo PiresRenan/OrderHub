@@ -72,8 +72,9 @@ with the same database configuration.
 
 ## Result
 
-Exactly one internal User, one binding for the exact issuer + subject, one Platform grant
-`PLATFORM_TENANTS_MANAGE`, one row in `bootstrap.first_operator_ceremony_events`, and
+Exactly one internal User, one binding for the exact issuer + subject, the five Platform grants
+(`PLATFORM_ORGANIZATIONS_VIEW`, `PLATFORM_ORGANIZATIONS_MANAGE`, `PLATFORM_TENANTS_MANAGE`,
+`PLATFORM_ORGANIZATION_GRANTS_MANAGE` and `PLATFORM_GRANTS_MANAGE`, ADR-0031), one row in `bootstrap.first_operator_ceremony_events`, and
 `bootstrap.first_operator_ceremony.state = 'COMPLETED'`. No Tenant, membership, role, Staff
 or Customer is created.
 
@@ -85,6 +86,32 @@ or Customer is created.
 3. `POST /platform/tenants` creates the first Tenant.
 4. `POST /administration/tenants/{tenantId}/initial-staff-provisioning` issues the
    existing first-Staff proof. The first Staff consumes it through the normal flow.
+
+## A second operator
+
+One operator is a single point of failure: add a second one soon. No step edits the database, and every client
+used for steps 4 and 5 must require a recent passkey proof (ADR-0031).
+
+1. Create an internal Tenant for the operating company with `PUT /platform/tenants/{tenantId}`.
+2. Issue its first-Staff proof with `POST /administration/tenants/{tenantId}/initial-staff-provisioning` and
+   consume it yourself with `POST /identity/bootstrap/staff`. You now govern that Tenant.
+3. Read `OPERATIONS_V1` from `.../workforce/departments` and `.../workforce/positions`, and invite the second
+   person with `POST .../staff-provisioning` and `initialRoleCode` `AUDITOR`. The person signs in at the identity
+   provider and consumes the proof with `POST /identity/bootstrap/staff`.
+4. The person calls `GET /identity/administrative-capabilities` and sends you the `userId` of the answer.
+5. Grant each permission the person should hold with
+   `PUT /platform/administrative-grants/{userId}/permissions/{permissionCode}`. `PLATFORM_GRANTS_MANAGE` lets
+   the person administer grants as well. `GET /platform/administrative-grants` shows the holders.
+
+### The last holder
+
+A revocation never leaves a permission without a holder who can sign in: it is refused with `409`. To hand the
+platform over, grant first and revoke afterwards. Nobody grants anything to itself, so a permission held by one
+person can be passed on only by that person. Losing the credentials of every holder is a recovery at the
+identity provider; OrderHub has no other way back.
+
+Before an issuer leaves the server configuration, move every holder that signs in through it to another issuer
+(R9 below). OrderHub does not check this when it starts.
 
 ## Cleanup
 
@@ -105,7 +132,7 @@ available, before any R5–R10 action.
 | Output, operation id or receipt lost | R3 | 1. If the original receipt and operation id are held, run an exact replay and expect `ALREADY_COMPLETED_SAME_OPERATION`. 2. Otherwise the legitimate operator signs in and verifies with authenticated reads. 3. A different valid request that returns `ALREADY_COMPLETED` (exit 3) proves **only** that the ceremony is closed and that nothing changed, not which identity completed it. Never reverse the fingerprint or fabricate identity evidence. | Replay, or operator sign-in + Platform read |
 | No receipt from Identity | R4 | Identity owner recovers the receipt. OrderHub stays `OPEN`, then R1. | `COMPLETED` |
 | Exit 5, identity already bound | R5 | Do **not** adopt it. Use a fresh Identity account. If the binding is unexpected, escalate to security. | `COMPLETED` for the fresh identity |
-| Exit 5, Platform grant exists | R6 | While a legitimate holder is accessible, that holder continues supported Platform operations. This does **not** create a successor: the public API cannot add a Platform administrator. If the grant is unexplained, escalate to security, then R7. | Holder sign-in |
+| Exit 5, Platform grant exists | R6 | While a legitimate holder is accessible, that holder continues supported Platform operations. A holder of `PLATFORM_GRANTS_MANAGE` can add a successor ([A second operator](#a-second-operator)). If the grant is unexplained, escalate to security, then R7. | Holder sign-in |
 | Exit 1 persisting on a healthy database, or security rows disagree | R7 | **Restore the whole OrderHub database** from an authoritative backup with known provenance and integrity. Choose a reviewed restore point, get deployment/security approval and complete a data-loss assessment: business state rolls back to the restore point. Do not repair rows. | `flyway validate`; exit 3 or R1; operator sign-in |
 | The **same** authorized operator lost their password or authenticator | R8A | Identity recovers that principal's own account (same subject) | Operator sign-in |
 | Operator left, was terminated, or is no longer authorized | R8B | This is **not** account recovery. Remove their access at Identity. If another legitimate Platform holder is accessible, continue with normal administration; otherwise R10. Never reactivate the person, and never hand their Identity account to a replacement. | Remaining holder sign-in |

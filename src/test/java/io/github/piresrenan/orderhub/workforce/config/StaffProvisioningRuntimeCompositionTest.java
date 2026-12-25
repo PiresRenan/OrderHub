@@ -160,6 +160,10 @@ class StaffProvisioningRuntimeCompositionTest {
                 () -> unsupportedProxy(EnsureActiveTenantMembershipUseCase.class));
         context.registerBean(TransitionTenantMembershipUseCase.class,
                 () -> unsupportedProxy(TransitionTenantMembershipUseCase.class));
+        context.registerBean(io.github.piresrenan.orderhub.users.application.port.in.ReadTenantMembershipStatusesUseCase.class,
+                () -> unsupportedProxy(io.github.piresrenan.orderhub.users.application.port.in.ReadTenantMembershipStatusesUseCase.class));
+        context.registerBean(io.github.piresrenan.orderhub.authorization.application.port.in.provisioning.ReadTenantRolesUseCase.class,
+                () -> unsupportedProxy(io.github.piresrenan.orderhub.authorization.application.port.in.provisioning.ReadTenantRolesUseCase.class));
         context.registerBean(FindTenantOperationalStateUseCase.class,
                 () -> unsupportedProxy(FindTenantOperationalStateUseCase.class));
         context.registerBean(ReadTenantMembershipStatusesUseCase.class,

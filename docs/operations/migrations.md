@@ -3,7 +3,7 @@
 Flyway owns the PostgreSQL schema, including the Spring Modulith publication registry.
 Spring Boot 4.2.1 resolves Flyway **12.11.0**. PostgreSQL **18.6** is the pinned development
 and test engine. The accepted history contains **44 versioned scripts** up to V46, plus V47 (audit
-tables), V48 and V49 (SHA-384 digests) and V50 to V52 (the administrative read model); V19 and V20 are deliberately absent and must not be reused. Where this page says
+tables), V48 and V49 (SHA-384 digests) V50 to V52 (the administrative read model) V53 and V54 (Platform grant administration), V55 (functional Staff roles) and V56 and V57 (Staff label); V19 and V20 are deliberately absent and must not be reused. Where this page says
 "the application", it means the retained application: it never migrates, a Job does
 ([ADR-0025](../adr/ADR-0025-production-database-access-and-migration-execution.md)).
 
@@ -168,6 +168,29 @@ older transaction, so the build would wait for the migrator itself until `lock_t
 `spring.flyway.postgresql.transactional-lock=false` (the Flyway property
 `flyway.postgresql.transactional.lock`): the migrator takes a session-level advisory lock instead, and
 two migrators started together still wait for each other.
+
+### Upgrade note: Platform grant administration
+
+V53 adds the permission `PLATFORM_GRANTS_MANAGE`, admits it in the two closed lists of the grant evidence and adds
+`bootstrap.first_operator_ceremony_events.granted_permissions`, with the checks `NOT VALID`; V54 validates them.
+The previous application version keeps running. The ceremony of this version grants the whole Platform set.
+Installations whose ceremony completed with the earlier single permission are not supported; none exists
+(ADR-0031).
+
+### Upgrade note: functional Staff roles
+
+V55 adds data only (ADR-0026): the five functional roles and, in every Tenant that has the governor position, the
+department and position `OPERATIONS_V1`. A Tenant that already has a role of its own with one of the five codes
+refuses the whole migration. A first-Staff ceremony issued by the previous application version after V55 does not
+create `OPERATIONS_V1`; issue it with this version.
+
+### Upgrade note: Staff label
+
+V56 adds a nullable `staff_label` to Staff invitations and profiles with its checks `NOT VALID`, and V57 validates
+them (ADR-0027). The application account also needs `UPDATE (staff_label)` on the profile, which `afterMigrate`
+grants. The previous application version keeps running; it writes no label, and the label left by a membership it
+terminates is erased by the hourly sweep of this version. The hourly purge is on unless
+`orderhub.workforce.staff-label-purge.enabled=false`.
 
 ### Upgrade note: SHA-384 digests
 

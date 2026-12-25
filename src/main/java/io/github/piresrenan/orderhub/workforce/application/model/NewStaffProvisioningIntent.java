@@ -20,9 +20,18 @@ public record NewStaffProvisioningIntent(
         UUID operationId,
         byte[] requestFingerprint,
         OffsetDateTime expiresAt,
-        UUID correlationId) {
+        UUID correlationId,
+        String staffLabel) {
 
     private static final int SHA_384_BYTES = 48;
+
+    /** An intent without a label. */
+    public NewStaffProvisioningIntent(UUID intentId, UUID tenantId, byte[] secretDigest, UUID issuedByUserId,
+            UUID departmentId, UUID positionId, String initialRoleCode, UUID operationId, byte[] requestFingerprint,
+            OffsetDateTime expiresAt, UUID correlationId) {
+        this(intentId, tenantId, secretDigest, issuedByUserId, departmentId, positionId, initialRoleCode, operationId,
+                requestFingerprint, expiresAt, correlationId, null);
+    }
 
     public NewStaffProvisioningIntent {
 
@@ -79,6 +88,12 @@ public record NewStaffProvisioningIntent(
 
         requestFingerprint =
                 requestFingerprint.clone();
+    }
+
+    /** The label is personal data and never reaches a log through this text. */
+    @Override
+    public String toString() {
+        return "NewStaffProvisioningIntent[intentId=" + intentId + ", tenantId=" + tenantId + "]";
     }
 
     /** Returns a defensive digest copy so callers cannot alter the durable proof request. */

@@ -1,6 +1,6 @@
 # Using the HTTP API
 
-The admitted v1.0.0 contract has 74 explicit operations in ten controllers,
+The admitted v1.0.0 contract has 77 explicit operations in eleven controllers,
 including OH-023 self-scoped Tenant discovery
 ([ADR-0021](../adr/ADR-0021-self-scoped-tenant-discovery.md)), admitted to v1 by an
 explicit scope amendment (see [ADR-0020](../adr/ADR-0020-v1-release-qualification.md)). Paths are
@@ -102,6 +102,17 @@ or UTC `Z`; Inventory movement occurrence is persisted at microsecond precision
 and replay retains it. There is no LocalDate request contract. Currency, GTIN,
 SKU, attribute and normalization descriptions reflect owner validation, including
 constraints that cannot be expressed by a simple JSON Schema length or pattern.
+
+### Platform grants, functional roles and Staff label
+
+`GET /platform/administrative-grants` lists the holders of Platform permissions, and `PUT` and `DELETE` on
+`/platform/administrative-grants/{userId}/permissions/{permissionCode}` grant and revoke one of them, all under
+`PLATFORM_GRANTS_MANAGE` ([ADR-0031](../adr/ADR-0031-platform-grant-administration.md)).
+
+`initialRoleCode` of a Staff invitation may name a functional role of
+[ADR-0026](../adr/ADR-0026-functional-staff-roles.md), invited into the position `OPERATIONS_V1`. The same request
+takes an optional `staffLabel`, returned by the Staff list and by the open invitations only
+([ADR-0027](../adr/ADR-0027-staff-label.md)). It is personal data: do not log it.
 
 ## Retry, concurrency and paging
 

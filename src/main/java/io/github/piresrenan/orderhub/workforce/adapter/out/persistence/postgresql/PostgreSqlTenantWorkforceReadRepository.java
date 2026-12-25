@@ -20,7 +20,7 @@ public final class PostgreSqlTenantWorkforceReadRepository implements TenantWork
     private static final String STAFF_FIRST_SQL = """
             SELECT staff.staff_id, staff.user_id, staff.status, staff.created_at,
                    department.department_id, department.name AS department_name,
-                   position.position_id, position.title AS position_title, position.authority_band
+                   position.position_id, position.title AS position_title, position.authority_band, staff.staff_label
             FROM workforce.staff_profiles staff
             LEFT JOIN workforce.staff_placements placement
               ON placement.tenant_id = staff.tenant_id AND placement.staff_id = staff.staff_id
@@ -36,7 +36,7 @@ public final class PostgreSqlTenantWorkforceReadRepository implements TenantWork
     private static final String STAFF_NEXT_SQL = """
             SELECT staff.staff_id, staff.user_id, staff.status, staff.created_at,
                    department.department_id, department.name AS department_name,
-                   position.position_id, position.title AS position_title, position.authority_band
+                   position.position_id, position.title AS position_title, position.authority_band, staff.staff_label
             FROM workforce.staff_profiles staff
             LEFT JOIN workforce.staff_placements placement
               ON placement.tenant_id = staff.tenant_id AND placement.staff_id = staff.staff_id
@@ -54,7 +54,7 @@ public final class PostgreSqlTenantWorkforceReadRepository implements TenantWork
                    intent.initial_role_code,
                    COALESCE(evidence.actor_user_id, intent.issued_by_user_id) AS issued_by_user_id,
                    COALESCE(evidence.occurred_at, intent.created_at) AS issued_at,
-                   intent.expires_at, intent.expires_at > now() AS open
+                   intent.expires_at, intent.expires_at > now() AS open, intent.staff_label
             FROM workforce.staff_provisioning_intents intent
             LEFT JOIN workforce.provisioning_events evidence
               ON evidence.tenant_id = intent.tenant_id AND evidence.intent_id = intent.intent_id
@@ -69,7 +69,7 @@ public final class PostgreSqlTenantWorkforceReadRepository implements TenantWork
                    intent.initial_role_code,
                    COALESCE(evidence.actor_user_id, intent.issued_by_user_id) AS issued_by_user_id,
                    COALESCE(evidence.occurred_at, intent.created_at) AS issued_at,
-                   intent.expires_at, intent.expires_at > now() AS open
+                   intent.expires_at, intent.expires_at > now() AS open, intent.staff_label
             FROM workforce.staff_provisioning_intents intent
             LEFT JOIN workforce.provisioning_events evidence
               ON evidence.tenant_id = intent.tenant_id AND evidence.intent_id = intent.intent_id
@@ -117,14 +117,14 @@ public final class PostgreSqlTenantWorkforceReadRepository implements TenantWork
             resultSet.getString("status"), instant(resultSet, "created_at"),
             resultSet.getObject("department_id", UUID.class), resultSet.getString("department_name"),
             resultSet.getObject("position_id", UUID.class), resultSet.getString("position_title"),
-            resultSet.getString("authority_band"));
+            resultSet.getString("authority_band"), resultSet.getString("staff_label"));
 
     private static final RowMapper<IntentRow> INTENT = (resultSet, rowNumber) -> new IntentRow(
             resultSet.getObject("intent_id", UUID.class), resultSet.getString("action"),
             resultSet.getObject("operation_id", UUID.class), resultSet.getObject("department_id", UUID.class),
             resultSet.getObject("position_id", UUID.class), resultSet.getString("initial_role_code"),
             resultSet.getObject("issued_by_user_id", UUID.class), instant(resultSet, "issued_at"),
-            instant(resultSet, "expires_at"), resultSet.getBoolean("open"));
+            instant(resultSet, "expires_at"), resultSet.getBoolean("open"), resultSet.getString("staff_label"));
 
     private static final RowMapper<DepartmentRow> DEPARTMENT = (resultSet, rowNumber) -> new DepartmentRow(
             resultSet.getObject("department_id", UUID.class), resultSet.getString("code"), resultSet.getString("name"));

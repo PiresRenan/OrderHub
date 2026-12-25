@@ -23,6 +23,11 @@ public final class ColdStartStaffAuthorizationService implements ColdStartStaffA
             PermissionCode.INVENTORY_VIEW, PermissionCode.INVENTORY_RECEIVE, PermissionCode.INVENTORY_ADJUST, PermissionCode.INVENTORY_POLICY_MANAGE,
             PermissionCode.ORDERS_VIEW, PermissionCode.ORDERS_CREATE, PermissionCode.ORDERS_MANAGE, PermissionCode.ORDERS_APPROVE,
             PermissionCode.AUDIT_VIEW);
+    // The union of the functional roles of ADR-0026; also explicit, and never a permission to govern.
+    private static final Set<PermissionCode> OPERATIONS_CEILING = Set.of(
+            PermissionCode.CATALOG_VIEW, PermissionCode.CATALOG_MANAGE, PermissionCode.CATALOG_PRICE_MANAGE,
+            PermissionCode.INVENTORY_VIEW, PermissionCode.INVENTORY_RECEIVE, PermissionCode.INVENTORY_ADJUST,
+            PermissionCode.INVENTORY_POLICY_MANAGE, PermissionCode.TENANT_MEMBERS_VIEW);
     private final ColdStartStaffAuthorizationRepository coldStart;
     private final RoleDefinitionRepository definitions;
     private final RoleAssignmentRepository assignments;
@@ -47,7 +52,8 @@ public final class ColdStartStaffAuthorizationService implements ColdStartStaffA
     @Override public ColdStartStaffRole plan(UUID actorUserId, UUID tenantId) {
         requirePlatformManager(actorUserId);
         definitions.findByCodeAndScope(CODE, new TenantAuthorizationScope(tenantId)).ifPresent(this::validate);
-        return new ColdStartStaffRole(CODE, PermissionEnvelope.of(PERMISSIONS));
+        return new ColdStartStaffRole(CODE, PermissionEnvelope.of(PERMISSIONS),
+                PermissionEnvelope.of(OPERATIONS_CEILING));
     }
 
     /** Assigns the validated initial role and required attribution in the ambient transaction. */

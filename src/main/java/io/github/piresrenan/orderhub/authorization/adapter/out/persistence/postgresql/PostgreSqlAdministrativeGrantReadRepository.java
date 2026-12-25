@@ -45,6 +45,24 @@ public final class PostgreSqlAdministrativeGrantReadRepository implements Admini
             LIMIT ?
             """;
 
+    private static final String PLATFORM_FIRST_SQL = """
+            SELECT user_id, array_agg(permission_code ORDER BY permission_code COLLATE "C") AS permission_codes
+            FROM access_control.administrative_grants
+            WHERE scope_type = 'PLATFORM'
+            GROUP BY user_id
+            ORDER BY user_id
+            LIMIT ?
+            """;
+
+    private static final String PLATFORM_NEXT_SQL = """
+            SELECT user_id, array_agg(permission_code ORDER BY permission_code COLLATE "C") AS permission_codes
+            FROM access_control.administrative_grants
+            WHERE scope_type = 'PLATFORM' AND user_id > ?
+            GROUP BY user_id
+            ORDER BY user_id
+            LIMIT ?
+            """;
+
     private static final String ORGANIZATIONS_FIRST_SQL = """
             SELECT scope_id
             FROM access_control.administrative_grants
@@ -91,6 +109,19 @@ public final class PostgreSqlAdministrativeGrantReadRepository implements Admini
             return afterUserId == null
                     ? jdbcTemplate.query(HOLDERS_FIRST_SQL, mapper, organizationId, limit)
                     : jdbcTemplate.query(HOLDERS_NEXT_SQL, mapper, organizationId, afterUserId, limit);
+        } catch (DataAccessException exception) {
+            throw new AuthorizationPersistenceException(exception);
+        }
+    }
+
+    @Override
+    public List<HolderRow> platformHolders(UUID afterUserId, int limit) {
+        try {
+            org.springframework.jdbc.core.RowMapper<HolderRow> mapper = (resultSet, rowNumber) -> new HolderRow(
+                    resultSet.getObject("user_id", UUID.class), codes(resultSet.getArray("permission_codes")));
+            return afterUserId == null
+                    ? jdbcTemplate.query(PLATFORM_FIRST_SQL, mapper, limit)
+                    : jdbcTemplate.query(PLATFORM_NEXT_SQL, mapper, afterUserId, limit);
         } catch (DataAccessException exception) {
             throw new AuthorizationPersistenceException(exception);
         }

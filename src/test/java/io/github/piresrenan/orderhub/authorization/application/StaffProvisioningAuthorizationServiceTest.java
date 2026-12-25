@@ -84,6 +84,21 @@ class StaffProvisioningAuthorizationServiceTest {
     }
 
     @Test
+    void aRoleOutsideThePositionCeilingIsRefusedBeforeAnyIssuance() {
+        var held = Set.of(PermissionCode.TENANT_MEMBERS_MANAGE, PermissionCode.TENANT_ROLES_ASSIGN,
+                PermissionCode.INVENTORY_VIEW, PermissionCode.INVENTORY_ADJUST);
+        arrange(held);
+        when(definitions.findByCodeAndScope("ADJUSTER", scope)).thenReturn(Optional.of(new RoleDefinition(
+                "ADJUSTER", AuthorizationPersona.STAFF, AuthorityBand.OPERATIONAL, RoleMutability.BUILTIN_FUNCTIONAL,
+                Set.of(PermissionCode.INVENTORY_ADJUST), PermissionEnvelope.of(Set.of(PermissionCode.INVENTORY_ADJUST)))));
+        var manager = new StaffProvisioningActor(actorId, tenant, AuthorityBand.MANAGEMENT, PermissionEnvelope.of(held));
+
+        // The actor may delegate the role; only the ceiling of the position refuses it.
+        assertThatThrownBy(() -> service().requirePlacement(manager, target, "ADJUSTER"))
+                .isInstanceOf(StaffProvisioningAuthorizationDeniedException.class);
+    }
+
+    @Test
     void actorSpecificAllowDoesNotInventDelegationAuthority() {
         arrange(Set.of(PermissionCode.TENANT_MEMBERS_MANAGE, PermissionCode.TENANT_ROLES_ASSIGN));
         when(overrides.findByUserIdAndScope(actorId, scope)).thenReturn(List.of(new UserPermissionOverride(

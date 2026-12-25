@@ -141,10 +141,11 @@ admits exactly these capabilities:
 - **an optional administrator-entered Staff label**, a new personal-data field with its own privacy
   review.
 
-Only OH-028 is specified and frozen, by ADR-0024. The other three are admitted by the owner's
-decision but are not frozen yet: each is frozen by its own ADR (planned as ADR-0025, ADR-0026 and
-ADR-0027) when that ADR passes design review, and is recorded here at that point. Until then they
-define no operation, migration or data field, and the final OH-022 qualification waits for them.
+All four are frozen and implemented: OH-028 by ADR-0024, Platform grant administration by
+[ADR-0031](ADR-0031-platform-grant-administration.md), the functional roles by
+[ADR-0026](ADR-0026-functional-staff-roles.md) and the Staff label by
+[ADR-0027](ADR-0027-staff-label.md). They are not qualified for release yet: the final OH-022 qualification
+runs on the tree that integrates them.
 
 Consequences for OH-022:
 

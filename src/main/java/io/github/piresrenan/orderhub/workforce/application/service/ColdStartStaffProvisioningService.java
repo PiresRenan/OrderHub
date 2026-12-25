@@ -49,7 +49,7 @@ public final class ColdStartStaffProvisioningService implements ColdStartStaffPr
         return transaction.execute(() -> {
             requireEmpty(actorUserId, tenantId);
             var role = authorization.plan(actorUserId, tenantId);
-            var placement = coldStart.prepare(tenantId, role.envelope());
+            var placement = coldStart.prepare(tenantId, role.envelope(), role.operationsEnvelope());
             var result = primitive.issue(new IssueStaffProvisioningIntentCommand(tenantId, actorUserId, placement.departmentId(),
                     placement.positionId(), role.code(), operationId, correlationId));
             if (result instanceof StaffProvisioningIssuance.Issued issued) {

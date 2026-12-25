@@ -43,7 +43,8 @@ class SeededOrganizationAdministrationReadsE2ETest {
         var body = e2e.read(platform, 200);
         assertThat(body.propertyNames()).containsExactlyInAnyOrder("userId", "platformPermissions", "hasOrganizationGrants");
         assertThat(body.get("userId").asString()).isEqualTo(e2e.user("platform"));
-        assertThat(strings(body.get("platformPermissions"))).containsExactly("PLATFORM_ORGANIZATIONS_MANAGE",
+        assertThat(strings(body.get("platformPermissions"))).containsExactly("PLATFORM_GRANTS_MANAGE",
+                "PLATFORM_ORGANIZATIONS_MANAGE",
                 "PLATFORM_ORGANIZATIONS_VIEW", "PLATFORM_ORGANIZATION_GRANTS_MANAGE", "PLATFORM_TENANTS_MANAGE");
         assertThat(body.get("hasOrganizationGrants").asBoolean()).isFalse();
 

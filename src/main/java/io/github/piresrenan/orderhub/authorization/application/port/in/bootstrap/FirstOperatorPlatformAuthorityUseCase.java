@@ -7,7 +7,7 @@ import java.util.UUID;
  *
  * <p>Both operations require the caller's ambient transaction and never commit
  * independently. The grant vocabulary is fixed to
- * {@code PLATFORM_TENANTS_MANAGE}; this is not a generic root-grant port.</p>
+ * the Platform permissions of ADR-0031; this is not a generic root-grant port.</p>
  */
 public interface FirstOperatorPlatformAuthorityUseCase {
 
@@ -19,11 +19,11 @@ public interface FirstOperatorPlatformAuthorityUseCase {
     boolean platformAuthorityExists();
 
     /**
-     * Grants exactly {@code PLATFORM_TENANTS_MANAGE} at Platform scope to one
-     * User that must not already hold it.
+     * Grants the five Platform permissions at Platform scope to one User that
+     * must not already hold any of them.
      *
      * @param userId internal User established by the ceremony
-     * @throws IllegalStateException when the grant was not newly applied
+     * @throws IllegalStateException when a grant was not newly applied
      */
     void establishFirstOperatorAuthority(UUID userId);
 }

@@ -50,12 +50,39 @@ public interface TenantWorkforceReadRepository {
 
     /** A Staff row; placement fields are null when the profile has no placement. */
     record StaffRow(UUID staffId, UUID userId, String status, Instant createdAt, UUID departmentId, String departmentName,
-            UUID positionId, String positionTitle, String authorityBand) {
+            UUID positionId, String positionTitle, String authorityBand, String staffLabel) {
+
+        /** A member without a label. */
+        public StaffRow(UUID staffId, UUID userId, String status, Instant createdAt, UUID departmentId,
+                String departmentName, UUID positionId, String positionTitle, String authorityBand) {
+            this(staffId, userId, status, createdAt, departmentId, departmentName, positionId, positionTitle,
+                    authorityBand, null);
+        }
+
+        /** The label is personal data and never reaches a log through this text. */
+        @Override
+        public String toString() {
+            return "StaffRow[staffId=" + staffId + "]";
+        }
     }
 
     /** An intent row; {@code open} is true while {@code expires_at} is later than the database time. */
     record IntentRow(UUID intentId, String action, UUID operationId, UUID departmentId, UUID positionId,
-            String initialRoleCode, UUID issuedByUserId, Instant issuedAt, Instant expiresAt, boolean open) {
+            String initialRoleCode, UUID issuedByUserId, Instant issuedAt, Instant expiresAt, boolean open,
+            String staffLabel) {
+
+        /** An intent without a label. */
+        public IntentRow(UUID intentId, String action, UUID operationId, UUID departmentId, UUID positionId,
+                String initialRoleCode, UUID issuedByUserId, Instant issuedAt, Instant expiresAt, boolean open) {
+            this(intentId, action, operationId, departmentId, positionId, initialRoleCode, issuedByUserId, issuedAt,
+                    expiresAt, open, null);
+        }
+
+        /** The label is personal data and never reaches a log through this text. */
+        @Override
+        public String toString() {
+            return "IntentRow[intentId=" + intentId + "]";
+        }
     }
 
     /** A department row. */

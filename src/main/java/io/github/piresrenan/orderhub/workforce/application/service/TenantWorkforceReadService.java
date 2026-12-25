@@ -64,7 +64,7 @@ public final class TenantWorkforceReadService implements ReadTenantWorkforceUseC
         Map<UUID, List<String>> codes = roles.roleCodes(tenantId, users);
         var items = page.stream().map(row -> new TenantStaffMember(row.staffId(), row.userId(), row.status(),
                 statuses.get(row.userId()), row.departmentId(), row.departmentName(), row.positionId(), row.positionTitle(),
-                row.authorityBand(), codes.getOrDefault(row.userId(), List.of()), row.createdAt())).toList();
+                row.authorityBand(), codes.getOrDefault(row.userId(), List.of()), row.createdAt(), row.staffLabel())).toList();
         return new StaffPage(items, rows.size() > limit ? page.getLast().staffId() : null);
     }
 
@@ -78,7 +78,7 @@ public final class TenantWorkforceReadService implements ReadTenantWorkforceUseC
         var items = page.stream().filter(TenantWorkforceReadRepository.IntentRow::open)
                 .map(row -> new OpenProvisioning(row.intentId(), INITIAL_ISSUANCE.equals(row.action()) ? "INITIAL" : "STANDARD",
                         row.operationId(), row.departmentId(), row.positionId(), row.initialRoleCode(), row.issuedByUserId(),
-                        row.issuedAt(), row.expiresAt())).toList();
+                        row.issuedAt(), row.expiresAt(), row.staffLabel())).toList();
         return new OpenProvisioningPage(items, rows.size() > limit ? page.getLast().intentId() : null);
     }
 

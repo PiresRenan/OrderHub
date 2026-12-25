@@ -94,7 +94,7 @@ class AdministrativeAuthorizationMigrationTest {
                         """,
                         Integer.class))
                 .isEqualTo(
-                        5);
+                        6);
     }
 
     private static int columnCount(

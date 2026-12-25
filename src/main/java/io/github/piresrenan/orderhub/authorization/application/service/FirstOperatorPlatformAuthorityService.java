@@ -1,5 +1,6 @@
 package io.github.piresrenan.orderhub.authorization.application.service;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -12,7 +13,7 @@ import io.github.piresrenan.orderhub.authorization.domain.model.AdministrativeSc
 import io.github.piresrenan.orderhub.authorization.domain.model.PermissionCode;
 
 /**
- * Applies the frozen initial Platform grant of ADR-0022 in the caller transaction.
+ * Applies the initial Platform grants of ADR-0022, as amended by ADR-0031, in the caller transaction.
  *
  * <p>No administrative grant audit row is written: that evidence names an
  * already-authorized actor, and no such actor exists before the first
@@ -21,8 +22,13 @@ import io.github.piresrenan.orderhub.authorization.domain.model.PermissionCode;
  */
 public final class FirstOperatorPlatformAuthorityService implements FirstOperatorPlatformAuthorityUseCase {
 
-    /** The only permission the first operator receives; the first-Staff ceremony requires exactly this. */
-    static final PermissionCode INITIAL_PERMISSION = PermissionCode.PLATFORM_TENANTS_MANAGE;
+    /** Everything the first operator receives: every Platform permission, each one stated. */
+    static final List<PermissionCode> INITIAL_PERMISSIONS = List.of(
+            PermissionCode.PLATFORM_ORGANIZATIONS_VIEW,
+            PermissionCode.PLATFORM_ORGANIZATIONS_MANAGE,
+            PermissionCode.PLATFORM_TENANTS_MANAGE,
+            PermissionCode.PLATFORM_ORGANIZATION_GRANTS_MANAGE,
+            PermissionCode.PLATFORM_GRANTS_MANAGE);
 
     private final FirstOperatorAuthorityRepository authority;
     private final AdministrativeGrantRepository grants;
@@ -39,7 +45,7 @@ public final class FirstOperatorPlatformAuthorityService implements FirstOperato
         return authority.platformAuthorityExists();
     }
 
-    /** Grants exactly the initial permission; an already-present grant means the caller's precondition was false. */
+    /** Grants exactly the initial permissions; an already-present grant means the caller's precondition was false. */
     @Override
     public void establishFirstOperatorAuthority(UUID userId) {
         Objects.requireNonNull(userId, "userId");
@@ -47,9 +53,11 @@ public final class FirstOperatorPlatformAuthorityService implements FirstOperato
         if (authority.platformAuthorityExists()) {
             throw new IllegalStateException("Platform authority already exists");
         }
-        var result = grants.grant(new AdministrativeGrant(userId, AdministrativeScope.platform(), INITIAL_PERMISSION));
-        if (result != AdministrativeGrantMutationResult.GRANTED) {
-            throw new IllegalStateException("Initial Platform grant was not newly applied");
+        for (var permission : INITIAL_PERMISSIONS) {
+            var result = grants.grant(new AdministrativeGrant(userId, AdministrativeScope.platform(), permission));
+            if (result != AdministrativeGrantMutationResult.GRANTED) {
+                throw new IllegalStateException("Initial Platform grant was not newly applied");
+            }
         }
     }
 }

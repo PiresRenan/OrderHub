@@ -74,5 +74,15 @@ public final class PostgreSqlStaffMaterializationRepository implements StaffMate
         }
     }
 
+    @Override
+    public void label(UUID tenantId, UUID userId, String staffLabel) {
+        try {
+            jdbc.update("UPDATE workforce.staff_profiles SET staff_label = ? WHERE tenant_id = ? AND user_id = ?",
+                    staffLabel, tenantId, userId);
+        } catch (DataAccessException exception) {
+            throw new StaffMaterializationPersistenceException(exception);
+        }
+    }
+
     private record Staff(UUID id, String status) {}
 }

@@ -88,9 +88,15 @@ public interface ReadTenantWorkforceUseCase {
     @org.springframework.modulith.NamedInterface("membership-administration")
     record TenantStaffMember(UUID staffId, UUID subjectId, String staffStatus, String membershipStatus, UUID departmentId,
             String departmentName, UUID positionId, String positionTitle, String authorityBand, List<String> roleCodes,
-            Instant staffSince) {
+            Instant staffSince, String staffLabel) {
         public TenantStaffMember {
             roleCodes = List.copyOf(roleCodes);
+        }
+
+        /** The label is personal data and never reaches a log through this text. */
+        @Override
+        public String toString() {
+            return "TenantStaffMember[staffId=" + staffId + "]";
         }
     }
 
@@ -122,7 +128,13 @@ public interface ReadTenantWorkforceUseCase {
      */
     @org.springframework.modulith.NamedInterface("membership-administration")
     record OpenProvisioning(UUID intentId, String kind, UUID operationId, UUID departmentId, UUID positionId,
-            String initialRoleCode, UUID issuedByUserId, Instant issuedAt, Instant expiresAt) {
+            String initialRoleCode, UUID issuedByUserId, Instant issuedAt, Instant expiresAt, String staffLabel) {
+
+        /** The label is personal data and never reaches a log through this text. */
+        @Override
+        public String toString() {
+            return "OpenProvisioning[intentId=" + intentId + "]";
+        }
     }
 
     /**

@@ -93,6 +93,11 @@ class OrganizationDirectoryServiceTest {
         }
 
         @Override
+        public GrantHolderPage platformGrantHolders(UUID afterUserId, int limit) {
+            return new GrantHolderPage(List.of(), null);
+        }
+
+        @Override
         public OrganizationScan scanAdministeredOrganizations(UUID userId, UUID afterId, int limit) {
             return new OrganizationScan(List.of(), false);
         }

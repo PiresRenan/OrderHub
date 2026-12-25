@@ -45,8 +45,11 @@ public final class PostgreSqlFirstOperatorCeremonyRepository implements FirstOpe
         requireTransaction();
         jdbc.update("""
                 INSERT INTO bootstrap.first_operator_ceremony_events
-                    (event_id, ceremony, operation_id, outcome, operator_user_id, granted_permission)
-                VALUES (?, ?, ?, 'COMPLETED', ?, 'PLATFORM_TENANTS_MANAGE')
+                    (event_id, ceremony, operation_id, outcome, operator_user_id, granted_permission,
+                     granted_permissions)
+                VALUES (?, ?, ?, 'COMPLETED', ?, 'PLATFORM_TENANTS_MANAGE',
+                    ARRAY['PLATFORM_ORGANIZATIONS_VIEW', 'PLATFORM_ORGANIZATIONS_MANAGE', 'PLATFORM_TENANTS_MANAGE',
+                          'PLATFORM_ORGANIZATION_GRANTS_MANAGE', 'PLATFORM_GRANTS_MANAGE'])
                 """, eventId, CEREMONY, operationId, operatorUserId);
     }
 

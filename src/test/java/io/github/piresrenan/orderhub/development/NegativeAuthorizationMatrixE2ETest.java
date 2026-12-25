@@ -56,14 +56,14 @@ class NegativeAuthorizationMatrixE2ETest {
     }
 
     /** {@code lacking} is the refusal for a valid persona without the permission: 403, or 404 where the contract conceals. */
-    private record Row(Kind kind, String permission, String holder, int lacking) {
+    record Row(Kind kind, String permission, String holder, int lacking) {
         Row(Kind kind, String permission, String holder) {
             this(kind, permission, holder, 403);
         }
     }
 
     /** One row per operation: the kind, the permission the owner enforces and the persona that holds it. */
-    private static final Map<String, Row> TABLE = table();
+    static final Map<String, Row> TABLE = table();
 
     /** Operations that need no permission, each with the reason and the persona set that proves it. */
     private record Exemption(String reason, int status, List<String> personas, String proof) { }
@@ -117,6 +117,10 @@ class NegativeAuthorizationMatrixE2ETest {
         for (var id : List.of("platformGrantOrganizationPermission", "platformRevokeOrganizationPermission",
                 "platformListOrganizationGrants")) {
             map.put(id, new Row(Kind.PLATFORM, "PLATFORM_ORGANIZATION_GRANTS_MANAGE", "platform"));
+        }
+        for (var id : List.of("platformListPlatformGrants", "platformGrantPlatformPermission",
+                "platformRevokePlatformPermission")) {
+            map.put(id, new Row(Kind.PLATFORM, "PLATFORM_GRANTS_MANAGE", "platform"));
         }
         map.put("organizationListTenants", new Row(Kind.ORGANIZATION, "ORGANIZATION_TENANTS_VIEW", "org-viewer", 404));
         return map;
@@ -241,7 +245,7 @@ class NegativeAuthorizationMatrixE2ETest {
         var rows = new TreeSet<>(TABLE.keySet());
         var exceptions = new TreeSet<>(EXCEPTIONS.keySet());
 
-        assertThat(served).as("operations of the contract").hasSize(74);
+        assertThat(served).as("operations of the contract").hasSize(77);
         var missing = new TreeSet<>(served);
         missing.removeAll(rows);
         missing.removeAll(exceptions);
@@ -670,7 +674,8 @@ class NegativeAuthorizationMatrixE2ETest {
             case "organizationId", "expectedOrganizationId", "expectedSourceOrganizationId" -> e2e.organization("north");
             case "userId", "subjectId" -> e2e.user("alpha-member-no-role");
             case "customerId" -> e2e.customer("alpha-linked");
-            case "permissionCode" -> "ORGANIZATION_TENANTS_VIEW";
+            case "permissionCode" -> path.startsWith("/platform/administrative-grants")
+                    ? "PLATFORM_TENANTS_MANAGE" : "ORGANIZATION_TENANTS_VIEW";
             case "currency" -> "BRL";
             case "productId" -> e2e.product("alpha", "paper-ream");
             case "variantId" -> e2e.variant("alpha", "PAPER-A4");

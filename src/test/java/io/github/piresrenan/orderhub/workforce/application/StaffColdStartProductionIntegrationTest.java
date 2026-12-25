@@ -133,6 +133,27 @@ class StaffColdStartProductionIntegrationTest {
     }
 
     @Test
+    void theCeremonyAlsoPreparesTheOperationsPositionAndValidatesAnExistingOne() throws Exception {
+        var fixture = fixture(true);
+        issue(fixture);
+        var ceiling = """
+                SELECT p.permission_code FROM workforce.job_position_permissions p
+                JOIN workforce.job_positions j ON j.tenant_id = p.tenant_id AND j.position_id = p.position_id
+                WHERE j.tenant_id = ? AND j.code = 'OPERATIONS_V1' AND j.authority_band = 'OPERATIONAL'
+                """;
+        assertThat(jdbc.queryForList(ceiling, String.class, fixture.tenant())).containsExactlyInAnyOrder(
+                "CATALOG_VIEW", "CATALOG_MANAGE", "CATALOG_PRICE_MANAGE", "INVENTORY_VIEW", "INVENTORY_RECEIVE",
+                "INVENTORY_ADJUST", "INVENTORY_POLICY_MANAGE", "TENANT_MEMBERS_VIEW");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM workforce.departments WHERE tenant_id = ? AND code = 'OPERATIONS_V1'",
+                Integer.class, fixture.tenant())).isEqualTo(1);
+        jdbc.update("DELETE FROM workforce.job_position_permissions WHERE tenant_id = ? AND permission_code = 'CATALOG_VIEW' "
+                + "AND position_id = (SELECT position_id FROM workforce.job_positions WHERE tenant_id = ? AND code = 'OPERATIONS_V1')",
+                fixture.tenant(), fixture.tenant());
+
+        assertThatThrownBy(() -> issue(fixture)).isInstanceOf(StaffProvisioningUnavailableException.class);
+    }
+
+    @Test
     void coldConsumptionAuditFailureRollsBackRoleCreationAndEveryRelationship() throws Exception {
         var fixture = fixture(true);
         var issued = issue(fixture);

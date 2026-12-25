@@ -10,4 +10,7 @@ public interface StaffMaterializationRepository {
      * Inactive, missing or different existing placement is a conflict, never repair.
      */
     UUID materialize(UUID tenantId, UUID userId, UUID departmentId, UUID positionId);
+
+    /** Puts the invitation's label on the materialized profile, in the caller's transaction (ADR-0027). */
+    void label(UUID tenantId, UUID userId, String staffLabel);
 }

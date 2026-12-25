@@ -46,7 +46,7 @@ class SeededTenantWorkforceReadsE2ETest {
         var governance = byUser.get(e2e.user("staff"));
         assertThat(governance.propertyNames()).containsExactlyInAnyOrder("staffId", "subjectId", "staffStatus",
                 "membershipStatus", "departmentId", "departmentName", "positionId", "positionTitle", "authorityBand",
-                "roleCodes", "staffSince");
+                "roleCodes", "staffSince", "staffLabel");
         assertThat(governance.get("staffStatus").asString()).isEqualTo("ACTIVE");
         assertThat(governance.get("membershipStatus").asString()).isEqualTo("ACTIVE");
         assertThat(governance.get("departmentId").asString()).isEqualTo(e2e.placement("alpha").get("departmentId").asString());
@@ -114,7 +114,7 @@ class SeededTenantWorkforceReadsE2ETest {
         for (var id : ids) {
             var item = find(open.get("items"), "intentId", id);
             assertThat(item.propertyNames()).containsExactlyInAnyOrder("intentId", "kind", "operationId", "departmentId",
-                    "positionId", "initialRoleCode", "issuedByUserId", "issuedAt", "expiresAt");
+                    "positionId", "initialRoleCode", "issuedByUserId", "issuedAt", "expiresAt", "staffLabel");
             assertThat(item.get("kind").asString()).isEqualTo("STANDARD");
             assertThat(item.get("issuedByUserId").asString()).isEqualTo(e2e.user("staff"));
         }
@@ -153,10 +153,12 @@ class SeededTenantWorkforceReadsE2ETest {
             assertThat(response.headers().firstValue("Cache-Control")).as(route).contains("no-store");
             assertThat(e2e.read(response, 200).get("items").size()).as(route).isGreaterThanOrEqualTo(1);
         }
-        var department = e2e.call("GET", base + "/workforce/departments", "staff", null, null, 200).get("items").get(0);
+        var department = find(e2e.call("GET", base + "/workforce/departments", "staff", null, null, 200).get("items"),
+                "code", "INITIAL_GOVERNANCE_V1");
         assertThat(department.propertyNames()).containsExactlyInAnyOrder("id", "code", "name");
         assertThat(department.get("id").asString()).isEqualTo(e2e.placement("alpha").get("departmentId").asString());
-        var position = e2e.call("GET", base + "/workforce/positions", "staff", null, null, 200).get("items").get(0);
+        var position = find(e2e.call("GET", base + "/workforce/positions", "staff", null, null, 200).get("items"),
+                "code", "INITIAL_GOVERNANCE_V1");
         assertThat(position.propertyNames()).containsExactlyInAnyOrder("id", "code", "title", "authorityBand");
         assertThat(position.get("id").asString()).isEqualTo(e2e.placement("alpha").get("positionId").asString());
         var roles = e2e.call("GET", base + "/workforce/roles", "staff", null, null, 200);
