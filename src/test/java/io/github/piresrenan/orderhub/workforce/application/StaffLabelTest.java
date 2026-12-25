@@ -4,11 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
 import io.github.piresrenan.orderhub.workforce.application.model.StaffLabel;
+import io.github.piresrenan.orderhub.workforce.application.port.in.ReadTenantWorkforceUseCase.TenantStaffMember;
 import io.github.piresrenan.orderhub.workforce.application.port.out.TenantWorkforceReadRepository.IntentRow;
 import io.github.piresrenan.orderhub.workforce.application.port.out.TenantWorkforceReadRepository.StaffRow;
 
@@ -41,5 +43,8 @@ class StaffLabelTest {
                 .doesNotContain("Zyxsentinel");
         assertThat(new IntentRow(id, "ISSUED", id, id, id, null, id, Instant.EPOCH, Instant.EPOCH, true, "Zyxsentinel")
                 .toString()).doesNotContain("Zyxsentinel");
+        var member = new TenantStaffMember(id, id, "ACTIVE", "ACTIVE", id, "d", id, "p", "OPERATIONAL",
+                List.of("AUDITOR"), Instant.EPOCH, "Zyxsentinel");
+        assertThat(member.toString()).doesNotContain("Zyxsentinel", "AUDITOR");
     }
 }

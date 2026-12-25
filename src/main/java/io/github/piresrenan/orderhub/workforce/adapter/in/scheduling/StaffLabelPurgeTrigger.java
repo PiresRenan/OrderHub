@@ -4,6 +4,7 @@ import java.util.Objects;
 
 import org.springframework.scheduling.annotation.Scheduled;
 
+import io.github.piresrenan.orderhub.telemetry.OperationalEvent;
 import io.github.piresrenan.orderhub.workforce.application.port.in.PurgeExpiredStaffLabelsUseCase;
 
 import io.micrometer.core.instrument.MeterRegistry;
@@ -30,6 +31,7 @@ public final class StaffLabelPurgeTrigger {
             meters.counter(METRIC, "outcome", "success").increment();
         } catch (RuntimeException failure) {
             meters.counter(METRIC, "outcome", "failure").increment();
+            OperationalEvent.CLEANUP_FAILED.record(failure);
             throw failure;
         }
     }

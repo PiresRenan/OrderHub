@@ -48,10 +48,6 @@ final class SeededE2E implements AutoCloseable {
         return ((io.github.piresrenan.orderhub.support.StatementCountingDataSource) context.getBean("developmentDataSource")).executions();
     }
 
-    <T> T bean(Class<T> type) {
-        return context.getBean(type);
-    }
-
     /** The internal User bound to a persona after the seed, for the identity the seed leaves unbound. */
     String userOf(String persona) throws Exception {
         return call("GET", "/identity/administrative-capabilities", persona, null, null, 200).get("userId").asString();
