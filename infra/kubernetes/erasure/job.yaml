@@ -5,6 +5,11 @@
 #   echo "<userId>" | kubectl attach --namespace <ns> -i job/orderhub-erase-person
 #   kubectl logs --namespace <ns> job/orderhub-erase-person
 #
+# One Job erases one person. Applying it again does not run it again: keep the receipt, delete the finished Job, and
+# apply it for the next person.
+#
+#   kubectl delete --namespace <ns> job/orderhub-erase-person
+#
 # It uses the schema owner credential, like the migration Job, and the configuration of the application.
 apiVersion: batch/v1
 kind: Job

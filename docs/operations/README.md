@@ -342,8 +342,10 @@ Order for the first use: migrate, update every replica, and only then erase. The
    refuses while one is left; the last governor of a Tenant must be replaced first.
 2. Run `erase-person` with the schema owner credential, sending on standard input one line with the `userId`, or two
    lines with issuer and subject. [`infra/kubernetes/erasure`](../../infra/kubernetes/erasure/job.yaml) is an example.
-3. Keep the receipt: `userId`, date and counts. To run it again, use the `userId`: once erased, the pair is free, and
-   the same pair that signs in again is a new person with no access.
+3. Keep the receipt: `userId`, date and counts. Then delete the finished Job. Applying the same manifest while it exists
+   starts nothing, so each person needs a Job of its own.
+4. To erase the same person again, after a restore, use the `userId`: once erased, the pair is free, and the same pair that
+   signs in again is a new person with no access.
 
 Results: `ERASED`, `UNKNOWN_PERSON`, `MEMBERSHIP_NOT_ENDED`, `ADMINISTRATIVE_GRANT`, `INVALID_INPUT`,
 `PERSISTENCE_FAILURE`. Only `ERASED` changes anything.
