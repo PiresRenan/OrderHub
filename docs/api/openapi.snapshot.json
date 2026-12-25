@@ -1043,6 +1043,20 @@
         ],
         "type": "object"
       },
+      "CustomerReferenceRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "reference": {
+            "description": "The Tenant's own code for the Customer, unique in the Tenant: a letter or digit, then up to 63 letters, digits, dots, underscores or hyphens. It is a code and must not contain the name, contact or document number of the Customer.",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}(?![\\s\\S])",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference"
+        ],
+        "type": "object"
+      },
       "EstablishedIdentity": {
         "description": "Opaque result identifier: Staff ID for Staff bootstrap, internal User ID for external linking, or Customer ID for Customer linking",
         "properties": {
@@ -2310,6 +2324,59 @@
           "positionId"
         ],
         "type": "object"
+      },
+      "TenantCustomer": {
+        "properties": {
+          "accountLinked": {
+            "description": "Whether a User account is linked to the Customer.",
+            "type": "boolean"
+          },
+          "createdAt": {
+            "description": "When the Customer was created.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "customerId": {
+            "description": "Customer identifier.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "reference": {
+            "description": "The Tenant's own code for the Customer, unique in the Tenant: a letter or digit, then up to 63 letters, digits, dots, underscores or hyphens. It is a code and must not contain the name, contact or document number of the Customer.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accountLinked",
+          "createdAt",
+          "customerId",
+          "reference"
+        ],
+        "type": "object"
+      },
+      "TenantCustomerPage": {
+        "properties": {
+          "items": {
+            "description": "Customers, by identifier.",
+            "items": {
+              "$ref": "#/components/schemas/TenantCustomer"
+            },
+            "type": "array"
+          },
+          "nextAfterId": {
+            "description": "Cursor of the next page; null at the end.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextAfterId"
+        ],
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -2325,7 +2392,7 @@
     "description": "Admitted v1 business surface; existing paths have no /v1 prefix. Stateless bearer authentication, owner-controlled authorization and PostgreSQL transactions. See the repository API and security guides for integration and retry contracts.",
     "title": "OrderHub API",
     "version": "1.0.0",
-    "x-contract-digest": "sha384:f6bd6f8f7b8b55aca60d8b77ff219d22690773bc31175af888e2e7a78b92a3da8a2a9b39eac108cb82205e96a2fc3b45"
+    "x-contract-digest": "sha384:88636cdaebe01b659b9105e53d6c27ac8937eaedbefe02bdc4d34cb85dadec1a8cae14b7290eebd0a7e0e85b18dcbb71"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -2477,6 +2544,545 @@
         "summary": "Cancel a Customer account linking proof",
         "tags": [
           "Identity and Tenant lifecycle"
+        ]
+      }
+    },
+    "/administration/tenants/{tenantId}/customers": {
+      "get": {
+        "description": "Returns the Customers of the Tenant by identifier. With reference, returns the one Customer that has exactly that reference, or none; afterId cannot be combined with it. Requires an ACTIVE Tenant, an ACTIVE membership of the actor and current CUSTOMERS_VIEW; any failure is the uniform identity-lifecycle-unavailable 403.",
+        "operationId": "identityListCustomers",
+        "parameters": [
+          {
+            "description": "Tenant UUID selector; owner application policy establishes authority independently of this path",
+            "in": "path",
+            "name": "tenantId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Exclusive cursor: the nextAfterId of the previous page.",
+            "in": "query",
+            "name": "afterId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Exact reference to find.",
+            "in": "query",
+            "name": "reference",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantCustomerPage"
+                }
+              }
+            },
+            "description": "One page of Customers.",
+            "headers": {
+              "Cache-Control": {
+                "description": "no-store",
+                "schema": {
+                  "type": "string"
+                },
+                "style": "simple"
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Malformed or invalid request metadata/body; private values are not reflected."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "const": "Bearer",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Current actor, Tenant membership or owner permission does not admit this operation."
+          },
+          "405": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "HTTP method is not supported. The Allow header identifies supported methods.",
+            "headers": {
+              "Allow": {
+                "description": "HTTP methods supported by the requested path.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "406": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Requested response media type is not supported."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Technical uncertainty; sanitized failure without implementation details."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
+                "schema": {
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List the Customers of a Tenant",
+        "tags": [
+          "Customers"
+        ]
+      }
+    },
+    "/administration/tenants/{tenantId}/customers/{customerId}": {
+      "get": {
+        "description": "Returns one Customer of the Tenant. Requires an ACTIVE Tenant, an ACTIVE membership of the actor and current CUSTOMERS_VIEW; any failure is the uniform identity-lifecycle-unavailable 403, and only a permission holder receives 404 for a Customer the Tenant does not have.",
+        "operationId": "identityViewCustomer",
+        "parameters": [
+          {
+            "description": "Tenant UUID selector; owner application policy establishes authority independently of this path",
+            "in": "path",
+            "name": "tenantId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Requested Customer identifier.",
+            "in": "path",
+            "name": "customerId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantCustomer"
+                }
+              }
+            },
+            "description": "The Customer.",
+            "headers": {
+              "Cache-Control": {
+                "description": "no-store",
+                "schema": {
+                  "type": "string"
+                },
+                "style": "simple"
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Malformed or invalid request metadata/body; private values are not reflected."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "const": "Bearer",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Current actor, Tenant membership or owner permission does not admit this operation."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The Tenant has no such Customer."
+          },
+          "405": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "HTTP method is not supported. The Allow header identifies supported methods.",
+            "headers": {
+              "Allow": {
+                "description": "HTTP methods supported by the requested path.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "406": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Requested response media type is not supported."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Technical uncertainty; sanitized failure without implementation details."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
+                "schema": {
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "View one Customer",
+        "tags": [
+          "Customers"
+        ]
+      },
+      "put": {
+        "description": "Creates the Customer under the identifier the client chose, or returns the existing Customer when it has the same reference; it never changes an existing Customer. Requires an ACTIVE Tenant, an ACTIVE membership of the actor and current CUSTOMERS_MANAGE, evaluated before any lookup; any failure of that is the uniform identity-lifecycle-unavailable 403. The identifier must be a canonical RFC 9562 UUID of version 4 or 7. The Tenant's own code for the Customer, unique in the Tenant: a letter or digit, then up to 63 letters, digits, dots, underscores or hyphens. It is a code and must not contain the name, contact or document number of the Customer.",
+        "operationId": "identityEstablishCustomer",
+        "parameters": [
+          {
+            "description": "Tenant UUID selector; owner application policy establishes authority independently of this path",
+            "in": "path",
+            "name": "tenantId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Client-chosen Customer identifier: canonical UUID, version 4 or 7.",
+            "in": "path",
+            "name": "customerId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerReferenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantCustomer"
+                }
+              }
+            },
+            "description": "The Customer already existed with the same reference; nothing changed.",
+            "headers": {
+              "Cache-Control": {
+                "description": "no-store",
+                "schema": {
+                  "type": "string"
+                },
+                "style": "simple"
+              }
+            }
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantCustomer"
+                }
+              }
+            },
+            "description": "Customer created.",
+            "headers": {
+              "Cache-Control": {
+                "description": "no-store",
+                "schema": {
+                  "type": "string"
+                },
+                "style": "simple"
+              },
+              "Location": {
+                "description": "URI of the created Customer.",
+                "schema": {
+                  "format": "uri-reference",
+                  "type": "string"
+                },
+                "style": "simple"
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Malformed or invalid request metadata/body; private values are not reflected."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "const": "Bearer",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Current actor, Tenant membership or owner permission does not admit this operation."
+          },
+          "405": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "HTTP method is not supported. The Allow header identifies supported methods.",
+            "headers": {
+              "Allow": {
+                "description": "HTTP methods supported by the requested path.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "406": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Requested response media type is not supported."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The Customer exists with another reference, or another Customer has this reference."
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Request representation is not supported."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Technical uncertainty; sanitized failure without implementation details."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds: 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.",
+                "schema": {
+                  "enum": [
+                    "1",
+                    "5"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Establish a Customer",
+        "tags": [
+          "Customers"
         ]
       }
     },

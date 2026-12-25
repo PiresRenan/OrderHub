@@ -68,6 +68,8 @@ example 405, 406 or 415).
 | `identity-lifecycle-request-rejected` | `identity-lifecycle-request-rejected` | framework |
 | `identity-lifecycle-technical-failure` | `identity-lifecycle-technical-failure` | 500 |
 | `order-not-found` | `order-not-found` | 404 |
+| `customer-not-found` | `customer-not-found` | 404 |
+| `customer-reference-in-use` | `customer-reference-in-use` | 409 |
 | `CATEGORY_DEPTH_EXCEEDED` | `category-depth-exceeded` | 409 |
 | `catalog-access-denied` | `catalog-access-denied` | 403 |
 | `catalog-authentication-required` | `catalog-authentication-required` | 401 |

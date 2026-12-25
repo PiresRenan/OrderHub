@@ -1,6 +1,6 @@
 # Using the HTTP API
 
-The admitted v1.0.0 contract has 80 explicit operations in thirteen controllers,
+The admitted v1.0.0 contract has 83 explicit operations in fourteen controllers,
 including OH-023 self-scoped Tenant discovery
 ([ADR-0021](../adr/ADR-0021-self-scoped-tenant-discovery.md)), admitted to v1 by an
 explicit scope amendment (see [ADR-0020](../adr/ADR-0020-v1-release-qualification.md)). Paths are
@@ -74,6 +74,7 @@ Swagger and Actuator exposure are separately configured.
 | --- | --- | --- |
 | Orders | 3 | Customer binding plus CUSTOMER_ORDERS_CREATE/VIEW and ownership |
 | Received orders | 2 | Current Staff ORDERS_VIEW in the Tenant of the path ([ADR-0032](../adr/ADR-0032-customer-ordering.md)) |
+| Customers | 3 | Current Staff CUSTOMERS_VIEW/MANAGE in the Tenant of the path ([ADR-0032](../adr/ADR-0032-customer-ordering.md)) |
 | Catalog | 21 | Current Staff CATALOG_VIEW/MANAGE/PRICE_MANAGE; [detailed contract](../catalog-inventory-administration-http.md) |
 | Inventory | 8 | Current Staff INVENTORY_VIEW/RECEIVE/ADJUST/POLICY_MANAGE; same focused guide |
 | Platform/Organization | 23 | Explicit administrative grants; no implicit Tenant business access |
@@ -203,3 +204,9 @@ See the development guide for executable PowerShell token, Tenant, stock and
 Order/replay commands. The same flow can be exercised in Swagger with the
 matching persona. [Security](../security/README.md) explains the trust model;
 [operations](../operations/README.md) explains health, failures and recovery.
+
+## Customer reference
+
+`PUT /administration/tenants/{tenantId}/customers/{customerId}` takes `{"reference": "..."}`, the Tenant's own code for
+the Customer. It is a code: never put the name, contact or document number of the Customer in it. It is how Staff find
+the Customer again (`GET .../customers?reference=...`), and it is not written to logs, metrics or error bodies.

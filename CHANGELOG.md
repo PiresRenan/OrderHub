@@ -6,6 +6,15 @@ The project follows Semantic Versioning.
 
 ## [Unreleased]
 
+### Customers of a company (#80)
+
+- `PUT /administration/tenants/{tenantId}/customers/{customerId}` creates a Customer under the Tenant's own
+  reference; `GET` on the same path and on `.../customers` reads them.
+- New permissions `CUSTOMERS_VIEW`, `CUSTOMERS_MANAGE` and `CUSTOMER_CATALOG_VIEW`, and the functional role
+  `ORDERS_OPERATOR`.
+- V62 to V66 add the reference and creation date (existing profiles receive `legacy-<customerId>`), the append-only
+  creation evidence and the permissions.
+
 ### Customer orders: frozen price, date and lists (#80)
 
 - `POST /orders` accepts `currencyCode` and `expectedTotalMinorUnits` and freezes the unit prices and total; it refuses

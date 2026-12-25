@@ -6,6 +6,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import io.github.piresrenan.orderhub.customers.application.port.in.linking.CustomerAccountLinkingUseCase;
+import io.github.piresrenan.orderhub.customers.application.port.in.directory.CustomerDirectoryUseCase;
+import io.github.piresrenan.orderhub.customers.application.service.CustomerDirectoryService;
+import io.github.piresrenan.orderhub.customers.adapter.out.persistence.postgresql.PostgreSqlCustomerDirectoryRepository;
 import io.github.piresrenan.orderhub.customers.application.service.CustomerAccountLinkingService;
 import io.github.piresrenan.orderhub.customers.adapter.out.persistence.postgresql.PostgreSqlCustomerLinkProofRepository;
 import io.github.piresrenan.orderhub.customers.adapter.out.transaction.spring.SpringCustomerLinkTransactionExecutor;
@@ -34,6 +37,17 @@ public class CustomersConfiguration {
                 new PostgreSqlCustomerLinkProofRepository(jdbc),
                 new SpringCustomerLinkTransactionExecutor(transaction),
                 authority, memberships, ensureMembership, tenants);
+    }
+
+    /** Composes Customer creation and its evidence under one bounded REQUIRED transaction. */
+    @Bean
+    CustomerDirectoryUseCase customerDirectoryUseCase(JdbcTemplate jdbc, PlatformTransactionManager manager,
+            AuthorizeStaffTenantActionUseCase authority, IsTenantMembershipOperationallyActiveUseCase memberships,
+            FindTenantOperationalStateUseCase tenants) {
+        var transaction = new TransactionTemplate(manager);
+        transaction.setTimeout(15);
+        return new CustomerDirectoryService(new PostgreSqlCustomerDirectoryRepository(jdbc),
+                new SpringCustomerLinkTransactionExecutor(transaction), authority, memberships, tenants);
     }
 
     @Bean

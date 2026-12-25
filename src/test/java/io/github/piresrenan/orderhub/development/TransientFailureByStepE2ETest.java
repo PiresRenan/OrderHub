@@ -70,6 +70,18 @@ class TransientFailureByStepE2ETest {
     }
 
     @Test
+    void customerListing() throws Exception {
+        repeatable(200, () -> as("staff", null, "GET",
+                "/administration/tenants/" + e2e.tenant("alpha") + "/customers", null));
+    }
+
+    @Test
+    void customerReading() throws Exception {
+        repeatable(200, () -> as("staff", null, "GET", "/administration/tenants/" + e2e.tenant("alpha")
+                + "/customers/" + e2e.customer("alpha-linked"), null));
+    }
+
+    @Test
     void orderListing() throws Exception {
         repeatable(200, () -> as("customer", "alpha", "GET",
                 "/orders?customerId=" + e2e.customer("alpha-linked"), null));

@@ -122,6 +122,11 @@ class V1HttpE2ECoverageTest {
         map.put("platformListPlatformGrants", SPG + "holdersAreListedByUserAndPaged");
         map.put("platformGrantPlatformPermission", SPG + "grantAndRevokeStateTheWantedStateAndAlwaysLeaveEvidence");
         map.put("platformRevokePlatformPermission", SPG + "grantAndRevokeStateTheWantedStateAndAlwaysLeaveEvidence");
+        // OH-046 (ADR-0032): the Customers of a Tenant.
+        var customers = "SeededCustomerDirectoryE2ETest#";
+        map.put("identityEstablishCustomer", customers + "aCustomerIsCreatedOnceUnderItsReferenceAndReadWhereLocationSays");
+        map.put("identityViewCustomer", customers + "aCustomerIsCreatedOnceUnderItsReferenceAndReadWhereLocationSays");
+        map.put("identityListCustomers", customers + "aPageFollowsTheCustomerIdentifierAndTheReferenceFindsOne");
         // OH-023 (ADR-0021): self-scoped Tenant discovery, admitted to v1.0.0 by scope amendment.
         map.put("tenantsDiscoverSelectable", "SeededTenantDiscoveryE2ETest#everyPersonaDiscoversExactlyItsSelectableTenants");
         return java.util.Collections.unmodifiableMap(map);

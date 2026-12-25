@@ -3,8 +3,9 @@
  *
  * <p>Allowed dependencies: authorization::policy-model, for the shared authorization vocabulary;
  * tenants::operational, to scope Customers to a Tenant; users::api, to identify the User of a binding;
- * workforce::staff-authorization, to authorize staff operations.</p>
+ * workforce::staff-authorization, to authorize staff operations; database, to mark the refusals that have their
+ * own answer.</p>
  */
 @org.springframework.modulith.ApplicationModule(allowedDependencies = {
-        "authorization::policy-model", "tenants::operational", "users::api", "workforce::staff-authorization"})
+        "authorization::policy-model", "tenants::operational", "users::api", "workforce::staff-authorization", "database"})
 package io.github.piresrenan.orderhub.customers;
