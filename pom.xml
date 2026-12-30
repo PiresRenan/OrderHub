@@ -30,6 +30,26 @@
 
     <name>OrderHub</name>
     <description>B2B multi-tenant order management platform</description>
+    <url>https://github.com/PiresRenan/OrderHub</url>
+
+    <!--
+        Without these elements Maven inherits the license, the developers and
+        the addresses of the Spring Boot parent. The terms are in LICENSE.
+    -->
+    <licenses>
+        <license>
+            <name>Proprietary, all rights reserved</name>
+            <comments>See the LICENSE file at the root of the repository.</comments>
+        </license>
+    </licenses>
+    <developers>
+        <developer>
+            <name>Renan Pires</name>
+        </developer>
+    </developers>
+    <scm>
+        <url>https://github.com/PiresRenan/OrderHub</url>
+    </scm>
 
     <!-- ==================================================================
          BUILD PROPERTIES
@@ -367,6 +387,30 @@
                                     <version>[3.9.16,4)</version>
                                 </requireMavenVersion>
                                 <banDuplicatePomDependencyVersions/>
+                                <!--
+                                    The next four rules read the effective model, after inheritance, so each one
+                                    fails when the project stops declaring its own element.
+                                -->
+                                <requireProperty>
+                                    <property>project.url</property>
+                                    <regex>https://github\.com/PiresRenan/OrderHub</regex>
+                                    <regexMessage>The project url is not the one of OrderHub: declare url in pom.xml, or Maven inherits it from Spring Boot.</regexMessage>
+                                </requireProperty>
+                                <requireProperty>
+                                    <property>project.licenses[0].name</property>
+                                    <regex>Proprietary, all rights reserved</regex>
+                                    <regexMessage>The license is not the one of OrderHub: declare licenses in pom.xml, or Maven inherits them from Spring Boot.</regexMessage>
+                                </requireProperty>
+                                <requireProperty>
+                                    <property>project.developers[0].name</property>
+                                    <regex>Renan Pires</regex>
+                                    <regexMessage>The developer is not the one of OrderHub: declare developers in pom.xml, or Maven inherits them from Spring Boot.</regexMessage>
+                                </requireProperty>
+                                <requireProperty>
+                                    <property>project.scm.url</property>
+                                    <regex>https://github\.com/PiresRenan/OrderHub</regex>
+                                    <regexMessage>The scm url is not the one of OrderHub: declare scm in pom.xml, or Maven inherits it from Spring Boot.</regexMessage>
+                                </requireProperty>
                             </rules>
                         </configuration>
                     </execution>

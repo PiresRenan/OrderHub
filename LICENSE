@@ -1,0 +1,24 @@
+Copyright (c) 2026 Renan Pires. All rights reserved.
+
+This repository contains OrderHub: its source code, its documentation and its
+OpenAPI contract (together, the "Software"). The Software is proprietary.
+
+The repository is public so that it can be viewed. GitHub's Terms of Service
+give GitHub users certain rights within GitHub, such as viewing and forking it.
+No other right is granted, expressly, by implication or otherwise.
+
+Beyond those rights, and without the prior written permission of the copyright
+holder, you may not use, run, copy, modify, distribute, sublicense or sell the
+Software, or create derivative works of it, in whole or in part, in source or
+binary form.
+
+Security research carried out in good faith and reported as SECURITY.md
+describes is permitted.
+
+Third-party components remain under their own licenses. Nothing in this notice
+limits the rights that those licenses grant.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE
+FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS USE.
