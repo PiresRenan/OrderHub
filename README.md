@@ -142,3 +142,11 @@ Internal audit notifications are not a public integration event stream. Platform
 privilege does not imply unrestricted Tenant business-data access. Analytics is
 a purpose-limited projection, not a general data warehouse. Capacity, latency,
 backup objectives and production promotion need deployment-specific evidence.
+
+## License
+
+OrderHub is proprietary software. Copyright (c) 2026 Renan Pires. All rights reserved.
+The repository is public so that it can be viewed; it is not open source. The
+[LICENSE](LICENSE) covers the code, the documentation and the OpenAPI contract, and any
+use beyond what GitHub's terms allow needs prior written permission. Third-party
+components remain under their own licenses.

@@ -6,6 +6,8 @@ independent machine identity.** There is no `client_credentials` principal, no A
 header and no conversion of OAuth scopes into Staff permissions. An integration that needs its own service identity is
 a post-v1 requirement.
 
+Integrating with OrderHub needs prior written permission: see the [LICENSE](../../LICENSE).
+
 The contract is the [generated OpenAPI](../api/README.md); trust rules are in the [security guide](../security/README.md)
 and runtime inputs in [configuration](../operations/configuration.md).
 

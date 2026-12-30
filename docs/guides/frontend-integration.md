@@ -7,6 +7,8 @@ This guide is client-facing; the trust rules are specified in the [security guid
 deployment inputs in [configuration](../operations/configuration.md) and the provider setup in
 [client integration](../integration/README.md).
 
+Integrating with OrderHub needs prior written permission: see the [LICENSE](../../LICENSE).
+
 ## Production authentication
 
 With Amazon Cognito use the Authorization Code grant with PKCE S256 from a public app client, with no client secret in
