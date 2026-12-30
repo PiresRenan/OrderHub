@@ -148,5 +148,5 @@ backup objectives and production promotion need deployment-specific evidence.
 OrderHub is proprietary software. Copyright (c) 2026 Renan Pires. All rights reserved.
 The repository is public so that it can be viewed; it is not open source. The
 [LICENSE](LICENSE) covers the code, the documentation and the OpenAPI contract, and any
-use beyond what GitHub's terms allow needs prior written permission. Third-party
+use beyond what it and GitHub's terms allow needs prior written permission. Third-party
 components remain under their own licenses.
