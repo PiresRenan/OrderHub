@@ -1,6 +1,7 @@
 package io.github.piresrenan.orderhub.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -8,8 +9,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,7 +27,13 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 import org.springframework.test.context.TestPropertySource;
 
+import io.github.piresrenan.orderhub.catalog.domain.model.ProductStatus;
+import io.github.piresrenan.orderhub.catalog.domain.model.ProductVariantStatus;
+import io.github.piresrenan.orderhub.inventory.domain.model.InventoryMovementType;
+import io.github.piresrenan.orderhub.orders.domain.model.OrderStatus;
+import io.github.piresrenan.orderhub.organizations.domain.model.OrganizationStatus;
 import io.github.piresrenan.orderhub.support.PostgreSqlTestConfiguration;
+import io.github.piresrenan.orderhub.tenants.domain.model.TenantStatus;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -80,16 +91,22 @@ class OpenApiContractTest {
         var document = document();
         var orders = document.at("/paths/~1orders/post");
         assertThat(orders.path("responses").propertyNames()).contains("201", "400", "401", "403", "409", "413", "422", "500", "503");
-        // 1 when the identity cannot be resolved for a moment, 5 while no public key of the issuer is held.
-        assertThat(orders.at("/responses/503/headers/Retry-After/schema/enum").valueStream().map(value -> value.asString()))
-                .containsExactly("1", "5");
+        // Today 1 when the identity cannot be resolved for a moment and 5 while no public key of the issuer is held.
+        // Both are text, not a closed list, on every operation: the wait may change in 1.x.
+        document.path("paths").properties().forEach(path -> path.getValue().properties().forEach(method -> {
+            var retryAfter = method.getValue().at("/responses/503/headers/Retry-After");
+            assertThat(retryAfter.path("schema").toString()).as("%s %s", method.getKey(), path.getKey())
+                    .isEqualTo("{\"type\":\"string\"}");
+            assertThat(retryAfter.path("description").asString()).as("%s %s", method.getKey(), path.getKey())
+                    .contains("1 after", "5 while", "may change");
+        }));
         assertThat(document.at("/components/schemas/ProblemDetail/properties/status").isMissingNode()).isFalse();
         assertThat(document.at("/paths/~1identity~1bootstrap~1staff/post/responses/200/headers/Cache-Control").isMissingNode()).isFalse();
-        assertThat(document.at("/paths/~1identity~1bootstrap~1staff/post/responses/503/headers/Retry-After/schema/enum")
-                .valueStream().map(value -> value.asString())).containsExactly("1", "5");
-        assertThat(document.at("/paths/~1identity~1bootstrap~1external-links/post/responses/503/headers/Retry-After/schema/enum")
-                .valueStream().map(value -> value.asString())).containsExactly("1", "5");
         assertThat(document()).isEqualTo(document);
+        // The document is built again for each language of a caller, so each correction must also work on a second one.
+        var other = mvc.perform(get("/v3/api-docs").header("Accept-Language", "pt-BR")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(json.readTree(other)).isEqualTo(document);
     }
 
     @Test
@@ -304,6 +321,201 @@ class OpenApiContractTest {
         }
         assertThat(schemas.at("/InventoryAdjustmentRequest/properties/delta/minimum").asLong()).isEqualTo(-9_007_199_254_740_991L);
         assertThat(schemas.at("/InventoryMovement/properties/delta/minimum").asLong()).isEqualTo(-9_007_199_254_740_991L);
+    }
+
+    @Test
+    void onlyTheseResponseFieldsMayBeNull() throws Exception {
+        // Why: a strict client refuses a null that the contract does not declare, and one more null breaks it in 1.x.
+        // Covers: every field of every response schema, and the order of the two types.
+        // Prevents: a field that starts or stops being null without a decision (#41).
+        var nullable = new TreeSet<String>();
+        fields(responseSchemas(document())).forEach((name, field) -> {
+            var type = field.path("type");
+            if (type.valueStream().anyMatch(one -> "null".equals(one.asString()))) {
+                nullable.add(name);
+                assertThat(type.toString()).as(name).matches("\\[\"(string|integer)\",\"null\"]");
+            }
+        });
+        assertThat(nullable).containsExactly(
+                "AdministeredOrganizationPage.nextAfterId",
+                "CatalogCategoryView.description", "CatalogCategoryView.parentCategoryId",
+                "CatalogProductView.brand", "CatalogProductView.description",
+                "CatalogVariantSummary.displayName",
+                "CatalogVariantView.displayName", "CatalogVariantView.gtin", "CatalogVariantView.mpn",
+                "CreatedOrderItem.unitPriceMinorUnits",
+                "CustomerOrderPage.nextBeforeId",
+                "CustomerOrderSummary.currencyCode", "CustomerOrderSummary.totalMinorUnits",
+                "OpenStaffProvisioning.initialRoleCode", "OpenStaffProvisioning.staffLabel",
+                "OpenStaffProvisioningPage.nextAfterId",
+                "OrderResponse.currencyCode", "OrderResponse.totalMinorUnits",
+                "OrderViewItem.unitPriceMinorUnits",
+                "OrderViewResponse.currencyCode", "OrderViewResponse.totalMinorUnits",
+                "OrganizationGrantPage.nextAfterUserId",
+                "PlatformGrantPage.nextAfterUserId",
+                "PlatformTenantPage.nextAfterId",
+                "PlatformTenantView.organizationId",
+                "ReceivedOrderItem.unitPriceMinorUnits",
+                "ReceivedOrderPage.nextBeforeId",
+                "ReceivedOrderSummary.currencyCode", "ReceivedOrderSummary.totalMinorUnits",
+                "ReceivedOrderView.currencyCode", "ReceivedOrderView.totalMinorUnits",
+                "SelectableTenantPage.nextAfterId",
+                "StorefrontVariantPage.nextAfterId",
+                "TenantCustomerPage.nextAfterId",
+                "TenantStaffMember.authorityBand", "TenantStaffMember.departmentId",
+                "TenantStaffMember.departmentName", "TenantStaffMember.membershipStatus",
+                "TenantStaffMember.positionId", "TenantStaffMember.positionTitle",
+                "TenantStaffMember.staffLabel", "TenantStaffMember.staffSince",
+                "TenantStaffPage.nextAfterId",
+                "WorkforceDepartmentPage.nextAfterId",
+                "WorkforcePositionPage.nextAfterId",
+                "WorkforceRolePage.nextAfterCode");
+    }
+
+    @Test
+    void everyResponseSchemaNamesTheFieldsThatAreAlwaysPresent() throws Exception {
+        // Why: a client may rely on a field being there only when the contract says so.
+        // Covers: the required list of every response schema, by the exact fields that are left out of one.
+        // Prevents: a response schema without the list, and a field that leaves it (#41).
+        var optional = new TreeSet<String>();
+        responseSchemas(document()).forEach((name, schema) -> {
+            var required = schema.path("required").valueStream().map(JsonNode::asString).collect(Collectors.toSet());
+            assertThat(required).as(name).isNotEmpty();
+            schema.path("properties").propertyNames().stream().filter(field -> !required.contains(field))
+                    .forEach(field -> optional.add(name + "." + field));
+        });
+        assertThat(optional).containsExactly(
+                "CatalogCategoryView.description", "CatalogCategoryView.parentCategoryId",
+                "CatalogProductView.brand", "CatalogProductView.description",
+                "CatalogVariantView.displayName", "CatalogVariantView.gtin", "CatalogVariantView.mpn",
+                "ProblemDetail.code", "ProblemDetail.detail", "ProblemDetail.errors", "ProblemDetail.instance");
+    }
+
+    @Test
+    void responseValuesAreOpenExceptTheTwoClosedLists() throws Exception {
+        // Why: with a closed list in a response, each value added in 1.x would be a breaking change.
+        // Covers: every status and movement type of a response against its Java enum, and the lists that stay closed.
+        // Prevents: a list that closes again, a known value missing from the text, and a closed list that opens (#41).
+        var fields = fields(responseSchemas(document()));
+        var open = new TreeMap<String, Enum<?>[]>();
+        for (var name : List.of("CustomerOrderSummary", "OrderResponse", "OrderViewResponse", "ReceivedOrderSummary",
+                "ReceivedOrderView")) {
+            open.put(name + ".status", OrderStatus.values());
+        }
+        open.put("CatalogProductSummary.status", ProductStatus.values());
+        open.put("CatalogProductView.status", ProductStatus.values());
+        open.put("CatalogVariantSummary.status", ProductVariantStatus.values());
+        open.put("CatalogVariantView.status", ProductVariantStatus.values());
+        open.put("AdministrativeTenant.status", TenantStatus.values());
+        open.put("OrganizationTenantSummary.status", TenantStatus.values());
+        open.put("AdministrativeOrganization.status", OrganizationStatus.values());
+        open.put("InventoryMovement.type", InventoryMovementType.values());
+        open.forEach((name, values) -> {
+            var known = Stream.of(values).map(Enum::name).collect(Collectors.joining(", "));
+            assertThat(fields.get(name).propertyNames()).as(name).containsExactlyInAnyOrder("type", "description");
+            assertThat(fields.get(name).path("type").asString()).as(name).isEqualTo("string");
+            assertThat(fields.get(name).path("description").asString()).as(name).doesNotContain(" or ")
+                    .endsWith("Known values: " + known
+                            + ". A later 1.x release may add one: accept a value you do not know.");
+        });
+
+        var closed = new TreeMap<String, String>();
+        fields.forEach((name, field) -> {
+            if (field.has("enum")) closed.put(name, field.path("enum").toString());
+        });
+        assertThat(closed).containsExactly(
+                entry("InventoryPolicyView.policy", "[\"DENY\",\"ALLOW_BACKORDER\"]"),
+                entry("OrderResponse.allocationOutcome",
+                        "[\"FULLY_ALLOCATED\",\"PARTIALLY_BACKORDERED\",\"FULLY_BACKORDERED\"]"));
+    }
+
+    @Test
+    void anExpectedPolicyOfNullIsInTheTypeAndInTheList() throws Exception {
+        // Why: a validator applies the type and the list, so a null in the type alone is refused before it is sent.
+        // Covers: the only list of the contract that admits null, and the wanted policy, which does not.
+        // Prevents: a client that cannot set the first Inventory policy of a Tenant (#41).
+        var request = document().at("/components/schemas/InventoryPolicyRequest/properties");
+
+        assertThat(request.at("/expectedPolicy/type").toString()).isEqualTo("[\"string\",\"null\"]");
+        assertThat(request.at("/expectedPolicy/enum").toString()).isEqualTo("[\"DENY\",\"ALLOW_BACKORDER\",null]");
+        assertThat(request.at("/policy/type").asString()).isEqualTo("string");
+        assertThat(request.at("/policy/enum").toString()).isEqualTo("[\"DENY\",\"ALLOW_BACKORDER\"]");
+    }
+
+    @Test
+    void everyOperationWithABodyDeclaresTheSizeLimit() throws Exception {
+        // Why: one filter limits the body of every operation, so each operation with a body can answer 413.
+        // Covers: 413 on those operations and on no other, and both limits in the text of POST /orders.
+        // Prevents: a new operation that hides the limit, and an Order client that is told only about the items (#41).
+        var document = document();
+        var withBody = new TreeSet<String>();
+        var declaring = new TreeSet<String>();
+        document.path("paths").properties().forEach(path -> path.getValue().forEach(operation -> {
+            if (operation.has("requestBody")) withBody.add(operation.path("operationId").asString());
+            if (operation.path("responses").has("413")) declaring.add(operation.path("operationId").asString());
+        }));
+        assertThat(withBody).hasSize(32);
+        assertThat(declaring).isEqualTo(withBody);
+        assertThat(document.at("/paths/~1orders/post/responses/413/description").asString())
+                .contains("number of items", "body");
+    }
+
+    @Test
+    void workforceSchemasHaveTheirPublicNames() throws Exception {
+        // Why: a generated client turns a schema name into a type, so the name of a Java port would become public.
+        // Covers: the ten schemas of the workforce reads, named after ADR-0024, and every other schema name.
+        // Prevents: an internal class name in the contract (#41).
+        assertThat(document().at("/components/schemas").propertyNames())
+                .contains("TenantStaffPage", "TenantStaffMember", "OpenStaffProvisioningPage", "OpenStaffProvisioning",
+                        "WorkforceDepartmentPage", "WorkforceDepartment", "WorkforcePositionPage", "WorkforcePosition",
+                        "WorkforceRolePage", "WorkforceRole")
+                .noneMatch(name -> name.contains("UseCase"));
+    }
+
+    @Test
+    void aProblemTypeAndItsCodeAreDescribedAsIndependent() throws Exception {
+        // Why: the type of REQUEST_VALIDATION_FAILED is "validation", so a client that derives one gets it wrong.
+        // Covers: the two descriptions. Prevents: a text that suggests the derivation again (#41).
+        var problem = document().at("/components/schemas/ProblemDetail/properties");
+        for (var field : List.of("type", "code")) {
+            assertThat(problem.path(field).path("description").asString()).as(field)
+                    .contains("Stable", "cannot be derived from", "docs/api/errors.md").doesNotContain("<code>");
+        }
+    }
+
+    /** The schemas that a response can carry, by name. */
+    private static Map<String, JsonNode> responseSchemas(JsonNode document) {
+        var found = new TreeMap<String, JsonNode>();
+        document.path("paths").forEach(path -> path.forEach(operation ->
+                collectSchemas(operation.path("responses"), document, found)));
+        return found;
+    }
+
+    private static void collectSchemas(JsonNode node, JsonNode document, Map<String, JsonNode> found) {
+        if (node.path("$ref").isString()) {
+            var name = node.path("$ref").asString().replace("#/components/schemas/", "");
+            if (found.putIfAbsent(name, document.at("/components/schemas/" + name)) == null) {
+                collectSchemas(found.get(name), document, found);
+            }
+        }
+        node.forEach(child -> collectSchemas(child, document, found));
+    }
+
+    /** The fields of the schemas by path: {@code Schema.field}, and {@code Schema.field[]} for the items of a list. */
+    private static Map<String, JsonNode> fields(Map<String, JsonNode> schemas) {
+        var found = new TreeMap<String, JsonNode>();
+        schemas.forEach((name, schema) -> collectFields(name, schema, found));
+        return found;
+    }
+
+    private static void collectFields(String path, JsonNode schema, Map<String, JsonNode> found) {
+        schema.path("properties").properties().forEach(field -> {
+            found.put(path + "." + field.getKey(), field.getValue());
+            collectFields(path + "." + field.getKey(), field.getValue(), found);
+        });
+        if (schema.has("items")) {
+            found.put(path + "[]", schema.path("items"));
+            collectFields(path + "[]", schema.path("items"), found);
+        }
     }
 
     private JsonNode document() throws Exception {

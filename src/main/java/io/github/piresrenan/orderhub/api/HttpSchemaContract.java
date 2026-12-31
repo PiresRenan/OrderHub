@@ -11,7 +11,6 @@ import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.media.JsonSchema;
 import io.swagger.v3.oas.models.media.Schema;
-import io.swagger.v3.oas.models.media.StringSchema;
 
 /** Completes reflected wire projections where Jackson extensions and owner invariants exceed annotation inference. */
 final class HttpSchemaContract {
@@ -54,14 +53,17 @@ final class HttpSchemaContract {
         }
         for (var name : List.of("AdministrativeOrganization", "AdministrativeTenant", "OrganizationTenantSummary")) {
             requireAll(component(schemas, name));
-            enumeration(property(schemas, name, "status"), "ACTIVE", "SUSPENDED");
+            // These records carry the status as text, so no enum is reflected and the values are named here.
+            nameKnownValues(property(schemas, name, "status"), List.of("ACTIVE", "SUSPENDED"));
             property(schemas, name, "name").setDescription("Current normalized administrative name.");
         }
         for (var name : List.of("CatalogProductSummary", "CatalogVariantSummary", "ExternalIdentityAccount", "InventoryMovement", "ProductVariantAttribute")) {
             requireAll(component(schemas, name));
         }
-        var displayName = property(schemas, "CatalogVariantSummary", "displayName");
-        displayName.setTypes(new LinkedHashSet<>(List.of("string", "null")));
+        nullable(property(schemas, "CatalogVariantSummary", "displayName"));
+        administrativeReads(schemas);
+        openResponseValues(schemas);
+        admitNullInList(property(schemas, "InventoryPolicyRequest", "expectedPolicy"));
         for (var name : List.of("CatalogVariantCreate", "CatalogVariantUpdate", "CatalogVariantView", "CatalogVariantSummary")) {
             strictText(property(schemas, name, "sku"), 64);
         }
@@ -97,6 +99,46 @@ final class HttpSchemaContract {
                 }
             }
         }
+    }
+
+    /** States what the administrative reads send: every field each time, and null where there is no value. */
+    private static void administrativeReads(Components schemas) {
+        for (var name : List.of("AdministeredOrganization", "AdministeredOrganizationPage",
+                "AdministrativeCapabilities", "OrganizationGrantHolder", "OrganizationGrantPage", "PlatformGrantHolder",
+                "PlatformGrantPage", "PlatformTenantPage", "PlatformTenantView", "TenantStaffPage", "TenantStaffMember",
+                "OpenStaffProvisioningPage", "OpenStaffProvisioning", "WorkforceDepartmentPage", "WorkforceDepartment",
+                "WorkforcePositionPage", "WorkforcePosition", "WorkforceRolePage", "WorkforceRole")) {
+            requireAll(component(schemas, name));
+        }
+        for (var page : List.of("PlatformTenantPage", "AdministeredOrganizationPage", "TenantStaffPage",
+                "OpenStaffProvisioningPage", "WorkforceDepartmentPage", "WorkforcePositionPage")) {
+            nullable(property(schemas, page, "nextAfterId"));
+        }
+        for (var page : List.of("PlatformGrantPage", "OrganizationGrantPage")) {
+            nullable(property(schemas, page, "nextAfterUserId"));
+        }
+        nullable(property(schemas, "WorkforceRolePage", "nextAfterCode"));
+        nullable(property(schemas, "PlatformTenantView", "organizationId"));
+        for (var field : List.of("membershipStatus", "staffSince", "staffLabel", "departmentId", "departmentName",
+                "positionId", "positionTitle", "authorityBand")) {
+            nullable(property(schemas, "TenantStaffMember", field));
+        }
+        for (var field : List.of("initialRoleCode", "staffLabel")) {
+            nullable(property(schemas, "OpenStaffProvisioning", field));
+        }
+    }
+
+    /** Opens the response values that a later release may extend; every other list of the contract stays closed. */
+    private static void openResponseValues(Components schemas) {
+        // The reflected text of these two names the values as if the list were closed.
+        property(schemas, "CatalogProductView", "status").setDescription("Current Product lifecycle.");
+        property(schemas, "CatalogVariantView", "status").setDescription("Current Variant lifecycle.");
+        for (var name : List.of("CustomerOrderSummary", "OrderResponse", "OrderViewResponse", "ReceivedOrderSummary",
+                "ReceivedOrderView", "CatalogProductSummary", "CatalogProductView", "CatalogVariantSummary",
+                "CatalogVariantView")) {
+            openValues(property(schemas, name, "status"));
+        }
+        openValues(property(schemas, "InventoryMovement", "type"));
     }
 
     /** Describes owner normalization with code-point atoms valid in Java and ECMAScript with or without its Unicode flag. */
@@ -159,14 +201,37 @@ final class HttpSchemaContract {
         return schemas.getSchemas().get(name);
     }
 
-    /** Sets string enum values on the concrete generated model; any other model is source drift, never an unchecked write. */
-    private static void enumeration(Schema<?> schema, String... values) {
-        if (schema instanceof JsonSchema json) {
-            json.setEnum(List.<Object>of((Object[]) values));
-        } else if (schema instanceof StringSchema string) {
-            string.setEnum(List.of(values));
-        } else {
-            throw new IllegalStateException("Expected string enumeration schema model");
+    /** Admits null beside the reflected text type. The order is fixed, so that the document keeps its bytes. */
+    private static void nullable(Schema<?> schema) {
+        if (!Set.of("string").equals(schema.getTypes())) {
+            throw new IllegalStateException("Expected a text schema that does not admit null");
         }
+        schema.setTypes(new LinkedHashSet<>(List.of("string", "null")));
+    }
+
+    /** Moves the values of a reflected enum from the closed list to the text, where a later release may add one. */
+    private static void openValues(Schema<?> schema) {
+        if (schema.getEnum() == null) {
+            throw new IllegalStateException("Expected a reflected enumeration");
+        }
+        nameKnownValues(schema, schema.getEnum().stream().map(String::valueOf).toList());
+        schema.setEnum(null);
+    }
+
+    /** Names the values that the server sends today and tells a client what to do with another one. */
+    private static void nameKnownValues(Schema<?> schema, List<String> values) {
+        var subject = schema.getDescription() == null ? "" : schema.getDescription() + " ";
+        schema.setDescription(subject + "Known values: " + String.join(", ", values)
+                + ". A later 1.x release may add one: accept a value you do not know.");
+    }
+
+    /** Adds null to the closed list of a field whose type already admits it, because a validator applies both. */
+    private static void admitNullInList(Schema<?> schema) {
+        if (!(schema instanceof JsonSchema json) || json.getEnum() == null || !json.getTypes().contains("null")) {
+            throw new IllegalStateException("Expected a reflected enumeration that admits null");
+        }
+        var values = new ArrayList<Object>(json.getEnum());
+        values.add(null);
+        json.setEnum(values);
     }
 }

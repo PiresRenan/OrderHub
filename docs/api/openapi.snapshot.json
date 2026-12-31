@@ -11,6 +11,10 @@
             "type": "string"
           }
         },
+        "required": [
+          "id",
+          "name"
+        ],
         "type": "object"
       },
       "AdministeredOrganizationPage": {
@@ -23,9 +27,16 @@
           },
           "nextAfterId": {
             "format": "uuid",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
+        "required": [
+          "items",
+          "nextAfterId"
+        ],
         "type": "object"
       },
       "AdministrativeCapabilities": {
@@ -44,6 +55,11 @@
             "type": "string"
           }
         },
+        "required": [
+          "hasOrganizationGrants",
+          "platformPermissions",
+          "userId"
+        ],
         "type": "object"
       },
       "AdministrativeMoveTenantRequest": {
@@ -86,10 +102,7 @@
             "type": "string"
           },
           "status": {
-            "enum": [
-              "ACTIVE",
-              "SUSPENDED"
-            ],
+            "description": "Known values: ACTIVE, SUSPENDED. A later 1.x release may add one: accept a value you do not know.",
             "type": "string"
           }
         },
@@ -111,10 +124,7 @@
             "type": "string"
           },
           "status": {
-            "enum": [
-              "ACTIVE",
-              "SUSPENDED"
-            ],
+            "description": "Known values: ACTIVE, SUSPENDED. A later 1.x release may add one: accept a value you do not know.",
             "type": "string"
           }
         },
@@ -416,11 +426,7 @@
             "type": "string"
           },
           "status": {
-            "enum": [
-              "DRAFT",
-              "ACTIVE",
-              "ARCHIVED"
-            ],
+            "description": "Known values: DRAFT, ACTIVE, ARCHIVED. A later 1.x release may add one: accept a value you do not know.",
             "type": "string"
           }
         },
@@ -534,12 +540,7 @@
             "type": "string"
           },
           "status": {
-            "description": "Current Product lifecycle: DRAFT, ACTIVE or ARCHIVED",
-            "enum": [
-              "DRAFT",
-              "ACTIVE",
-              "ARCHIVED"
-            ],
+            "description": "Current Product lifecycle. Known values: DRAFT, ACTIVE, ARCHIVED. A later 1.x release may add one: accept a value you do not know.",
             "type": "string"
           }
         },
@@ -681,12 +682,7 @@
             "type": "string"
           },
           "status": {
-            "enum": [
-              "DRAFT",
-              "ACTIVE",
-              "INACTIVE",
-              "ARCHIVED"
-            ],
+            "description": "Known values: DRAFT, ACTIVE, INACTIVE, ARCHIVED. A later 1.x release may add one: accept a value you do not know.",
             "type": "string"
           }
         },
@@ -821,13 +817,7 @@
             "type": "string"
           },
           "status": {
-            "description": "Current Variant lifecycle: DRAFT, ACTIVE, INACTIVE or ARCHIVED",
-            "enum": [
-              "DRAFT",
-              "ACTIVE",
-              "INACTIVE",
-              "ARCHIVED"
-            ],
+            "description": "Current Variant lifecycle. Known values: DRAFT, ACTIVE, INACTIVE, ARCHIVED. A later 1.x release may add one: accept a value you do not know.",
             "type": "string"
           }
         },
@@ -1019,10 +1009,7 @@
             "type": "string"
           },
           "status": {
-            "description": "Order lifecycle status.",
-            "enum": [
-              "CREATED"
-            ],
+            "description": "Order lifecycle status. Known values: CREATED. A later 1.x release may add one: accept a value you do not know.",
             "type": "string"
           },
           "totalMinorUnits": {
@@ -1256,10 +1243,7 @@
             "type": "string"
           },
           "type": {
-            "enum": [
-              "RECEIPT",
-              "ADJUSTMENT"
-            ],
+            "description": "Known values: RECEIPT, ADJUSTMENT. A later 1.x release may add one: accept a value you do not know.",
             "type": "string"
           },
           "variantId": {
@@ -1287,7 +1271,8 @@
             "description": "Previously observed policy; null only to initialize absence",
             "enum": [
               "DENY",
-              "ALLOW_BACKORDER"
+              "ALLOW_BACKORDER",
+              null
             ],
             "type": [
               "string",
@@ -1445,6 +1430,88 @@
         ],
         "type": "object"
       },
+      "OpenStaffProvisioning": {
+        "properties": {
+          "departmentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "initialRoleCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "intentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "issuedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "issuedByUserId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "operationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "positionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "staffLabel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "departmentId",
+          "expiresAt",
+          "initialRoleCode",
+          "intentId",
+          "issuedAt",
+          "issuedByUserId",
+          "kind",
+          "operationId",
+          "positionId",
+          "staffLabel"
+        ],
+        "type": "object"
+      },
+      "OpenStaffProvisioningPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OpenStaffProvisioning"
+            },
+            "type": "array"
+          },
+          "nextAfterId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextAfterId"
+        ],
+        "type": "object"
+      },
       "OrderResponse": {
         "properties": {
           "allocationOutcome": {
@@ -1486,10 +1553,7 @@
             "type": "array"
           },
           "status": {
-            "description": "Order lifecycle status.",
-            "enum": [
-              "CREATED"
-            ],
+            "description": "Order lifecycle status. Known values: CREATED. A later 1.x release may add one: accept a value you do not know.",
             "type": "string"
           },
           "tenantId": {
@@ -1581,10 +1645,7 @@
             "type": "array"
           },
           "status": {
-            "description": "Order lifecycle status.",
-            "enum": [
-              "CREATED"
-            ],
+            "description": "Order lifecycle status. Known values: CREATED. A later 1.x release may add one: accept a value you do not know.",
             "type": "string"
           },
           "tenantId": {
@@ -1626,6 +1687,10 @@
             "type": "string"
           }
         },
+        "required": [
+          "permissionCodes",
+          "userId"
+        ],
         "type": "object"
       },
       "OrganizationGrantPage": {
@@ -1638,9 +1703,16 @@
           },
           "nextAfterUserId": {
             "format": "uuid",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
+        "required": [
+          "items",
+          "nextAfterUserId"
+        ],
         "type": "object"
       },
       "OrganizationTenantSummary": {
@@ -1654,10 +1726,7 @@
             "type": "string"
           },
           "status": {
-            "enum": [
-              "ACTIVE",
-              "SUSPENDED"
-            ],
+            "description": "Known values: ACTIVE, SUSPENDED. A later 1.x release may add one: accept a value you do not know.",
             "type": "string"
           }
         },
@@ -1681,6 +1750,10 @@
             "type": "string"
           }
         },
+        "required": [
+          "permissionCodes",
+          "userId"
+        ],
         "type": "object"
       },
       "PlatformGrantPage": {
@@ -1693,9 +1766,16 @@
           },
           "nextAfterUserId": {
             "format": "uuid",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
+        "required": [
+          "items",
+          "nextAfterUserId"
+        ],
         "type": "object"
       },
       "PlatformTenantPage": {
@@ -1708,9 +1788,16 @@
           },
           "nextAfterId": {
             "format": "uuid",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
+        "required": [
+          "items",
+          "nextAfterId"
+        ],
         "type": "object"
       },
       "PlatformTenantView": {
@@ -1724,19 +1811,28 @@
           },
           "organizationId": {
             "format": "uuid",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "status": {
             "type": "string"
           }
         },
+        "required": [
+          "id",
+          "name",
+          "organizationId",
+          "status"
+        ],
         "type": "object"
       },
       "ProblemDetail": {
         "description": "RFC 9457 public error. Codes differ by boundary; fields never contain credentials, rejected values, SQL or stack traces.",
         "properties": {
           "code": {
-            "description": "Owner-defined stable machine-readable code, when present.",
+            "description": "Stable machine-readable code, when present, for example REQUEST_VALIDATION_FAILED. It cannot be derived from type: docs/api/errors.md lists each pair.",
             "type": "string"
           },
           "detail": {
@@ -1779,7 +1875,7 @@
             "type": "string"
           },
           "type": {
-            "description": "Problem type URI, usually urn:orderhub:problem:<code>.",
+            "description": "Stable problem type URI, for example urn:orderhub:problem:validation. It cannot be derived from code: docs/api/errors.md lists each pair.",
             "format": "uri",
             "type": "string"
           }
@@ -1813,218 +1909,6 @@
           "key",
           "value"
         ],
-        "type": "object"
-      },
-      "ReadTenantWorkforceUseCaseDepartment": {
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "ReadTenantWorkforceUseCaseDepartmentPage": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/ReadTenantWorkforceUseCaseDepartment"
-            },
-            "type": "array"
-          },
-          "nextAfterId": {
-            "format": "uuid",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "ReadTenantWorkforceUseCaseOpenProvisioning": {
-        "properties": {
-          "departmentId": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "expiresAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "initialRoleCode": {
-            "type": "string"
-          },
-          "intentId": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "issuedAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "issuedByUserId": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "kind": {
-            "type": "string"
-          },
-          "operationId": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "positionId": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "staffLabel": {
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "ReadTenantWorkforceUseCaseOpenProvisioningPage": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/ReadTenantWorkforceUseCaseOpenProvisioning"
-            },
-            "type": "array"
-          },
-          "nextAfterId": {
-            "format": "uuid",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "ReadTenantWorkforceUseCasePosition": {
-        "properties": {
-          "authorityBand": {
-            "type": "string"
-          },
-          "code": {
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "ReadTenantWorkforceUseCasePositionPage": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/ReadTenantWorkforceUseCasePosition"
-            },
-            "type": "array"
-          },
-          "nextAfterId": {
-            "format": "uuid",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "ReadTenantWorkforceUseCaseRole": {
-        "properties": {
-          "authorityBand": {
-            "type": "string"
-          },
-          "code": {
-            "type": "string"
-          },
-          "privileged": {
-            "type": "boolean"
-          }
-        },
-        "type": "object"
-      },
-      "ReadTenantWorkforceUseCaseRolePage": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/ReadTenantWorkforceUseCaseRole"
-            },
-            "type": "array"
-          },
-          "nextAfterCode": {
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "ReadTenantWorkforceUseCaseStaffPage": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/ReadTenantWorkforceUseCaseTenantStaffMember"
-            },
-            "type": "array"
-          },
-          "nextAfterId": {
-            "format": "uuid",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "ReadTenantWorkforceUseCaseTenantStaffMember": {
-        "properties": {
-          "authorityBand": {
-            "type": "string"
-          },
-          "departmentId": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "departmentName": {
-            "type": "string"
-          },
-          "membershipStatus": {
-            "type": "string"
-          },
-          "positionId": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "positionTitle": {
-            "type": "string"
-          },
-          "roleCodes": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "staffId": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "staffLabel": {
-            "type": "string"
-          },
-          "staffSince": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "staffStatus": {
-            "type": "string"
-          },
-          "subjectId": {
-            "format": "uuid",
-            "type": "string"
-          }
-        },
         "type": "object"
       },
       "ReceivedOrderItem": {
@@ -2104,10 +1988,7 @@
             "type": "string"
           },
           "status": {
-            "description": "Order lifecycle status.",
-            "enum": [
-              "CREATED"
-            ],
+            "description": "Order lifecycle status. Known values: CREATED. A later 1.x release may add one: accept a value you do not know.",
             "type": "string"
           },
           "totalMinorUnits": {
@@ -2161,10 +2042,7 @@
             "type": "array"
           },
           "status": {
-            "description": "Order lifecycle status.",
-            "enum": [
-              "CREATED"
-            ],
+            "description": "Order lifecycle status. Known values: CREATED. A later 1.x release may add one: accept a value you do not know.",
             "type": "string"
           },
           "totalMinorUnits": {
@@ -2484,6 +2362,243 @@
           "nextAfterId"
         ],
         "type": "object"
+      },
+      "TenantStaffMember": {
+        "properties": {
+          "authorityBand": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "departmentId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "departmentName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "membershipStatus": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "positionId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "positionTitle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "roleCodes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "staffId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "staffLabel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "staffSince": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "staffStatus": {
+            "type": "string"
+          },
+          "subjectId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "authorityBand",
+          "departmentId",
+          "departmentName",
+          "membershipStatus",
+          "positionId",
+          "positionTitle",
+          "roleCodes",
+          "staffId",
+          "staffLabel",
+          "staffSince",
+          "staffStatus",
+          "subjectId"
+        ],
+        "type": "object"
+      },
+      "TenantStaffPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TenantStaffMember"
+            },
+            "type": "array"
+          },
+          "nextAfterId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextAfterId"
+        ],
+        "type": "object"
+      },
+      "WorkforceDepartment": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "WorkforceDepartmentPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WorkforceDepartment"
+            },
+            "type": "array"
+          },
+          "nextAfterId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextAfterId"
+        ],
+        "type": "object"
+      },
+      "WorkforcePosition": {
+        "properties": {
+          "authorityBand": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "authorityBand",
+          "code",
+          "id",
+          "title"
+        ],
+        "type": "object"
+      },
+      "WorkforcePositionPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WorkforcePosition"
+            },
+            "type": "array"
+          },
+          "nextAfterId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextAfterId"
+        ],
+        "type": "object"
+      },
+      "WorkforceRole": {
+        "properties": {
+          "authorityBand": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "privileged": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "authorityBand",
+          "code",
+          "privileged"
+        ],
+        "type": "object"
+      },
+      "WorkforceRolePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WorkforceRole"
+            },
+            "type": "array"
+          },
+          "nextAfterCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextAfterCode"
+        ],
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -2499,7 +2614,7 @@
     "description": "Admitted v1 business surface; existing paths have no /v1 prefix. Stateless bearer authentication, owner-controlled authorization and PostgreSQL transactions. See the repository API and security guides for integration and retry contracts.",
     "title": "OrderHub API",
     "version": "1.0.0",
-    "x-contract-digest": "sha384:0708eeeffc034ba652939358bc9a91aa5f370b23ecabe8f146382f55b9ef50b9b95b13a90c34fbdef8f9654b85d3e118"
+    "x-contract-digest": "sha384:55a14a410ace675f4b1864a6b9795cb6fdabce7a13679c795803c0d7b34e4f56d993fb49ef2770eee30685007e402197"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -2636,12 +2751,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -2808,12 +2919,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -2969,12 +3076,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -3144,6 +3247,16 @@
             },
             "description": "The Customer exists with another reference, or another Customer has this reference."
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -3175,12 +3288,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -3323,6 +3432,16 @@
             },
             "description": "Requested response media type is not supported."
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -3354,12 +3473,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -3502,6 +3617,16 @@
             },
             "description": "Operation fingerprint or current cold-start state conflicts"
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -3533,12 +3658,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -3684,12 +3805,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -3835,12 +3952,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -3986,12 +4099,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -4137,12 +4246,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -4300,12 +4405,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -4461,12 +4562,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -4522,7 +4619,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReadTenantWorkforceUseCaseStaffPage"
+                  "$ref": "#/components/schemas/TenantStaffPage"
                 }
               }
             },
@@ -4624,12 +4721,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -4685,7 +4778,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReadTenantWorkforceUseCaseOpenProvisioningPage"
+                  "$ref": "#/components/schemas/OpenStaffProvisioningPage"
                 }
               }
             },
@@ -4787,12 +4880,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -4933,6 +5022,16 @@
             },
             "description": "Operation identity has a different fingerprint or current Staff state conflicts"
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -4964,12 +5063,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -5115,12 +5210,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -5176,7 +5267,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReadTenantWorkforceUseCaseDepartmentPage"
+                  "$ref": "#/components/schemas/WorkforceDepartmentPage"
                 }
               }
             },
@@ -5278,12 +5369,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -5339,7 +5426,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReadTenantWorkforceUseCasePositionPage"
+                  "$ref": "#/components/schemas/WorkforcePositionPage"
                 }
               }
             },
@@ -5441,12 +5528,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -5502,7 +5585,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReadTenantWorkforceUseCaseRolePage"
+                  "$ref": "#/components/schemas/WorkforceRolePage"
                 }
               }
             },
@@ -5604,12 +5687,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -5762,12 +5841,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -5911,6 +5986,16 @@
             },
             "description": "Current lifecycle, revision, hierarchy or uniqueness conflicts with the requested change"
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -5942,12 +6027,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -6094,12 +6175,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -6245,6 +6322,16 @@
             },
             "description": "Current lifecycle, revision, hierarchy or uniqueness conflicts with the requested change"
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -6276,12 +6363,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -6427,6 +6510,16 @@
             },
             "description": "Current lifecycle, revision, hierarchy or uniqueness conflicts with the requested change"
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -6458,12 +6551,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -6616,12 +6705,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -6755,6 +6840,16 @@
             },
             "description": "Current lifecycle, revision, hierarchy or uniqueness conflicts with the requested change"
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -6786,12 +6881,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -6938,12 +7029,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -7089,6 +7176,16 @@
             },
             "description": "Current lifecycle, revision, hierarchy or uniqueness conflicts with the requested change"
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -7120,12 +7217,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -7271,6 +7364,16 @@
             },
             "description": "Current lifecycle, revision, hierarchy or uniqueness conflicts with the requested change"
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -7302,12 +7405,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -7453,6 +7552,16 @@
             },
             "description": "Current lifecycle, revision, hierarchy or uniqueness conflicts with the requested change"
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -7484,12 +7593,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -7635,6 +7740,16 @@
             },
             "description": "Current lifecycle, revision, hierarchy or uniqueness conflicts with the requested change"
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -7666,12 +7781,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -7844,12 +7955,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -8003,6 +8110,16 @@
             },
             "description": "Current lifecycle, revision, hierarchy or uniqueness conflicts with the requested change"
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -8034,12 +8151,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -8186,12 +8299,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -8337,6 +8446,16 @@
             },
             "description": "Current lifecycle, revision, hierarchy or uniqueness conflicts with the requested change"
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -8368,12 +8487,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -8519,6 +8634,16 @@
             },
             "description": "Current lifecycle, revision, hierarchy or uniqueness conflicts with the requested change"
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -8550,12 +8675,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -8701,6 +8822,16 @@
             },
             "description": "Current lifecycle, revision, hierarchy or uniqueness conflicts with the requested change"
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -8732,12 +8863,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -8883,6 +9010,16 @@
             },
             "description": "Current lifecycle, revision, hierarchy or uniqueness conflicts with the requested change"
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -8914,12 +9051,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -9079,12 +9212,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -9241,6 +9370,16 @@
             },
             "description": "Current lifecycle, revision, hierarchy or uniqueness conflicts with the requested change"
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -9272,12 +9411,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -9401,12 +9536,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -9519,6 +9650,16 @@
             },
             "description": "Requested response media type is not supported."
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -9550,12 +9691,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -9678,6 +9815,16 @@
             },
             "description": "Existing Staff placement or provisioning state conflicts"
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -9709,12 +9856,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -9841,12 +9984,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -9982,12 +10121,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -10108,6 +10243,16 @@
             },
             "description": "Requested response media type is not supported."
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -10139,12 +10284,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -10280,12 +10421,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -10421,6 +10558,16 @@
             },
             "description": "Current stock, operation identity or expected state conflicts with the requested change"
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -10452,12 +10599,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -10594,12 +10737,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -10733,6 +10872,16 @@
             },
             "description": "Expected policy differs from current state"
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -10764,12 +10913,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -10922,12 +11067,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -11074,12 +11215,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -11252,12 +11389,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -11403,6 +11536,16 @@
             },
             "description": "Current stock, operation identity or expected state conflicts with the requested change"
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -11434,12 +11577,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -11575,6 +11714,16 @@
             },
             "description": "Current stock, operation identity or expected state conflicts with the requested change"
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -11606,12 +11755,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -11779,12 +11924,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -11928,7 +12069,7 @@
                 }
               }
             },
-            "description": "The request exceeds the technical maximum number of items accepted by this endpoint."
+            "description": "The request exceeds the technical maximum number of items accepted by this endpoint. A body larger than the server accepts gets the same answer."
           },
           "415": {
             "content": {
@@ -11971,12 +12112,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -12123,12 +12260,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -12276,12 +12409,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -12421,12 +12550,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -12574,12 +12699,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -12728,12 +12849,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -12870,12 +12987,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -12993,12 +13106,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -13111,6 +13220,16 @@
             },
             "description": "Requested response media type is not supported."
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -13142,12 +13261,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -13298,12 +13413,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -13442,6 +13553,16 @@
             },
             "description": "Placement or expected source conflicts with current administrative state"
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -13473,12 +13594,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -13624,12 +13741,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -13789,6 +13902,16 @@
             },
             "description": "An Organization exists under this identifier with another name"
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -13820,12 +13943,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -13993,12 +14112,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -14150,12 +14265,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -14305,12 +14416,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -14440,12 +14547,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -14573,12 +14676,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -14728,12 +14827,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -14881,12 +14976,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -14999,6 +15090,16 @@
             },
             "description": "Requested response media type is not supported."
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -15030,12 +15131,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -15182,12 +15279,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -15347,6 +15440,16 @@
             },
             "description": "A Tenant exists under this identifier with another name"
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -15378,12 +15481,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -15513,12 +15612,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -15646,12 +15741,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -15787,12 +15878,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -15970,12 +16057,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -16127,12 +16210,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
@@ -16257,6 +16336,16 @@
             },
             "description": "Requested response media type is not supported."
           },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "The request body is larger than the server accepts."
+          },
           "415": {
             "content": {
               "application/problem+json": {
@@ -16288,12 +16377,8 @@
             "description": "Identity verification is temporarily unavailable; retry with bounded backoff.",
             "headers": {
               "Retry-After": {
-                "description": "Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held.",
+                "description": "Seconds to wait. Today it is 1 after a temporary failure of the database, identity resolution included, and 5 while no public key of the issuer is held. A later 1.x release may change these values.",
                 "schema": {
-                  "enum": [
-                    "1",
-                    "5"
-                  ],
                   "type": "string"
                 }
               }
