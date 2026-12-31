@@ -126,7 +126,7 @@ Prices (`minorUnits`) and stock quantities are integers no larger than 900719925
 | 403 | policy, membership or ownership refused | show access denied |
 | 404 | unavailable, or existence hidden | show "unavailable" |
 | 409 | state or concurrency conflict | re-read and reconcile |
-| 413 | Order too large | reduce items |
+| 413 | request body above the size limit, or too many items in an Order | send less |
 | 422 | idempotency key reused with different content | recover the original intent |
 | 500 | sanitized technical failure | generic message |
 | 503 | identity resolution unavailable | honor `Retry-After`, bounded backoff |

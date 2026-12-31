@@ -1,16 +1,22 @@
 # Error codes
 
-Every error response is a Problem Details document (`application/problem+json`, RFC 9457). Its `type` is
-`urn:orderhub:problem:<type>` and its `code` is stable: a client can branch on `code` and never on `detail`, which is
-free text and may change. A test compares this page with the code, so a code that is added or removed without this
-page fails the build.
+Every error response of an operation of the contract is a Problem Details document (`application/problem+json`,
+RFC 9457). Its `type` is `urn:orderhub:problem:<type>`. `type` and `code` are both stable and neither can be derived
+from the other: the tables list each pair. A client can branch on `code` and never on `detail`, which is free text and
+may change. A test compares this page with the code, so a code that is added or removed without this page fails the
+build.
+
+A request that reaches no operation is different. An unknown route gets a `404` without `type` and `code`. Some refusals
+are no Problem Details document at all. For example, a path that the HTTP server itself refuses, such as one with an
+encoded slash or with bytes that are not text, gets a `400` in HTML, and a browser origin that is not admitted gets a
+`403` in plain text.
 
 ## Failures a client can repeat
 
 | Code | Type | Status | Meaning |
 | --- | --- | --- | --- |
 | `TEMPORARILY_UNAVAILABLE` | `temporarily-unavailable` | 503 | The database was busy or lost: a full connection pool, a lock wait or a transaction that ran out of time, a deadlock, a serialization failure. Nothing was written, so every route can be repeated after `Retry-After: 1`. When the connection was lost and it is not known whether the transaction committed, the same answer is given only on `POST /orders`, which is safe to repeat with the same `Idempotency-Key`. |
-| `authentication-unavailable` | `authentication-unavailable` | 503 | No public key could be obtained to verify the token. `Retry-After` is `5` when no key is held and `1` when the issuer reported a temporary failure. |
+| `authentication-unavailable` | `authentication-unavailable` | 503 | The token could not be verified for the moment. `Retry-After` is `5` when no public key of the issuer is held, and `1` when the database failed for a moment while the identity was looked up. |
 
 ## Orders
 
@@ -21,7 +27,7 @@ page fails the build.
 | `IDEMPOTENCY_REQUEST_IN_PROGRESS` | `idempotency-request-in-progress` | 409 | The first request of this key is still running. Repeat later with the same key. |
 | `CUSTOMER_ORDER_ACCESS_DENIED` | `customer-order-access-denied` | 403 | The caller cannot act on Orders of this Tenant. |
 | `ORDER_NOT_FOUND` | `order-not-found` | 404 | The Order does not exist for this caller. |
-| `REQUEST_TOO_LARGE` | `request-too-large` | 413 | The body or the number of lines is above the limit. |
+| `REQUEST_TOO_LARGE` | `request-too-large` | 413 | The body is above the size limit (any operation with a body), or an Order has too many lines. |
 | `ORDER_NOT_ACCEPTED` | `order-not-accepted` | 409 | A variant cannot be ordered. |
 | `INVENTORY_COMMITMENT_REJECTED` | `inventory-commitment-rejected` | 409 | Stock cannot cover the quantity under the Tenant policy. |
 | `PRICE_UNAVAILABLE` | `price-unavailable` | 409 | A variant of a priced Order has no price in the currency. Nothing is stored. |
@@ -49,7 +55,7 @@ An invalid page size or currency is `REQUEST_VALIDATION_FAILED`.
 | Code | Type | Status | Meaning |
 | --- | --- | --- | --- |
 | `authentication-required` | `authentication-required` | 401 | A valid bearer token is required. |
-| `bootstrap-authentication-required` | `bootstrap-authentication-required` | 401 | The same, for the first-operator route. |
+| `bootstrap-authentication-required` | `bootstrap-authentication-required` | 401 | The same, for the two `/identity/bootstrap/*` routes. |
 | `authentication-failed` | `authentication-failed` | 500 | Identity verification failed for a technical reason. |
 | `access-denied` | `access-denied` | 403 | The caller lacks the permission. |
 

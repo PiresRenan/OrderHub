@@ -82,6 +82,20 @@ class SeededStorefrontE2ETest {
     }
 
     @Test
+    void aVariantWithoutANameIsOfferedWithANullName() throws Exception {
+        // Why: the display name of a Variant is optional, so the Customer is offered Variants that have none.
+        // Covers: an ACTIVE Variant with a price and without a name; SeededE2E compares the answer with the contract.
+        // Prevents: a contract that promises a name the server does not have (#41).
+        var unnamed = variant(product("ACTIVE"), null, "ACTIVE", "BRL", 900);
+
+        var item = walk("BRL", 50).get(unnamed);
+
+        assertThat(item.get("variantName").isNull()).isTrue();
+        assertThat(item.get("productName").asString()).isEqualTo("Synthetic product");
+        assertThat(item.get("sku").asString()).isEqualTo("SYN-" + unnamed);
+    }
+
+    @Test
     void aWindowWithNothingToShowStillAdvancesTheCursor() throws Exception {
         variant(product("ACTIVE"), "ACTIVE", "EUR", 5);
         var page = e2e.call("GET", path(customer, "CHF", "&limit=1"), "customer", "alpha", null, 200);
@@ -227,9 +241,13 @@ class SeededStorefrontE2ETest {
     }
 
     private static String variant(String product, String status, String currency, long price) {
+        return variant(product, "Synthetic variant", status, currency, price);
+    }
+
+    private static String variant(String product, String name, String status, String currency, long price) {
         var id = UUID.randomUUID();
         e2e.jdbc.update("INSERT INTO catalog.product_variants (tenant_id, id, product_id, sku, display_name, status) "
-                + "VALUES (?::uuid, ?, ?::uuid, ?, 'Synthetic variant', ?)", alpha, id, product, "SYN-" + id, status);
+                + "VALUES (?::uuid, ?, ?::uuid, ?, ?, ?)", alpha, id, product, "SYN-" + id, name, status);
         if (currency != null) {
             e2e.jdbc.update("INSERT INTO catalog.variant_base_prices (tenant_id, variant_id, currency_code, "
                     + "minor_units) VALUES (?::uuid, ?, ?, ?)", alpha, id, currency, price);

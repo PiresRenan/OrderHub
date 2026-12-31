@@ -6,6 +6,23 @@ The project follows Semantic Versioning.
 
 ## [Unreleased]
 
+### The contract says what the server sends (#41)
+
+- The document now declares what the server already did: null on 21 more response fields, the required fields of 19 more
+  response schemas, `413` on every operation with a body, and null in the list of `expectedPolicy`.
+- Three `400` bodies gain a `type` and a `code` (`REQUEST_BINDING_FAILED`): a missing query parameter on `GET /orders`
+  and on `GET /storefront/variants`, which are in no release yet, and a blank identifier on `GET /orders/{orderId}`.
+- A multipart body is refused with `415`, like any other body that is not JSON, and no longer with a `500`.
+- The cursor `afterCode` of the roles list is checked against the pattern of the contract, and another value is a `400`.
+  No other response changes.
+- `docs/api/compatibility.md` says what is closed in a response for all of 1.x, by name, and a test compares it with
+  the contract. A status, a type, a kind or an authority band names its known values in the description, without an
+  `enum`; `Retry-After` and `WWW-Authenticate` are plain text; `InventoryMovement.delta` does not exclude zero; and only
+  `ProductVariantAttribute`, which a request uses too, keeps a length and a pattern for its text.
+- Ten workforce schemas have public names, such as `TenantStaffPage` for `ReadTenantWorkforceUseCaseStaffPage`.
+- The end-to-end tests compare the status, the media type and the body of each response that passes through their shared
+  client with the committed contract.
+
 ### License and project metadata (#76)
 
 - OrderHub is proprietary software: the terms are in `LICENSE`, and the README and the integration guides point to it.

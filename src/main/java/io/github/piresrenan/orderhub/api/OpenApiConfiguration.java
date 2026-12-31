@@ -3,6 +3,7 @@ package io.github.piresrenan.orderhub.api;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 import org.springdoc.core.customizers.OperationCustomizer;
@@ -23,6 +24,7 @@ import io.swagger.v3.oas.models.media.ObjectSchema;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
+import io.swagger.v3.oas.models.responses.ApiResponses;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
@@ -69,15 +71,36 @@ public class OpenApiConfiguration {
         return text.substring(0, text.length() - 1);
     }
 
+    private static final String WORKFORCE_READS = "ReadTenantWorkforceUseCase";
+
+    /** Public names, after ADR-0024, of the records nested in the port of the workforce reads. */
+    private static final Map<String, String> PUBLIC_NAMES = Map.of(
+            WORKFORCE_READS + "StaffPage", "TenantStaffPage",
+            WORKFORCE_READS + "TenantStaffMember", "TenantStaffMember",
+            WORKFORCE_READS + "OpenProvisioningPage", "OpenStaffProvisioningPage",
+            WORKFORCE_READS + "OpenProvisioning", "OpenStaffProvisioning",
+            WORKFORCE_READS + "DepartmentPage", "WorkforceDepartmentPage",
+            WORKFORCE_READS + "Department", "WorkforceDepartment",
+            WORKFORCE_READS + "PositionPage", "WorkforcePositionPage",
+            WORKFORCE_READS + "Position", "WorkforcePosition",
+            WORKFORCE_READS + "RolePage", "WorkforceRolePage",
+            WORKFORCE_READS + "Role", "WorkforceRole");
+
     /** Gives nested issued/replay and item records distinct names while retaining their real reflected fields. */
     @Bean
     io.swagger.v3.core.jackson.ModelResolver contractModelResolver() {
         var names = new io.swagger.v3.core.jackson.TypeNameResolver() {
-            /** Qualifies nested wire types by their owning type to prevent unrelated records sharing a schema. */
+            /**
+             * Qualifies nested wire types by their owning type to prevent unrelated records sharing a schema, and
+             * replaces the name of an internal type by its public one.
+             */
             @Override
             protected String getNameOfClass(Class<?> type) {
-                return type.getEnclosingClass() == null ? super.getNameOfClass(type)
-                        : type.getEnclosingClass().getSimpleName() + type.getSimpleName();
+                if (type.getEnclosingClass() == null) {
+                    return super.getNameOfClass(type);
+                }
+                var qualified = type.getEnclosingClass().getSimpleName() + type.getSimpleName();
+                return PUBLIC_NAMES.getOrDefault(qualified, qualified);
             }
         };
         return new io.swagger.v3.core.jackson.ModelResolver(io.swagger.v3.core.util.Json31.mapper(), names).openapi31(true);
@@ -93,12 +116,16 @@ public class OpenApiConfiguration {
         var problem = new ObjectSchema();
         problem
                 .description("RFC 9457 public error. Codes differ by boundary; fields never contain credentials, rejected values, SQL or stack traces.")
-                .addProperty("type", new StringSchema().format("uri").description("Problem type URI, usually urn:orderhub:problem:<code>."))
+                .addProperty("type", new StringSchema().format("uri").description(
+                        "Stable problem type URI, for example urn:orderhub:problem:validation. "
+                                + "It cannot be derived from code: docs/api/errors.md lists each pair."))
                 .addProperty("title", new StringSchema().description("Short public explanation."))
                 .addProperty("status", new IntegerSchema().description("HTTP response status."))
                 .addProperty("detail", new StringSchema().description("Sanitized public detail; clients use status and code."))
                 .addProperty("instance", new StringSchema().format("uri-reference").description("Optional occurrence path; lifecycle uses a fixed privacy-safe path."))
-                .addProperty("code", new StringSchema().description("Owner-defined stable machine-readable code, when present."))
+                .addProperty("code", new StringSchema().description(
+                        "Stable machine-readable code, when present, for example REQUEST_VALIDATION_FAILED. "
+                                + "It cannot be derived from type: docs/api/errors.md lists each pair."))
                 .addProperty("errors", new ArraySchema().items(validation).description("Present only for supported Bean Validation failures."));
         problem.setRequired(List.of("type", "title", "status"));
         return new OpenAPI()
@@ -125,16 +152,19 @@ public class OpenApiConfiguration {
             responses.putIfAbsent("406", problemResponse("Requested response media type is not supported."));
             responses.putIfAbsent("500", problemResponse("Technical uncertainty; sanitized failure without implementation details."));
             responses.putIfAbsent("503", problemResponse("Identity verification is temporarily unavailable; retry with bounded backoff."));
-            var retryAfter = new StringSchema()._enum(java.util.List.of("1", "5"));
-            responses.get("503").addHeaderObject("Retry-After", new Header().schema(retryAfter)
-                    .description("Seconds: 1 after a temporary failure of the database, identity resolution included; 5 while no public key of the issuer is held."));
+            responses.get("503").addHeaderObject("Retry-After", new Header().schema(new StringSchema())
+                    .description("Seconds to wait. Today it is 1 after a temporary failure of the database, identity "
+                            + "resolution included, and 5 while no public key of the issuer is held. A later 1.x "
+                            + "release may change these values."));
             for (var parameter : handler.getMethodParameters()) {
                 if (parameter.hasParameterAnnotation(RequestBody.class)) {
+                    declareSizeLimit(responses);
                     responses.putIfAbsent("415", problemResponse("Request representation is not supported."));
                 }
             }
             var controller = handler.getBeanType().getSimpleName();
-            responses.get("401").addHeaderObject("WWW-Authenticate", new Header().schema(new StringSchema()._const("Bearer")));
+            responses.get("401").addHeaderObject("WWW-Authenticate", new Header().schema(new StringSchema())
+                    .description("The scheme is Bearer. A later 1.x release may add parameters after it."));
             responses.get("405").addHeaderObject("Allow", new Header().description("HTTP methods supported by the requested path.").schema(new StringSchema()));
             if (controller.equals("IdentityBootstrapController")) {
                 responses.get("401").setDescription("Missing or invalid bearer authentication. A valid verified external identity need not have an internal binding on these bootstrap routes.");
@@ -148,6 +178,16 @@ public class OpenApiConfiguration {
             }
             return operation;
         };
+    }
+
+    /** Declares the body size limit that one filter applies to every operation; an adapter's own 413 keeps its text. */
+    private static void declareSizeLimit(ApiResponses responses) {
+        var own = responses.get("413");
+        if (own == null) {
+            responses.addApiResponse("413", problemResponse("The request body is larger than the server accepts."));
+        } else {
+            own.setDescription(own.getDescription() + " A body larger than the server accepts gets the same answer.");
+        }
     }
 
     /** Refers every shared error to one bounded wire schema instead of copying exception classes. */

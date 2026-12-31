@@ -81,8 +81,8 @@ for (const [components, field, maximum] of [
   for (const component of components) verify(component, field, cases, undefined);
 }
 for (const [components, field, maximum] of [
-  [['CatalogVariantCreate', 'CatalogVariantUpdate', 'CatalogVariantView', 'CatalogVariantSummary'], 'sku', 64],
-  [['CatalogVariantCreate', 'CatalogVariantUpdate', 'CatalogVariantView'], 'mpn', 70],
+  [['CatalogVariantCreate', 'CatalogVariantUpdate'], 'sku', 64],
+  [['CatalogVariantCreate', 'CatalogVariantUpdate'], 'mpn', 70],
   [['ProductVariantAttribute'], 'value', 256],
 ]) {
   const cases = [['', false], [' ', false], ['value', true], ['a b', true],
@@ -93,14 +93,24 @@ for (const [components, field, maximum] of [
 for (const [component, field, value] of [
   ['CatalogProductCreate', 'slug', 'valid-slug'],
   ['ProductVariantAttribute', 'key', 'color'],
-  ['CatalogPriceView', 'currencyCode', 'BRL'],
-  ['InventoryMovement', 'reason', 'LOCAL_RECEIPT'],
+  ['CreateOrderRequest', 'currencyCode', 'BRL'],
 ]) {
   for (const flags of ['', 'u']) {
     const pattern = new RegExp(schemas[component].properties[field].pattern, flags);
     assert.equal(pattern.test(value), true);
     assert.equal(pattern.test(value + '\n'), false, `${component}.${field} must consume final newline`);
     checks += 2;
+  }
+}
+// The pattern of a reason code is not anchored: it needs a code, and it does not limit what is around the code.
+for (const component of ['InventoryReceiptRequest', 'InventoryAdjustmentRequest', 'InventoryPolicyRequest',
+  'InventorySafetyRequest']) {
+  for (const flags of ['', 'u']) {
+    const pattern = new RegExp(schemas[component].properties.reason.pattern, flags);
+    for (const [value, expected] of [['LOCAL_RECEIPT', true], ['local', false], ['', false]]) {
+      assert.equal(pattern.test(value), expected, `${component}.reason, value=${JSON.stringify(value)}`);
+      checks++;
+    }
   }
 }
 console.log(`PASS: ${checks} generated OpenAPI string cases in ECMAScript legacy and Unicode modes`);

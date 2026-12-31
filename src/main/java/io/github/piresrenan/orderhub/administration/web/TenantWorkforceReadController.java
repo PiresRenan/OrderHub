@@ -188,9 +188,10 @@ public final class TenantWorkforceReadController {
             @Parameter(description = TENANT_DESCRIPTION, schema = @Schema(type = "string", format = "uuid")) @PathVariable UUID tenantId,
             @Parameter(description = LIMIT_DESCRIPTION, schema = @Schema(type = "integer", minimum = "1", maximum = "100", defaultValue = "50"))
             @RequestParam(defaultValue = AdministrativePaging.DEFAULT_LIMIT) int limit,
-            @Parameter(description = "Exclusive cursor: the nextAfterCode of the previous page.", schema = @Schema(type = "string", pattern = "^[A-Z][A-Z0-9_]{2,63}$"))
+            @Parameter(description = "Exclusive cursor: the nextAfterCode of the previous page.", schema = @Schema(type = "string", pattern = AdministrativePaging.CODE_PATTERN))
             @RequestParam(required = false) String afterCode) {
-        return privateResponse(workforce.roles(actor.userId(), tenantId, afterCode, AdministrativePaging.limit(limit)));
+        return privateResponse(workforce.roles(actor.userId(), tenantId, AdministrativePaging.afterCode(afterCode),
+                AdministrativePaging.limit(limit)));
     }
 
     private static <T> ResponseEntity<T> privateResponse(T body) {

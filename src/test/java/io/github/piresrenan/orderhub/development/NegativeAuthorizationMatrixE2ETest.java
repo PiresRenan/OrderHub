@@ -40,6 +40,8 @@ class NegativeAuthorizationMatrixE2ETest {
 
     private static final Path SNAPSHOT = Path.of("docs", "api", "openapi.snapshot.json");
     private static final ObjectMapper JSON = new ObjectMapper();
+    /** The largest request body the server reads, as {@code orderhub.http.max-request-body-bytes} sets it. */
+    private static final int BODY_LIMIT = 1_048_576;
 
     /** Who may call an operation and how the contract refuses everyone else. */
     private enum Kind {
@@ -185,6 +187,17 @@ class NegativeAuthorizationMatrixE2ETest {
             var names = new ArrayList<String>();
             for (var parameter : node.path("parameters")) {
                 if ("path".equals(parameter.path("in").asString())) {
+                    names.add(parameter.path("name").asString());
+                }
+            }
+            return names;
+        }
+
+        /** The query parameters without which the request is malformed. */
+        List<String> requiredQueryParameters() {
+            var names = new ArrayList<String>();
+            for (var parameter : node.path("parameters")) {
+                if ("query".equals(parameter.path("in").asString()) && parameter.path("required").asBoolean(false)) {
                     names.add(parameter.path("name").asString());
                 }
             }
@@ -367,7 +380,7 @@ class NegativeAuthorizationMatrixE2ETest {
         // Covers: one byte over the limit with a declared length and as a chunked stream, exactly the limit, an endless
         // stream, and an oversized body without a token.
         // Prevents: reading what is already too large, trusting a missing header, and 413 before authentication.
-        var limit = 1_048_576;
+        var limit = BODY_LIMIT;
         var staff = token("staff");
         var url = e2e.app + "/catalog/products";
         var client = java.net.http.HttpClient.newHttpClient();
@@ -394,6 +407,137 @@ class NegativeAuthorizationMatrixE2ETest {
         }
         assertThat(exact.statusCode()).as("a body of exactly the limit reaches the controller").isEqualTo(400);
         assertThat(anonymous.statusCode()).as("no token is refused before the body is read").isEqualTo(401);
+    }
+
+    @Test
+    void everyOperationWithABodyRefusesATooLargeOneAsTheContractDeclares() throws Exception {
+        // Why: one filter limits the body of every operation, so every operation with a body can answer 413.
+        // Covers: each of those operations of the stored contract over a real socket, with a body above the limit;
+        // SeededE2E compares each answer with the contract, and no case changes data.
+        // Prevents: a client that meets a 413 the contract does not declare, today or in a new operation (#41).
+        var failures = new ArrayList<String>();
+        var sent = 0;
+        for (var operation : operations) {
+            if (operation.hasBody()) {
+                sent++;
+                refused(failures, operation, "with a body above the limit", "OVERSIZED_BODY", null, null, 413,
+                        "REQUEST_TOO_LARGE");
+            }
+        }
+        assertThat(sent).as("operations with a body").isEqualTo(32);
+        assertThat(failures).as("answers to a body above the limit").isEmpty();
+    }
+
+    @Test
+    void aMissingQueryParameterIsRefusedAsTheContractDeclares() throws Exception {
+        // Why: the framework answers a missing parameter on its own, without the type and the code of every other
+        // refusal, so a client could not tell what it did wrong.
+        // Covers: each required query parameter of the stored contract, left out one at a time over a real socket by a
+        // caller who may use the operation; SeededE2E compares each answer with the contract, and no case changes data.
+        // Prevents: a refusal without its type and code, today or in a new operation (#41).
+        var failures = new ArrayList<String>();
+        var omissions = 0;
+        for (var operation : operations) {
+            for (var name : operation.requiredQueryParameters()) {
+                omissions++;
+                refused(failures, operation, "without " + name, "VALID_BODY", null, name, 400,
+                        "REQUEST_BINDING_FAILED");
+            }
+        }
+        assertThat(omissions).as("required query parameters of the contract").isPositive();
+        assertThat(failures).as("answers to a missing query parameter").isEmpty();
+    }
+
+    @Test
+    void aBlankValueInThePathIsRefusedAsTheContractDeclares() throws Exception {
+        // Why: a blank identifier converts to no value at all, and the framework answers that on its own, without the
+        // type and the code of every other refusal.
+        // Covers: each path parameter of each operation of the stored contract, blank one at a time over a real socket,
+        // by a caller who may use the operation; SeededE2E compares each answer with the contract.
+        // Prevents: a refusal without its type and code, and a module that changes the code it uses today (#41).
+        var failures = new ArrayList<String>();
+        var cases = 0;
+        for (var operation : operations) {
+            for (var name : operation.pathParameters()) {
+                cases++;
+                refused(failures, operation, "with a blank " + name, "VALID_BODY", Map.of(name, " "), null, 400,
+                        codeOfABlankValue(operation, name));
+            }
+        }
+        assertThat(cases).as("path parameters of the contract").isPositive();
+        assertThat(failures).as("answers to a blank value in the path").isEmpty();
+    }
+
+    /**
+     * The code with which each module refuses a blank value in the path. A currency, a permission code and an
+     * identifier that the client chooses are text for the controller, which refuses them itself.
+     */
+    private static String codeOfABlankValue(Operation operation, String name) {
+        var text = List.of("currency", "permissionCode").contains(name)
+                || List.of("platformEstablishTenant tenantId", "platformEstablishOrganization organizationId",
+                        "identityEstablishCustomer customerId").contains(operation.id() + " " + name);
+        return switch (operation.path().split("/")[1]) {
+            case "orders" -> "REQUEST_BINDING_FAILED";
+            case "catalog" -> text ? "invalid-catalog-request" : "catalog-request-rejected";
+            case "inventory" -> "inventory-request-rejected";
+            case "platform", "organizations" ->
+                text ? "invalid-administration-request" : "administration-request-rejected";
+            case "administration", "identity", "tenants" ->
+                text ? "invalid-identity-lifecycle-request" : "identity-lifecycle-request-rejected";
+            default -> throw new IllegalStateException("No code for a blank value in " + operation.path()
+                    + ": add it to codeOfABlankValue");
+        };
+    }
+
+    /**
+     * Sends a malformed request as a caller who may use the operation, and collects each way in which the answer is
+     * not the expected refusal or not one the contract declares.
+     */
+    private void refused(List<String> failures, Operation operation, String defect, String proof,
+            Map<String, String> override, String omitted, int status, String code) throws Exception {
+        var row = TABLE.get(operation.id());
+        var persona = row != null ? row.holder() : EXCEPTIONS.get(operation.id()).personas().getFirst();
+        var label = operation.id() + " " + defect;
+        try {
+            var answer = send(operation, persona, "alpha", proof, override, omitted);
+            expect(failures, label, answer.status(), status);
+            if (!answer.body().contains("\"code\":\"" + code + "\"")) {
+                failures.add(label + ": the code is not " + code);
+            }
+        } catch (AssertionError undeclared) {
+            failures.add(label + ": " + undeclared.getMessage());
+        }
+    }
+
+    @Test
+    void aMultipartRequestIsAnsweredLikeAnyOtherThatIsNotJson() throws Exception {
+        // Why: the API takes JSON only, so nothing may take a request apart before its operation is known: a mistake of
+        // the client would be answered as a failure of the server.
+        // Covers: multipart with and without a boundary, over a real socket, on ordersCreate (the shared handler), on
+        // platformEstablishTenant (the handler of a module) and on catalogProducts, a read that ignores the body. Each
+        // answer is compared with the contract.
+        // Prevents: a 500 for a media type that the operation does not take (#41).
+        var expected = Map.of("ordersCreate", "415 UNSUPPORTED_MEDIA_TYPE",
+                "platformEstablishTenant", "415 administration-request-rejected", "catalogProducts", "200");
+        for (var type : List.of("multipart/form-data", "multipart/form-data; boundary=x")) {
+            var answers = Map.of("ordersCreate", multipart("POST", "/orders", "customer", type),
+                    "platformEstablishTenant",
+                    multipart("PUT", "/platform/tenants/" + UUID.randomUUID(), "platform", type),
+                    "catalogProducts", multipart("GET", "/catalog/products", "staff", type));
+            assertThat(answers).as(type).isEqualTo(expected);
+        }
+    }
+
+    /** Sends one part as {@code type} and compares the answer with the contract; returns its status and its code. */
+    private String multipart(String method, String path, String persona, String type) throws Exception {
+        var part = "--x\r\nContent-Disposition: form-data; name=\"f\"\r\n\r\nv\r\n--x--\r\n";
+        var request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(e2e.app + path))
+                .timeout(java.time.Duration.ofSeconds(15)).header("Authorization", "Bearer " + token(persona))
+                .header("X-Tenant-Id", e2e.tenant("alpha")).header("Content-Type", type)
+                .method(method, java.net.http.HttpRequest.BodyPublishers.ofString(part)).build();
+        var response = java.net.http.HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+        new ContractConformance(contract).check(response);
+        return (response.statusCode() + " " + JSON.readTree(response.body()).path("code").asString("")).strip();
     }
 
     @Test
@@ -609,10 +753,17 @@ class NegativeAuthorizationMatrixE2ETest {
 
     /**
      * Sends one request and verifies that no readable table changed. {@code proof} selects the body: a valid one built from
-     * the contract, an empty one, a valid body for an unknown target, or a credential that was never issued.
+     * the contract, an empty one, a valid body for an unknown target, a credential that was never issued, or a body
+     * above the size limit.
      */
     private Answer send(Operation operation, String persona, String tenantKey, String proof, Map<String, String> override)
             throws Exception {
+        return send(operation, persona, tenantKey, proof, override, null);
+    }
+
+    /** The same request without the query parameter {@code omitted}; null leaves none out. */
+    private Answer send(Operation operation, String persona, String tenantKey, String proof,
+            Map<String, String> override, String omitted) throws Exception {
         var before = fingerprint();
         var values = new HashMap<String, String>();
         for (var name : operation.pathParameters()) {
@@ -632,21 +783,22 @@ class NegativeAuthorizationMatrixE2ETest {
         }
         var path = operation.path();
         for (var entry : values.entrySet()) {
-            path = path.replace("{" + entry.getKey() + "}", URLEncoder.encode(entry.getValue(), StandardCharsets.UTF_8));
+            path = path.replace("{" + entry.getKey() + "}",
+                    URLEncoder.encode(entry.getValue(), StandardCharsets.UTF_8).replace("+", "%20"));
         }
-        // A required Customer selector in the query: without it the request would be refused as malformed.
-        for (var parameter : operation.node().path("parameters")) {
-            if ("query".equals(parameter.path("in").asString()) && "customerId".equals(parameter.path("name").asString())) {
-                path += "?customerId=" + e2e.customer("alpha-linked");
-                if ("storefrontVariants".equals(operation.id())) {
-                    path += "&currency=BRL";
-                }
+        // Without a required query parameter the request would be refused as malformed.
+        var separator = "?";
+        for (var name : operation.requiredQueryParameters()) {
+            if (!name.equals(omitted)) {
+                path += separator + name + "=" + queryValue(operation, name);
+                separator = "&";
             }
         }
         Object body = null;
         if (operation.hasBody()) {
             body = switch (proof) {
                 case "EMPTY_BODY" -> Map.of();
+                case "OVERSIZED_BODY" -> Map.of("filler", " ".repeat(BODY_LIMIT));
                 case "UNKNOWN_CREDENTIAL" -> Map.of("credential", "Z".repeat(43));
                 default -> sample(operation.node().at("/requestBody/content/application~1json/schema"));
             };
@@ -706,6 +858,16 @@ class NegativeAuthorizationMatrixE2ETest {
             case "proofId", "intentId", "bindingId" -> UUID.randomUUID().toString();
             default -> throw new IllegalStateException("No value for path parameter " + name + " of " + operation.id()
                     + ": add it to pathValue");
+        };
+    }
+
+    /** The value of a required query parameter, taken from the seeded Tenant "alpha". */
+    private static String queryValue(Operation operation, String name) {
+        return switch (name) {
+            case "customerId" -> e2e.customer("alpha-linked");
+            case "currency" -> "BRL";
+            default -> throw new IllegalStateException("No value for query parameter " + name + " of " + operation.id()
+                    + ": add it to queryValue");
         };
     }
 

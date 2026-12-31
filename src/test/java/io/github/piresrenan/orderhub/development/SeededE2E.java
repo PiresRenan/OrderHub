@@ -25,10 +25,14 @@ import tools.jackson.databind.ObjectMapper;
  * <p>Every call crosses HTTP, Spring Security, JWT verification against the loopback issuer, internal identity,
  * Tenant resolution, authorization, the application service, a transaction and PostgreSQL. JDBC is exposed only for
  * asserting durable effects, never for performing the action under test.
+ *
+ * <p>Every response of the application that passes through this client is compared with the committed contract: its
+ * status, its media type and its body, whatever the suite asserts about it.
  */
 final class SeededE2E implements AutoCloseable {
     private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     private final ObjectMapper json = new ObjectMapper();
+    private final ContractConformance contract = ContractConformance.ofSnapshot();
     private final ConfigurableApplicationContext context;
     final String app;
     final String issuer;
@@ -123,8 +127,14 @@ final class SeededE2E implements AutoCloseable {
         if (tenantId != null) builder.header("X-Tenant-Id", tenantId);
         if (idempotencyKey != null) builder.header("Idempotency-Key", idempotencyKey);
         if (body != null) builder.header("Content-Type", "application/json");
-        return client.send(builder.method(method, body == null ? HttpRequest.BodyPublishers.noBody()
-                : HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
+        return conforming(client.send(builder.method(method, body == null ? HttpRequest.BodyPublishers.noBody()
+                : HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString()));
+    }
+
+    /** Fails when a response of the application is not one the contract declares; the issuer has no contract. */
+    private HttpResponse<String> conforming(HttpResponse<String> response) {
+        if (response.uri().toString().startsWith(app + "/")) contract.check(response);
+        return response;
     }
 
     /** The pool of the application account, as the running application uses it. */
@@ -133,10 +143,10 @@ final class SeededE2E implements AutoCloseable {
     /** Calls with the caller's trace context. */
     HttpResponse<String> traced(String method, String path, String bearer, String tenantId, String traceId)
             throws Exception {
-        return client.send(HttpRequest.newBuilder(URI.create(app + path)).timeout(Duration.ofSeconds(15))
+        return conforming(client.send(HttpRequest.newBuilder(URI.create(app + path)).timeout(Duration.ofSeconds(15))
                 .header("Authorization", "Bearer " + bearer).header("X-Tenant-Id", tenantId)
                 .header("traceparent", "00-" + traceId + "-00f067aa0ba902b7-01")
-                .method(method, HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString());
+                .method(method, HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString()));
     }
 
     List<String> beans(Class<?> type) { return java.util.List.of(context.getBeanNamesForType(type)); }
