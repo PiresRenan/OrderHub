@@ -86,6 +86,21 @@ function withoutItemsPath() {
     return document;
 }
 
+// A release as ADR-0003 says: pre-release goes to main by a merge commit, and the tag is there. HEAD is pre-release,
+// which does not contain the tag.
+function released() {
+    const directory = repository();
+    commit(directory, 'first files');
+    git(directory, 'switch', '-q', '-c', 'pre-release');
+    write(directory, SNAPSHOT, contract());
+    commit(directory, 'contract');
+    git(directory, 'switch', '-q', 'main');
+    git(directory, 'merge', '-q', '--no-ff', '-m', 'promotion', 'pre-release');
+    git(directory, 'tag', 'v1.0.0');
+    git(directory, 'switch', '-q', 'pre-release');
+    return directory;
+}
+
 function run(directory, candidate, environment = {}) {
     write(directory, 'candidate.json', candidate);
     return spawnSync(BASH, [SCRIPT, join(directory, 'candidate.json')], {
@@ -175,7 +190,7 @@ test('the highest reachable release is the one compared with', () => {
     assert.match(result.stdout, /v1\.10\.0/);
 });
 
-test('a tag that is not reachable from HEAD is ignored', () => {
+test('a release tag that is not in the history of HEAD is refused', () => {
     const directory = repository();
     write(directory, SNAPSHOT, contract());
     commit(directory, 'base');
@@ -186,8 +201,30 @@ test('a tag that is not reachable from HEAD is ignored', () => {
 
     const result = run(directory, withoutItemsPath());
 
-    assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /No release tag/);
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, /v9\.0\.0 is not in the history of HEAD.*merge commit.*ADR-0003/);
+    assert.doesNotMatch(result.stdout, /No release tag/);
+});
+
+test('after a merge commit brings main back, a breaking change fails', () => {
+    const directory = released();
+    git(directory, 'merge', '-q', '--no-ff', '-m', 'main goes back', 'main');
+
+    const result = run(directory, withoutItemsPath());
+
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, /Breaking changes against v1\.0\.0/);
+});
+
+test('after a squash of main, the release is still not in the history and is refused', () => {
+    const directory = released();
+    git(directory, 'merge', '-q', '--squash', 'main');
+    commit(directory, 'main, squashed');
+
+    const result = run(directory, withoutItemsPath());
+
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, /v1\.0\.0 is not in the history of HEAD.*merge commit/);
 });
 
 test('a tag without the committed copy fails', () => {
@@ -231,6 +268,13 @@ test('a git failure is an error, not "no release tag"', () => {
     const directory = mkdtempSync(join(tmpdir(), 'contract-check-nogit-'));
 
     const result = run(directory, contract(), { GIT_CEILING_DIRECTORIES: dirname(directory) });
+
+    assert.notEqual(result.status, 0, result.stdout);
+    assert.doesNotMatch(result.stdout, /No release tag/);
+});
+
+test('a repository without a commit is an error, not "no release tag"', () => {
+    const result = run(repository(), contract());
 
     assert.notEqual(result.status, 0, result.stdout);
     assert.doesNotMatch(result.stdout, /No release tag/);

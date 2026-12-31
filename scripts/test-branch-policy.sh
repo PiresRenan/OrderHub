@@ -4,7 +4,8 @@
 # Why:      the branch flow and the pull request title are the first gate of every change; the Dependabot branch
 #           exception must never admit a branch created by anyone else.
 # Covers:   valid and invalid task branches, Dependabot branches from the right and from another author, main from
-#           pre-release and from another branch, and valid and invalid titles.
+#           pre-release and from another branch, main going back into pre-release from a task branch and never from main
+#           itself, and valid and invalid titles.
 # Expected: each scenario yields exactly the expected exit status; any mismatch fails this test.
 set -euo pipefail
 
@@ -42,6 +43,8 @@ scenario FAIL "a Dependabot branch with no author" pre-release dependabot/maven/
 scenario FAIL "a Dependabot branch into main" main dependabot/maven/x 'build(deps): bump' 'dependabot[bot]'
 scenario PASS "main from pre-release" main pre-release "${title}" someone
 scenario FAIL "main from another branch" main feat/OH-12-add-thing "${title}" someone
+scenario FAIL "main itself into pre-release" pre-release main 'chore(release): bring main back' someone
+scenario PASS "a task branch that brings main back" pre-release chore/OH-22-sync-main 'chore(release): bring main back' someone
 scenario PASS "a valid title with a breaking mark" pre-release fix/OH-3-x 'fix(api)!: drop a field' someone
 scenario FAIL "a title without a type" pre-release feat/OH-12-add-thing 'add order idempotency' someone
 scenario FAIL "a title without a space after the colon" pre-release feat/OH-12-add-thing 'feat:add' someone
