@@ -8,22 +8,19 @@ regenerated is described in the [API guide](README.md).
 ## Policy
 
 - **1.x only adds.** A minor or patch release may add operations, optional
-  request fields, response fields and documentation. It does not remove
-  or rename an operation, a field or a status code, narrow what a request accepts, make an optional
-  request field required or change the type of a field.
+  request fields, response fields, error statuses and documentation. It does not
+  remove or rename an operation, a field or a status code, narrow what a request
+  accepts, make an optional request field required or change the type of a field.
+- **An error status can be new.** A client handles an error status that it does
+  not know by its class, `4xx` or `5xx`.
 - **Response values can grow.** The values that the description of a response
   field lists are the known ones. A client must accept a value it does not know:
-  adding one is not a breaking change in 1.x. A request may accept more values.
-- **What is closed in a response.** These do not change in 1.x: the list of a
-  field that has an `enum`, the range of an integer and a `format`. Seven objects
-  gain no field either. Six are the two answers of an issued credential, first
-  and repeated, which a client tells apart by their fields:
-  `StaffProvisioningIssuanceIssued` and `StaffProvisioningIssuanceReplay`,
-  `CustomerLinkIssuanceIssued` and `CustomerLinkIssuanceReplay`,
-  `ExternalIdentityLinkIssuanceIssued` and `ExternalIdentityLinkIssuanceReplay`.
-  The seventh is `ProductVariantAttribute`, which a request carries too.
-- **Text limits are for what a client sends.** The length and the pattern of a
-  text belong to a request. A response does not promise them.
+  adding one is not a breaking change in 1.x. A request may accept more values
+  too, unless a closed part of a response would then carry them.
+- **What a response writes is closed.** Every constraint in the schema or in a
+  header of a response stays as it is in 1.x, and the
+  [list](#what-is-closed-in-a-response) is below. What neither the schema nor this
+  page promises may change.
 - **Retirement is announced first.** An operation or field that is going to be
   removed is marked `deprecated` in the contract, and stays available for at
   least one further minor release after the one that marks it.
@@ -35,14 +32,49 @@ regenerated is described in the [API guide](README.md).
   JSON client reads back exactly; an Inventory adjustment delta is signed within
   the same magnitude. A larger value is rejected with `400`.
 
+## What is closed in a response
+
+The type of a field and the fields that are always present are closed by the rule
+above. These are the other constraints that a response writes today.
+`OpenApiContractTest` compares this list with the contract in both directions, so
+a new constraint needs its line here.
+
+- `enum`: `InventoryPolicyView.policy` and `OrderResponse.allocationOutcome`.
+- `minimum` and `maximum`: every integer that declares them.
+- `format`: every field and header that declares one.
+- `additionalProperties: false`: seven objects gain no field. Six are the two
+  answers of an issued credential, first and repeated, which a client tells apart
+  by their fields: `StaffProvisioningIssuanceIssued`,
+  `StaffProvisioningIssuanceReplay`, `CustomerLinkIssuanceIssued`,
+  `CustomerLinkIssuanceReplay`, `ExternalIdentityLinkIssuanceIssued` and
+  `ExternalIdentityLinkIssuanceReplay`. The seventh is `ProductVariantAttribute`,
+  because a request uses it too.
+- `minLength`, `maxLength` and `pattern`: `ProductVariantAttribute.key` and
+  `ProductVariantAttribute.value`, for the same reason. No other text of a
+  response has a length or a pattern.
+- `uniqueItems`: `CatalogProductView.categoryIds`.
+- `oneOf`: the answers that issue a credential, of
+  `identityIssueStaffProvisioning`, `identityIssueInitialStaffProvisioning`,
+  `identityIssueCustomerAccountProof` and `identityIssueExternalLinkProof`.
+- `const`: the header `Cache-Control: no-store`, in the answers that declare it.
+
 ## Checks
 
 On every change, `OpenApiSnapshotTest` compares the generated document with the
 committed copy, so each change to the contract is visible in review. Against a
 release, `scripts/check-contract-breaking-changes.sh` runs `oasdiff breaking
 --fail-on ERR` between the copy committed at the latest `vMAJOR.MINOR.PATCH`
-tag and the candidate document; any breaking change fails the build. Until the
-first release tag exists there is nothing to compare with and the check says so.
+tag and the candidate document. The build fails when an operation, a success
+status or a required response field is removed, when a request accepts less, and
+when a response body promises less: another type, null, a field that may be
+absent, a wider range, or a constraint of the list above that is gone.
+
+The check does not see all that this page promises. It accepts a header that is
+removed or whose constant changes, an error status or an optional response field
+that is removed, and an operation id or a schema that is renamed. It only warns
+about a request parameter that is removed and about a pattern that changes. The
+review of the committed copy has to stop those. Until the first release tag exists
+there is nothing to compare with and the check says so.
 
 ## For API consumers
 

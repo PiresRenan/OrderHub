@@ -1185,13 +1185,10 @@
             "type": "string"
           },
           "delta": {
-            "description": "Signed exact stock delta; nonzero, positive for RECEIPT. ADJUSTMENT may be negative within stock invariants.",
+            "description": "Signed exact stock delta: positive for a RECEIPT, positive or negative for an ADJUSTMENT, and not zero for either.",
             "format": "int64",
             "maximum": 9007199254740991,
             "minimum": -9007199254740991,
-            "not": {
-              "const": 0
-            },
             "type": "integer"
           },
           "occurredAt": {
@@ -2587,7 +2584,7 @@
     "description": "Admitted v1 business surface; existing paths have no /v1 prefix. Stateless bearer authentication, owner-controlled authorization and PostgreSQL transactions. See the repository API and security guides for integration and retry contracts.",
     "title": "OrderHub API",
     "version": "1.0.0",
-    "x-contract-digest": "sha384:50d06013e10a24b7e2299bfe360e0be8848bb9f035b21605d7d539cdd6288e8f5592165d330c3ba30b51a264200f9cee"
+    "x-contract-digest": "sha384:5ee0e23bfab35eb107063b9b589764d72af4c1d97df1dd88d597795f1d9cce0db3c1cc425f9ad754b7a489464b6a37b9"
   },
   "openapi": "3.1.0",
   "paths": {

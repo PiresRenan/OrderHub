@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -47,6 +48,10 @@ import tools.jackson.databind.json.JsonMapper;
 @Import(PostgreSqlTestConfiguration.class)
 @TestPropertySource(properties = {"orderhub.security.jwt.token-profile=GENERIC", "orderhub.security.jwt.algorithms=RS256"})
 class OpenApiContractTest {
+    private static final Path COMPATIBILITY = Path.of("docs", "api", "compatibility.md");
+    /** The keywords that give a schema its shape; the compatibility page closes them by its rule, without a list. */
+    private static final Set<String> SHAPE = Set.of("$ref", "description", "items", "properties", "required", "type");
+
     @Autowired MockMvc mvc;
     @Autowired JsonMapper json;
     @Autowired @Qualifier("requestMappingHandlerMapping") RequestMappingHandlerMapping mappings;
@@ -500,6 +505,22 @@ class OpenApiContractTest {
     }
 
     @Test
+    void theCompatibilityPageNamesEveryConstraintOfAResponse() throws Exception {
+        // Why: a constraint that a response writes is closed for all of 1.x, so a client must find each one in the
+        // policy, and nobody may add one without seeing that it closes something.
+        // Covers: every schema and header of every response, by keyword and by place, against the list of the page in
+        // both directions; a keyword that the page gives without a place is closed wherever it is.
+        // Prevents: a constraint without its line in the page, and a line that no constraint supports (#41).
+        var named = constraintsOfThePage();
+        var written = constraintsOfTheResponses(document());
+        named.forEach((keyword, places) -> {
+            if (places.isEmpty()) written.computeIfPresent(keyword, (same, everywhere) -> places);
+        });
+
+        assertThat(written).as("constraints of the responses, against %s", COMPATIBILITY).isEqualTo(named);
+    }
+
+    @Test
     void onlySevenResponseObjectsAdmitNoOtherField() throws Exception {
         // Why: a new response field is allowed in 1.x, except in an object that says it has no other.
         // Covers: the six halves of an issued or repeated credential, which a client tells apart by their fields, and
@@ -587,6 +608,62 @@ class OpenApiContractTest {
             }
         }
         node.forEach(child -> collectSchemas(child, document, found));
+    }
+
+    /** The list of the compatibility page: each line gives its keywords, a colon and the places, all as code. */
+    private static Map<String, Set<String>> constraintsOfThePage() throws Exception {
+        var page = Files.readString(COMPATIBILITY);
+        var title = "## What is closed in a response\n";
+        assertThat(page).contains(title);
+        var section = page.substring(page.indexOf(title) + title.length()).split("\n## ", 2)[0];
+        var line = Pattern.compile("((?:`[^`]+`(?:, | and )?)+): (.*)");
+        var named = new TreeMap<String, Set<String>>();
+        Stream.of(section.split("\n- ")).skip(1).map(text -> text.replaceAll("\\s+", " ").strip()).forEach(text -> {
+            var parts = line.matcher(text);
+            assertThat(parts.matches()).as("a line of the list: %s", text).isTrue();
+            code(parts.group(1)).forEach(keyword -> named.put(keyword, code(parts.group(2))));
+        });
+        return named;
+    }
+
+    /** The words that a text marks as code. */
+    private static Set<String> code(String text) {
+        return Pattern.compile("`([^`]+)`").matcher(text).results().map(word -> word.group(1))
+                .collect(Collectors.toCollection(TreeSet::new));
+    }
+
+    /** What the schemas and the headers of the responses constrain, by keyword and by place. */
+    private static Map<String, Set<String>> constraintsOfTheResponses(JsonNode document) {
+        var written = new TreeMap<String, Set<String>>();
+        responseSchemas(document).forEach((name, schema) -> collectConstraints(name, schema, written));
+        document.path("paths").forEach(path -> path.forEach(operation -> {
+            var id = operation.path("operationId").asString();
+            operation.path("responses").forEach(response -> {
+                response.path("content").forEach(media -> collectConstraints(id, media.path("schema"), written));
+                response.path("headers").properties().forEach(header ->
+                        collectConstraints(header.getKey(), header.getValue().path("schema"), written));
+            });
+        }));
+        return written;
+    }
+
+    private static void collectConstraints(String place, JsonNode schema, Map<String, Set<String>> written) {
+        schema.properties().stream().filter(entry -> !SHAPE.contains(entry.getKey())).forEach(entry -> {
+            var keyword = entry.getKey();
+            var value = entry.getValue();
+            // A list of one value is a constant, and a constant is part of what is closed.
+            if ("const".equals(keyword) || "enum".equals(keyword) && value.size() == 1) {
+                var constant = value.isArray() ? value.get(0) : value;
+                written.computeIfAbsent("const", absent -> new TreeSet<>()).add(place + ": " + constant.asString());
+            } else {
+                written.computeIfAbsent(value.isBoolean() && !value.asBoolean() ? keyword + ": false" : keyword,
+                        absent -> new TreeSet<>()).add(place);
+            }
+        });
+        schema.path("properties").properties().forEach(field ->
+                collectConstraints(place + "." + field.getKey(), field.getValue(), written));
+        if (schema.has("items")) collectConstraints(place + "[]", schema.path("items"), written);
+        schema.path("oneOf").forEach(alternative -> collectConstraints(place, alternative, written));
     }
 
     /** Every place below a node that limits the length or the pattern of a text. */

@@ -85,8 +85,8 @@ final class HttpSchemaContract {
         var delta = property(schemas, "InventoryMovement", "delta");
         delta.setMinimum(BigDecimal.valueOf(-9_007_199_254_740_991L));
         delta.setMaximum(BigDecimal.valueOf(9_007_199_254_740_991L));
-        delta.setNot(new Schema<>()._const(0));
-        delta.setDescription("Signed exact stock delta; nonzero, positive for RECEIPT. ADJUSTMENT may be negative within stock invariants.");
+        delta.setDescription("Signed exact stock delta: positive for a RECEIPT, positive or negative for an "
+                + "ADJUSTMENT, and not zero for either.");
         property(schemas, "InventoryAdjustmentRequest", "delta").setNot(new Schema<>()._const(0));
         property(schemas, "InventoryMovement", "occurredAt").setDescription("UTC occurrence instant, persisted at microsecond precision and retained on replay.");
         property(schemas, "CreateOrderRequest", "items").setMaxItems(maxOrderItems);
