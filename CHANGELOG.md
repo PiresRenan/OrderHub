@@ -6,6 +6,12 @@ The project follows Semantic Versioning.
 
 ## [Unreleased]
 
+### License and project metadata (#76)
+
+- OrderHub is proprietary software: the terms are in `LICENSE`, and the README and the integration guides point to it.
+- The POM declares OrderHub's own license, developer and addresses, and the build fails if one of them is inherited
+  from the Spring Boot parent again.
+
 ### Data terms, purge and erasure (#81)
 
 - One-time proofs are removed 30 days after they expire (proposed term); a retry with the `operationId` of a removed

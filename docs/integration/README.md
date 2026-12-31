@@ -5,6 +5,8 @@ users; OrderHub resolves its own User, membership, persona, role, permission and
 resource ownership. These are separate checks. OAuth scopes and Cognito groups
 never grant business authority by themselves.
 
+Integrating with OrderHub needs prior written permission: see the [LICENSE](../../LICENSE).
+
 ## Browser, mobile and optional BFF
 
 A browser SPA can call the API directly. Register a **public Cognito app client
