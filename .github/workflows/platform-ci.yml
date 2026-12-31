@@ -264,13 +264,18 @@ jobs:
           echo "${exposed_ports}" |
             grep --fixed-strings '"8443/tcp"'
 
-          # Synthetic private-key material must never enter the image.
+          # Synthetic private-key material must never enter the image. Root reads
+          # every file, and the script is the one that its self-test proves.
+          bash scripts/test-check-key-material.sh
+
           docker run \
             --rm \
+            --user 0 \
             --entrypoint sh \
-            --env KEY_CANARY="$(head -n 1 /tmp/orderhub-tls/key-canary.txt)" \
+            --volume "${PWD}/scripts/check-key-material.sh:/check/check-key-material.sh:ro" \
+            --volume /tmp/orderhub-tls/key-canary.txt:/check/keys.txt:ro \
             "${ORDERHUB_IMAGE}" \
-            -c '! grep -rqF -- "${KEY_CANARY}" /application /etc 2>/dev/null'
+            /check/check-key-material.sh /check/keys.txt /application /etc
 
           docker run \
             --rm \
@@ -636,6 +641,12 @@ jobs:
             --timeout 180s \
             job/orderhub-migrate
 
+          # Synthetic key material must never reach logs. Every pod that loads a
+          # key is read before it is replaced or removed, here and below: these
+          # pods loaded leaf.key and refused to start on the empty schema.
+          bash scripts/test-check-pod-logs.sh
+          bash scripts/check-pod-logs.sh orderhub-local /tmp/orderhub-tls/key-canary.txt
+
           kubectl rollout restart \
             deployment/orderhub \
             --namespace orderhub-local
@@ -858,27 +869,10 @@ jobs:
             wait "${forward}" 2>/dev/null || true
           }
 
-          # Synthetic key material must never reach logs. Each pod generation is
-          # inspected before it is replaced, so no generation's logs are lost. The
-          # log is saved first, and a kubectl that fails stops the step here.
-          bash scripts/test-check-log-key-material.sh
-
-          verify_logs_free_of_key_material() {
-            kubectl logs \
-              --namespace orderhub-local \
-              --selector app.kubernetes.io/name=orderhub \
-              --tail=-1 \
-              > /tmp/orderhub-pods.log
-
-            bash scripts/check-log-key-material.sh \
-              /tmp/orderhub-pods.log \
-              /tmp/orderhub-tls/key-canary.txt
-          }
-
           verify_service_tls "$(openssl x509 -noout -serial -in /tmp/orderhub-tls/leaf.crt)"
 
-          # Original pods, which loaded leaf.key, before the restart deletes them.
-          verify_logs_free_of_key_material
+          # These pods loaded leaf.key, and the restart deletes them.
+          bash scripts/check-pod-logs.sh orderhub-local /tmp/orderhub-tls/key-canary.txt
 
           # Leaf rotation: update the Secret, then an explicit rolling restart
           # under maxUnavailable 0. Hot reload is intentionally not relied upon.
@@ -908,7 +902,7 @@ jobs:
           verify_service_tls "$(openssl x509 -noout -serial -in /tmp/orderhub-tls/rotated.crt)"
 
           # Replacement pods, which loaded rotated.key.
-          verify_logs_free_of_key_material
+          bash scripts/check-pod-logs.sh orderhub-local /tmp/orderhub-tls/key-canary.txt
 
           endpoint_count="$(
             kubectl get endpointslice \
@@ -1067,6 +1061,8 @@ jobs:
               --output name
           )"
 
+          bash scripts/check-pod-logs.sh "${namespace}" /tmp/orderhub-tls/key-canary.txt
+
           kubectl rollout restart \
             deployment/orderhub \
             --namespace "${namespace}"
@@ -1104,6 +1100,11 @@ jobs:
         if: success()
         shell: bash
         run: |
+          set -euo pipefail
+
+          # The last pods of this cluster, before it takes their logs with it.
+          bash scripts/check-pod-logs.sh orderhub-local /tmp/orderhub-tls/key-canary.txt
+
           kind delete cluster \
             --name orderhub-dev
 
@@ -1325,6 +1326,9 @@ jobs:
           )"
 
           test "${endpoint_count}" -eq 2
+
+          # These pods loaded leaf.key too, and the cleanup removes the cluster.
+          bash scripts/check-pod-logs.sh orderhub-scale /tmp/orderhub-tls/key-canary.txt
 
       # Cleanup is intentionally unconditional because a failed assertion must
       # not leave kind nodes or Compose workloads consuming runner resources.
