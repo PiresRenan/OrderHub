@@ -414,6 +414,12 @@ function fullContract() {
     };
 }
 
+// The object of a response, now an allOf of itself and one more field.
+function asAllOf(document) {
+    const { schemas } = document.components;
+    schemas.Item = { allOf: [schemas.Item, { type: 'object', properties: { extra: { type: 'string' } } }] };
+}
+
 const read = (document) => document.paths['/items'].get;
 const create = (document) => document.paths['/items'].post;
 const fields = (document, schema) => document.components.schemas[schema].properties;
@@ -485,6 +491,7 @@ const ALLOWED = {
         read(document).parameters.push({ name: 'extra', in: 'query', schema: { type: 'string' } });
     },
     'a response field': (document) => { fields(document, 'Item').extra = { type: 'string' }; },
+    'a response field that comes in an allOf': asAllOf,
     'an error status': (document) => {
         read(document).responses[409] = { description: 'conflict', content: json(ref('Problem')) };
     },
@@ -533,6 +540,17 @@ for (const [description, change] of Object.entries(ALLOWED)) {
         assert.match(result.stdout, /No breaking changes against v1\.4\.0/);
     });
 }
+
+test('a required response field that is removed under an allOf is refused, and only for that', () => {
+    const result = runAgainstFullContract((document) => {
+        withoutRequired(document, 'id');
+        asAllOf(document);
+    });
+
+    assert.equal(result.status, 1, result.stdout);
+    assert.deepEqual([...result.stdout.matchAll(/\[([a-z-]+)\]/g)].map((match) => match[1]),
+        ['response-required-property-removed'], result.stdout);
+});
 
 test('a higher major version shows a change that only the raised rules find and still passes', () => {
     const result = runAgainstFullContract((document) => {

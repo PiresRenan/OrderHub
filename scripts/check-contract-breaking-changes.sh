@@ -14,6 +14,8 @@
 # oasdiff alone accepts or only warns about, such as removing an operation that is already deprecated. The file takes
 # no comments: check-contract-breaking-changes.test.mjs has a case for each rule in it.
 #
+# An allOf is merged before the comparison: it counts as the object that it describes.
+#
 # The oasdiff program comes from the OASDIFF variable (default: oasdiff on PATH).
 set -euo pipefail
 
@@ -71,6 +73,7 @@ fi
 echo "Comparing the contract with the copy committed at $latest."
 status=0
 "$oasdiff" breaking "$(native "$previous")" "$(native "$candidate")" --fail-on ERR --allow-external-refs=false \
+  --flatten-allof \
   --severity-levels "$(native "$(dirname "${BASH_SOURCE[0]}")/contract-severity-levels.txt")" || status=$?
 
 # Exit status 1 is "breaking changes found"; any other one means that oasdiff could not compare.
