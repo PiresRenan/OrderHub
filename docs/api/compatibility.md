@@ -13,8 +13,17 @@ regenerated is described in the [API guide](README.md).
   request field required or change the type of a field.
 - **Response values can grow.** The values that the description of a response
   field lists are the known ones. A client must accept a value it does not know:
-  adding one is not a breaking change in 1.x. A response field that has an `enum`
-  is closed: its list does not change in 1.x. A request may accept more values.
+  adding one is not a breaking change in 1.x. A request may accept more values.
+- **What is closed in a response.** These do not change in 1.x: the list of a
+  field that has an `enum`, the range of an integer and a `format`. Seven objects
+  gain no field either. Six are the two answers of an issued credential, first
+  and repeated, which a client tells apart by their fields:
+  `StaffProvisioningIssuanceIssued` and `StaffProvisioningIssuanceReplay`,
+  `CustomerLinkIssuanceIssued` and `CustomerLinkIssuanceReplay`,
+  `ExternalIdentityLinkIssuanceIssued` and `ExternalIdentityLinkIssuanceReplay`.
+  The seventh is `ProductVariantAttribute`, which a request carries too.
+- **Text limits are for what a client sends.** The length and the pattern of a
+  text belong to a request. A response does not promise them.
 - **Retirement is announced first.** An operation or field that is going to be
   removed is marked `deprecated` in the contract, and stays available for at
   least one further minor release after the one that marks it.

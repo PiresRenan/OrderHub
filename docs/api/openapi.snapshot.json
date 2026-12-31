@@ -252,7 +252,6 @@
         "properties": {
           "description": {
             "description": "Optional description, at most 4000 Unicode code points",
-            "maxLength": 4000,
             "type": [
               "string",
               "null"
@@ -265,7 +264,6 @@
           },
           "name": {
             "description": "Required nonblank name; surrounding Unicode whitespace is normalized",
-            "maxLength": 160,
             "type": "string"
           },
           "parentCategoryId": {
@@ -285,9 +283,6 @@
           },
           "slug": {
             "description": "Preserved URL-oriented identifier; no normalization",
-            "maxLength": 256,
-            "minLength": 2,
-            "pattern": "^(?:[A-Za-z0-9_-]+)(?![\\s\\S])",
             "type": "string"
           }
         },
@@ -327,9 +322,6 @@
         "properties": {
           "currencyCode": {
             "description": "Recognized canonical uppercase ISO 4217 currency",
-            "maxLength": 3,
-            "minLength": 3,
-            "pattern": "^(?:[A-Z]{3})(?![\\s\\S])",
             "type": "string"
           },
           "minorUnits": {
@@ -492,7 +484,6 @@
         "properties": {
           "brand": {
             "description": "Optional nonblank brand, normalized surrounding Unicode whitespace",
-            "maxLength": 120,
             "type": [
               "string",
               "null"
@@ -509,7 +500,6 @@
           },
           "description": {
             "description": "Optional description, at most 4000 Unicode code points",
-            "maxLength": 4000,
             "type": [
               "string",
               "null"
@@ -522,7 +512,6 @@
           },
           "name": {
             "description": "Required nonblank name; surrounding Unicode whitespace is normalized",
-            "maxLength": 160,
             "type": "string"
           },
           "revision": {
@@ -534,9 +523,6 @@
           },
           "slug": {
             "description": "Preserved URL-oriented identifier; no normalization",
-            "maxLength": 256,
-            "minLength": 2,
-            "pattern": "^(?:[A-Za-z0-9_-]+)(?![\\s\\S])",
             "type": "string"
           },
           "status": {
@@ -676,9 +662,6 @@
             "type": "integer"
           },
           "sku": {
-            "maxLength": 64,
-            "minLength": 1,
-            "pattern": "^(?![\\s\\S]*[\\u0000-\\u001F\\u007F-\\u009F])(?:[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[^\\uD800-\\uDFFF\\u0009-\\u000D\\u001C-\\u0020\\u1680\\u2000-\\u2006\\u2008-\\u200A\\u2028\\u2029\\u205F\\u3000\\u00A0\\u2007\\u202F])(?:(?:[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[^\\uD800-\\uDFFF]){0,62}(?:[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[^\\uD800-\\uDFFF\\u0009-\\u000D\\u001C-\\u0020\\u1680\\u2000-\\u2006\\u2008-\\u200A\\u2028\\u2029\\u205F\\u3000\\u00A0\\u2007\\u202F]))?(?![\\s\\S])",
             "type": "string"
           },
           "status": {
@@ -768,7 +751,6 @@
           },
           "displayName": {
             "description": "Optional nonblank display name; surrounding Unicode whitespace is normalized",
-            "maxLength": 160,
             "type": [
               "string",
               "null"
@@ -776,7 +758,6 @@
           },
           "gtin": {
             "description": "Optional numeric GTIN of 8, 12, 13 or 14 digits with a valid GS1 check digit",
-            "pattern": "^(?:([0-9]{8}|[0-9]{12}|[0-9]{13}|[0-9]{14}))(?![\\s\\S])",
             "type": [
               "string",
               "null"
@@ -789,9 +770,6 @@
           },
           "mpn": {
             "description": "Optional nonblank manufacturer part number; no surrounding whitespace or controls",
-            "maxLength": 70,
-            "minLength": 1,
-            "pattern": "^(?![\\s\\S]*[\\u0000-\\u001F\\u007F-\\u009F])(?:[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[^\\uD800-\\uDFFF\\u0009-\\u000D\\u001C-\\u0020\\u1680\\u2000-\\u2006\\u2008-\\u200A\\u2028\\u2029\\u205F\\u3000\\u00A0\\u2007\\u202F])(?:(?:[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[^\\uD800-\\uDFFF]){0,68}(?:[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[^\\uD800-\\uDFFF\\u0009-\\u000D\\u001C-\\u0020\\u1680\\u2000-\\u2006\\u2008-\\u200A\\u2028\\u2029\\u205F\\u3000\\u00A0\\u2007\\u202F]))?(?![\\s\\S])",
             "type": [
               "string",
               "null"
@@ -811,9 +789,6 @@
           },
           "sku": {
             "description": "Merchant SKU, at most 64 Unicode code points; no surrounding whitespace or control characters",
-            "maxLength": 64,
-            "minLength": 1,
-            "pattern": "^(?![\\s\\S]*[\\u0000-\\u001F\\u007F-\\u009F])(?:[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[^\\uD800-\\uDFFF\\u0009-\\u000D\\u001C-\\u0020\\u1680\\u2000-\\u2006\\u2008-\\u200A\\u2028\\u2029\\u205F\\u3000\\u00A0\\u2007\\u202F])(?:(?:[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[^\\uD800-\\uDFFF]){0,62}(?:[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[^\\uD800-\\uDFFF\\u0009-\\u000D\\u001C-\\u0020\\u1680\\u2000-\\u2006\\u2008-\\u200A\\u2028\\u2029\\u205F\\u3000\\u00A0\\u2007\\u202F]))?(?![\\s\\S])",
             "type": "string"
           },
           "status": {
@@ -930,9 +905,6 @@
         "properties": {
           "credential": {
             "description": "One-time bearer secret; copy securely from the first response, never log it. Replay cannot recover it.",
-            "maxLength": 43,
-            "minLength": 43,
-            "pattern": "^[A-Za-z0-9_-]{43}(?![\\s\\S])",
             "type": "string"
           },
           "expiresAt": {
@@ -1079,9 +1051,6 @@
         "properties": {
           "credential": {
             "description": "One-time bearer secret; copy securely from the first response, never log it. Replay cannot recover it.",
-            "maxLength": 43,
-            "minLength": 43,
-            "pattern": "^[A-Za-z0-9_-]{43}(?![\\s\\S])",
             "type": "string"
           },
           "expiresAt": {
@@ -1235,7 +1204,6 @@
             "type": "string"
           },
           "reason": {
-            "pattern": "^[A-Z][A-Z0-9_]{0,63}(?![\\s\\S])",
             "type": "string"
           },
           "tenantId": {
@@ -2077,8 +2045,6 @@
           },
           "name": {
             "description": "Normalized Tenant name",
-            "maxLength": 120,
-            "minLength": 1,
             "type": "string"
           }
         },
@@ -2118,9 +2084,6 @@
         "properties": {
           "credential": {
             "description": "One-time bearer secret; copy securely from the first response, never log it. Replay cannot recover it.",
-            "maxLength": 43,
-            "minLength": 43,
-            "pattern": "^[A-Za-z0-9_-]{43}(?![\\s\\S])",
             "type": "string"
           },
           "expiresAt": {
@@ -2624,7 +2587,7 @@
     "description": "Admitted v1 business surface; existing paths have no /v1 prefix. Stateless bearer authentication, owner-controlled authorization and PostgreSQL transactions. See the repository API and security guides for integration and retry contracts.",
     "title": "OrderHub API",
     "version": "1.0.0",
-    "x-contract-digest": "sha384:b64545179b5beff8a29837071cd2a67626a953b571a3abeb855490127188d8f7868366d3ff460c5c6babb63b23c35751"
+    "x-contract-digest": "sha384:50d06013e10a24b7e2299bfe360e0be8848bb9f035b21605d7d539cdd6288e8f5592165d330c3ba30b51a264200f9cee"
   },
   "openapi": "3.1.0",
   "paths": {

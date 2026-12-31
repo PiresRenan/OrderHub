@@ -476,6 +476,48 @@ class OpenApiContractTest {
     }
 
     @Test
+    void aResponsePromisesNothingAboutTheLengthOrThePatternOfItsText() throws Exception {
+        // Why: a limit in a response closes the text for all of 1.x, although the client that sends it needs the limit
+        // and the one that receives it does not.
+        // Covers: every schema that only responses reach, with the schemas and the headers written in the response
+        // itself, and the one schema that both sides use, which keeps its limits.
+        // Prevents: a limit that comes back with a new annotation on a response (#41).
+        var document = document();
+        var requested = new TreeMap<String, JsonNode>();
+        var limits = new TreeSet<String>();
+        document.path("paths").properties().forEach(path -> path.getValue().properties().forEach(method -> {
+            collectSchemas(method.getValue().path("requestBody"), document, requested);
+            collectTextLimits(method.getKey() + " " + path.getKey(), method.getValue().path("responses"), limits);
+        }));
+        var answered = responseSchemas(document);
+        answered.forEach((name, schema) -> {
+            if (!requested.containsKey(name)) collectTextLimits(name, schema, limits);
+        });
+
+        assertThat(limits).as("limits of response text").isEmpty();
+        assertThat(answered.keySet()).filteredOn(requested::containsKey).containsExactly("ProductVariantAttribute");
+        assertThat(answered.get("ProductVariantAttribute").at("/properties/value/maxLength").asInt()).isEqualTo(256);
+    }
+
+    @Test
+    void onlySevenResponseObjectsAdmitNoOtherField() throws Exception {
+        // Why: a new response field is allowed in 1.x, except in an object that says it has no other.
+        // Covers: the six halves of an issued or repeated credential, which a client tells apart by their fields, and
+        // the attribute that a request carries too.
+        // Prevents: another object that closes without a decision (#41).
+        var closed = new TreeSet<String>();
+        responseSchemas(document()).forEach((name, schema) -> {
+            if (schema.path("additionalProperties").isBoolean()) closed.add(name);
+        });
+
+        assertThat(closed).containsExactly(
+                "CustomerLinkIssuanceIssued", "CustomerLinkIssuanceReplay",
+                "ExternalIdentityLinkIssuanceIssued", "ExternalIdentityLinkIssuanceReplay",
+                "ProductVariantAttribute",
+                "StaffProvisioningIssuanceIssued", "StaffProvisioningIssuanceReplay");
+    }
+
+    @Test
     void anExpectedPolicyOfNullIsInTheTypeAndInTheList() throws Exception {
         // Why: a validator applies the type and the list, so a null in the type alone is refused before it is sent.
         // Covers: the only list of the contract that admits null, and the wanted policy, which does not.
@@ -545,6 +587,16 @@ class OpenApiContractTest {
             }
         }
         node.forEach(child -> collectSchemas(child, document, found));
+    }
+
+    /** Every place below a node that limits the length or the pattern of a text. */
+    private static void collectTextLimits(String path, JsonNode node, Set<String> found) {
+        for (var keyword : List.of("minLength", "maxLength", "pattern")) {
+            // A field may itself have one of these names; its value is then a schema and not a limit.
+            if (node.path(keyword).isValueNode()) found.add(path + " " + keyword);
+        }
+        node.properties().forEach(child -> collectTextLimits(path + "." + child.getKey(), child.getValue(), found));
+        if (node.isArray()) node.forEach(child -> collectTextLimits(path + "[]", child, found));
     }
 
     /** The fields of the schemas by path: {@code Schema.field}, and {@code Schema.field[]} for the items of a list. */

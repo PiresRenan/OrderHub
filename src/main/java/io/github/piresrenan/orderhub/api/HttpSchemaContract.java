@@ -33,9 +33,11 @@ final class HttpSchemaContract {
         for (var name : List.of("CatalogVariantCreate", "CatalogVariantUpdate")) {
             normalizedText(property(schemas, name, "displayName"), 160, CATALOG_WHITESPACE, true, false);
         }
+        var requested = new HashSet<String>();
         api.getPaths().values().forEach(path -> path.readOperations().forEach(operation -> {
             if (operation.getRequestBody() != null && operation.getRequestBody().getContent() != null) {
-                operation.getRequestBody().getContent().values().forEach(media -> closeRequest(media.getSchema(), schemas, new HashSet<>()));
+                operation.getRequestBody().getContent().values()
+                        .forEach(media -> closeRequest(media.getSchema(), schemas, requested));
             }
         }));
         for (var name : List.of("StaffProvisioningIssuance", "ExternalIdentityLinkIssuance", "CustomerLinkIssuance")) {
@@ -44,11 +46,8 @@ final class HttpSchemaContract {
                 requireAll(schema);
                 schema.setAdditionalProperties(false);
             }
-            var credential = property(schemas, name + "Issued", "credential");
-            credential.setMinLength(43);
-            credential.setMaxLength(43);
-            credential.setPattern("^[A-Za-z0-9_-]{43}$");
-            credential.setDescription("One-time bearer secret; copy securely from the first response, never log it. Replay cannot recover it.");
+            property(schemas, name + "Issued", "credential").setDescription("One-time bearer secret; copy securely "
+                    + "from the first response, never log it. Replay cannot recover it.");
             property(schemas, name + "Issued", "expiresAt").setDescription("Absolute expiry with offset; proof validity is checked after database lock acquisition.");
         }
         for (var name : List.of("AdministrativeOrganization", "AdministrativeTenant", "OrganizationTenantSummary")) {
@@ -69,10 +68,8 @@ final class HttpSchemaContract {
         openResponseValues(schemas);
         openInvitationText(api);
         admitNullInList(property(schemas, "InventoryPolicyRequest", "expectedPolicy"));
-        for (var name : List.of("CatalogVariantCreate", "CatalogVariantUpdate", "CatalogVariantView", "CatalogVariantSummary")) {
+        for (var name : List.of("CatalogVariantCreate", "CatalogVariantUpdate")) {
             strictText(property(schemas, name, "sku"), 64);
-        }
-        for (var name : List.of("CatalogVariantCreate", "CatalogVariantUpdate", "CatalogVariantView")) {
             strictText(property(schemas, name, "mpn"), 70);
         }
         for (var name : List.of("CatalogProductSummary", "CatalogVariantSummary")) {
@@ -91,9 +88,9 @@ final class HttpSchemaContract {
         delta.setNot(new Schema<>()._const(0));
         delta.setDescription("Signed exact stock delta; nonzero, positive for RECEIPT. ADJUSTMENT may be negative within stock invariants.");
         property(schemas, "InventoryAdjustmentRequest", "delta").setNot(new Schema<>()._const(0));
-        property(schemas, "InventoryMovement", "reason").setPattern("^[A-Z][A-Z0-9_]{0,63}$");
         property(schemas, "InventoryMovement", "occurredAt").setDescription("UTC occurrence instant, persisted at microsecond precision and retained on replay.");
         property(schemas, "CreateOrderRequest", "items").setMaxItems(maxOrderItems);
+        openResponseText(api, requested);
         for (Schema<?> schema : schemas.getSchemas().values()) {
             if (schema.getProperties() == null) continue;
             for (Schema<?> field : schema.getProperties().values()) {
@@ -157,6 +154,30 @@ final class HttpSchemaContract {
             throw new IllegalStateException("Expected operation text is absent");
         }
         operation.setDescription(operation.getDescription().replace(closed, ""));
+    }
+
+    /**
+     * Removes the length and the pattern of the text that only responses carry. They are limits of what a client
+     * sends; in a response they would close the text for all of 1.x. A schema that a request also uses keeps them.
+     */
+    private static void openResponseText(OpenAPI api, Set<String> requested) {
+        api.getComponents().getSchemas().forEach((name, schema) -> {
+            if (!requested.contains("#/components/schemas/" + name)) openText(schema);
+        });
+        api.getPaths().values().forEach(path -> path.readOperations().forEach(operation ->
+                operation.getResponses().values().stream().filter(response -> response.getContent() != null)
+                        .flatMap(response -> response.getContent().values().stream())
+                        .forEach(media -> openText(media.getSchema()))));
+    }
+
+    /** Removes the text limits written in one schema; a referenced schema is reached by its own name. */
+    private static void openText(Schema<?> schema) {
+        if (schema == null) return;
+        schema.setMinLength(null);
+        schema.setMaxLength(null);
+        schema.setPattern(null);
+        if (schema.getProperties() != null) schema.getProperties().values().forEach(HttpSchemaContract::openText);
+        openText(schema.getItems());
     }
 
     /** Opens the response values that a later release may extend; every other list of the contract stays closed. */
