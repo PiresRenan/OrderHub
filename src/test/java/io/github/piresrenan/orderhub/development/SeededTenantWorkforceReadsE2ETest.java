@@ -174,6 +174,25 @@ class SeededTenantWorkforceReadsE2ETest {
         assertThat(e2e.read(betaView, 200).get("items").size()).isGreaterThanOrEqualTo(1);
     }
 
+    @Test
+    void aRoleCursorOutsideItsPatternIsAnInvalidRequest() throws Exception {
+        // Why: the contract gives this cursor a pattern, and a text that the database cannot hold was a failure of the
+        // server.
+        // Covers: a null character, alone and inside a code, and values just outside the pattern; then its shortest and
+        // its longest code, which no role needs to have. SeededE2E compares each answer with the contract.
+        // Prevents: a 500 for a request that the client can correct (#41).
+        var roles = "/administration/tenants/" + alpha + "/workforce/roles?afterCode=";
+        for (var bad : List.of("%00", "A%00B", "", "AB", "A".repeat(65), "abc", "1AB", "A-C", "ABC%0A")) {
+            var refused = e2e.raw("GET", roles + bad, e2e.token("staff"), null, null, null);
+            assertThat(refused.statusCode()).as("afterCode=%s", bad).isEqualTo(400);
+            assertThat(refused.body()).as("afterCode=%s", bad)
+                    .contains("\"code\":\"invalid-identity-lifecycle-request\"");
+        }
+        for (var good : List.of("ABC", "A_0", "A".repeat(64))) {
+            e2e.call("GET", roles + good, "staff", null, null, 200);
+        }
+    }
+
     private static boolean contains(JsonNode items, String id) {
         for (var item : items) {
             if (id.equals(item.get("intentId").asString())) {
