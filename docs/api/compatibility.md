@@ -25,8 +25,9 @@ regenerated is described in the [API guide](README.md).
   removed is marked `deprecated` in the contract, and stays available for at
   least one further minor release after the one that marks it.
 - **Composition is `oneOf`.** The contract uses no `allOf` and no `anyOf`, and a
-  new choice between schemas uses `oneOf`. The comparison with a release does not
-  see every break inside the other two.
+  new choice between schemas uses `oneOf`. Only `description` and `summary` may be
+  beside a `$ref`: any other keyword there means the same as an `allOf`. The
+  comparison with a release does not see every break in these forms.
 - **Breaking changes only in a major release.** Removing or changing something
   incompatibly happens in the next major version (2.0.0), after the deprecation
   period above.
@@ -83,8 +84,9 @@ constant changes or whose type is dropped, and a response that gets narrower, su
 as a lower maximum or a closed list that loses a value. It only warns about a
 request pattern that changes, because the new one may accept more.
 
-Before it compares, the check refuses a document that has an `allOf` or an
-`anyOf`, also for a new major version and before the first release.
+Before it compares, the check refuses a document that has an `allOf`, an `anyOf`
+or another keyword beside a `$ref`, also for a new major version and before the
+first release.
 
 Until the first release tag exists there is nothing to compare with and the check
 says so. After that, a tag that is not in the history of the change fails the check: `main`

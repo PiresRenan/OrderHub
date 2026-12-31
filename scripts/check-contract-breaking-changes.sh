@@ -14,8 +14,9 @@
 # oasdiff alone accepts or only warns about, such as removing an operation that is already deprecated. The file takes
 # no comments: check-contract-breaking-changes.test.mjs has a case for each rule in it.
 #
-# A candidate with an allOf or an anyOf is refused before anything else, also when there is no release yet and for a new
-# major version: oasdiff does not see every break inside them (scripts/refuse-contract-composition.mjs).
+# A candidate with an allOf, an anyOf or a $ref that has another keyword beside it is refused before anything else, also
+# when there is no release yet and for a new major version: oasdiff does not see every break there
+# (scripts/refuse-contract-composition.mjs).
 #
 # The oasdiff program comes from the OASDIFF variable (default: oasdiff on PATH).
 set -euo pipefail

@@ -553,6 +553,14 @@ function inAllOf(document, name, member) {
     schemas[name] = { allOf: [schemas[name], member] };
 }
 
+function besideTheReference(document, name, keywords) {
+    const media = Object.values(document.paths).flatMap((path) => Object.values(path))
+        .flatMap((operation) => Object.values(operation.responses))
+        .flatMap((response) => Object.values(response.content ?? {}))
+        .find(({ schema }) => schema.$ref === `#/components/schemas/${name}`);
+    Object.assign(media.schema, keywords);
+}
+
 // What oasdiff does not see, or sees only with one of its options, on the real contract; and the keyword in each kind of
 // place. Each value is where the message has to point.
 const COMPOSED = {
@@ -573,6 +581,18 @@ const COMPOSED = {
         (document) => { document.paths['/new'] = { get: { parameters: [{ name: 'a', in: 'query', schema: { anyOf: [EXTRA] } }] } }; }],
     'the header of a default response': ['/paths/~1new/get/responses/default/headers/A/schema/allOf',
         (document) => { document.paths['/new'] = { get: { responses: { default: { headers: { A: { schema: { allOf: [EXTRA] } } } } } } }; }],
+    'a response that loses a required field, with a type beside its $ref': [
+        '/paths/~1administration~1tenants~1{tenantId}~1customers/get/responses/200/content/application~1json/schema/$ref',
+        (document) => {
+            const page = document.components.schemas.TenantCustomerPage;
+            delete page.properties[page.required.shift()];
+            besideTheReference(document, 'TenantCustomerPage', { type: 'object' });
+        }],
+    'an unknown keyword beside a $ref with a description': ['/components/schemas/New/items/$ref', (document) => {
+        document.components.schemas.New = {
+            type: 'array', items: { $ref: '#/components/schemas/OrderResponse', description: 'x', unknownKeyword: 1 },
+        };
+    }],
     'the items of a field named like a data keyword': ['/components/schemas/New/properties/example/items/allOf',
         (document) => { document.components.schemas.New = { properties: { example: { type: 'array', items: { allOf: [EXTRA] } } } }; }],
 };
@@ -603,10 +623,14 @@ for (const [description, [place, change]] of Object.entries(COMPOSED)) {
 test('the committed contract, and names and data that only look like composition, are not refused', () => {
     const directory = repository();
     const next = structuredClone(COMMITTED);
-    const data = { allOf: [1], anyOf: [2] };
+    const data = { allOf: [1], anyOf: [2], $ref: 'x', type: 'y' };
+    const order = { $ref: '#/components/schemas/OrderResponse' };
     next.components.schemas.New = {
         description: '"allOf": []',
-        properties: { allOf: { type: 'string' }, anyOf: { type: 'array', items: { type: 'string' } } },
+        properties: {
+            allOf: { type: 'string' }, anyOf: { type: 'array', items: { type: 'string' } }, $ref: { type: 'string' },
+            a: { ...order, description: 'x' }, b: { ...order, summary: 'x' }, c: { ...order, description: 'x', summary: 'x' },
+        },
         required: ['allOf', 'anyOf'],
         dependentRequired: { allOf: ['anyOf'] },
         default: data, example: data, examples: [data], enum: ['allOf', data],
