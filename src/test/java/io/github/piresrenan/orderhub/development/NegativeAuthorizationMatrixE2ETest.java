@@ -510,6 +510,37 @@ class NegativeAuthorizationMatrixE2ETest {
     }
 
     @Test
+    void aMultipartRequestIsAnsweredLikeAnyOtherThatIsNotJson() throws Exception {
+        // Why: the API takes JSON only, so nothing may take a request apart before its operation is known: a mistake of
+        // the client would be answered as a failure of the server.
+        // Covers: multipart with and without a boundary, over a real socket, on ordersCreate (the shared handler), on
+        // platformEstablishTenant (the handler of a module) and on catalogProducts, a read that ignores the body. Each
+        // answer is compared with the contract.
+        // Prevents: a 500 for a media type that the operation does not take (#41).
+        var expected = Map.of("ordersCreate", "415 UNSUPPORTED_MEDIA_TYPE",
+                "platformEstablishTenant", "415 administration-request-rejected", "catalogProducts", "200");
+        for (var type : List.of("multipart/form-data", "multipart/form-data; boundary=x")) {
+            var answers = Map.of("ordersCreate", multipart("POST", "/orders", "customer", type),
+                    "platformEstablishTenant",
+                    multipart("PUT", "/platform/tenants/" + UUID.randomUUID(), "platform", type),
+                    "catalogProducts", multipart("GET", "/catalog/products", "staff", type));
+            assertThat(answers).as(type).isEqualTo(expected);
+        }
+    }
+
+    /** Sends one part as {@code type} and compares the answer with the contract; returns its status and its code. */
+    private String multipart(String method, String path, String persona, String type) throws Exception {
+        var part = "--x\r\nContent-Disposition: form-data; name=\"f\"\r\n\r\nv\r\n--x--\r\n";
+        var request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(e2e.app + path))
+                .timeout(java.time.Duration.ofSeconds(15)).header("Authorization", "Bearer " + token(persona))
+                .header("X-Tenant-Id", e2e.tenant("alpha")).header("Content-Type", type)
+                .method(method, java.net.http.HttpRequest.BodyPublishers.ofString(part)).build();
+        var response = java.net.http.HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+        new ContractConformance(contract).check(response);
+        return (response.statusCode() + " " + JSON.readTree(response.body()).path("code").asString("")).strip();
+    }
+
+    @Test
     void withoutATokenTheServerNeverWaitsForABody() throws Exception {
         // Why: a component that reads the body before the token is checked lets anyone fill the memory of the server.
         // Covers: every method with a body, as a form, as parts and as JSON, that announces one megabyte or one gigabyte
