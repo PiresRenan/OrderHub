@@ -22,8 +22,8 @@ import tools.jackson.databind.ObjectMapper;
  *
  * <p>The status and the media type must be declared, and the body must have the declared shape: the type, null only
  * where it is declared, every required field, no field that is not declared, {@code enum}, {@code const}, exactly one
- * alternative of {@code oneOf}, and the formats {@code uuid} and {@code date-time}. Lengths, ranges and patterns are
- * not checked. A route that is not in the contract is ignored.
+ * alternative of {@code oneOf}, and the formats {@code uuid} and {@code date-time}. The headers of the response are not
+ * compared, and neither are lengths, ranges and patterns. A route that is not in the contract is ignored.
  *
  * <p>A message names the operation, the status and the path of the field, and never a value: some responses carry a
  * one-time credential.
@@ -32,6 +32,7 @@ final class ContractConformance {
 
     private static final Path SNAPSHOT = Path.of("docs", "api", "openapi.snapshot.json");
     private static final ObjectMapper JSON = new ObjectMapper();
+    private static final JsonNode OBJECT = JSON.readTree("\"object\"");
     private static final Pattern UUID = Pattern.compile("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}");
     private static final Pattern DATE_TIME = Pattern.compile(
             "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})");
@@ -144,11 +145,19 @@ final class ContractConformance {
             }
         }
         if (schema.has("$ref")) {
-            value(contract.at(schema.get("$ref").asString().substring(1)), value, path, problems);
+            var reference = schema.get("$ref").asString();
+            var target = contract.at(reference.substring(1));
+            if (target.isMissingNode()) {
+                problems.add(path + ": the contract does not have " + reference);
+            } else {
+                value(target, value, path, problems);
+            }
         }
-        if (schema.has("type") && !hasType(schema.get("type"), value)) {
+        // A schema with fields describes an object, also when it does not write its type.
+        var type = schema.has("properties") && !schema.has("type") ? OBJECT : schema.get("type");
+        if (type != null && !hasType(type, value)) {
             problems.add(path + ": is " + value.getNodeType().name().toLowerCase(Locale.ROOT)
-                    + ", declared as " + schema.get("type"));
+                    + ", declared as " + type);
             return;
         }
         if (schema.has("enum") && schema.get("enum").valueStream().noneMatch(value::equals)) {
@@ -170,7 +179,7 @@ final class ContractConformance {
                 problems.add(path + ": fits " + matches + " alternatives of oneOf, not exactly one");
             }
         }
-        if (value.isObject() && schema.has("type")) {
+        if (value.isObject() && type != null) {
             fields(schema, value, path, problems);
         }
         if (value.isArray() && schema.has("items")) {

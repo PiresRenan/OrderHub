@@ -41,7 +41,10 @@ class ContractConformanceTest {
                       {"$ref": "#/components/schemas/Issued"}, {"$ref": "#/components/schemas/Replay"}]}}}},
                     "201": {"content": {"application/json": {"schema": {"oneOf": [
                       {"$ref": "#/components/schemas/Replay"}, {"$ref": "#/components/schemas/Replay"}]}}}},
-                    "202": {"content": {"application/json": {"schema": {"anyOf": [{"type": "string"}]}}}}
+                    "202": {"content": {"application/json": {"schema": {"anyOf": [{"type": "string"}]}}}},
+                    "203": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Absent"}}}},
+                    "206": {"content": {"application/json": {"schema": {
+                      "required": ["name"], "properties": {"name": {"type": "string"}}}}}}
                   }}
                 }
               },
@@ -173,6 +176,22 @@ class ContractConformanceTest {
                 "thingsDelete (DELETE /things/{id}) 204: the response has a body and none is declared");
         assertThat(view("")).containsExactly(VIEW + "the declared body is absent");
         assertThat(view("{\"canary")).containsExactly(VIEW + "the body is not JSON");
+    }
+
+    @Test
+    void aReferenceToASchemaThatDoesNotExistIsRefused() {
+        assertThat(issue(203, "{\"canary\": 1}")).containsExactly(
+                "proofsIssue (POST /proofs) 203: $: the contract does not have #/components/schemas/Absent");
+    }
+
+    @Test
+    void anObjectWhoseTypeIsNotWrittenIsStillChecked() {
+        assertThat(issue(206, "{\"name\": \"a\"}")).isEmpty();
+        assertThat(issue(206, "{\"other\": \"canary\"}")).containsExactly(
+                "proofsIssue (POST /proofs) 206: $.name: is required and absent",
+                "proofsIssue (POST /proofs) 206: $.other: is not declared");
+        assertThat(issue(206, "\"canary\"")).containsExactly(
+                "proofsIssue (POST /proofs) 206: $: is string, declared as \"object\"");
     }
 
     @Test

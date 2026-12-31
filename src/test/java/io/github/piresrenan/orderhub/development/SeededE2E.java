@@ -26,7 +26,8 @@ import tools.jackson.databind.ObjectMapper;
  * Tenant resolution, authorization, the application service, a transaction and PostgreSQL. JDBC is exposed only for
  * asserting durable effects, never for performing the action under test.
  *
- * <p>Every response of the application is compared with the committed contract, whatever the suite asserts about it.
+ * <p>Every response of the application that passes through this client is compared with the committed contract: its
+ * status, its media type and its body, whatever the suite asserts about it.
  */
 final class SeededE2E implements AutoCloseable {
     private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
