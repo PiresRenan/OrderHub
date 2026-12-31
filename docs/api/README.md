@@ -109,8 +109,8 @@ base price in the currency), 422 `ORDER_TOTAL_TOO_LARGE` (above 9007199254740991
 or 409 `ORDER_TOTAL_CHANGED` (the current total is not the expected one). There is
 no tax, discount, shipping cost or payment.
 
-A closed list of values is an `enum` in OpenAPI. Any other status or type in a
-response is open: the values that its description lists are the known ones, and a
+In a response, a closed list of values is an `enum` in OpenAPI. Any other status or
+type there is open: the values that its description lists are the known ones, and a
 client must accept a new one ([compatibility policy](compatibility.md)). Timestamps
 carry an offset or UTC `Z`; Inventory movement occurrence is persisted at microsecond precision
 and replay retains it. There is no LocalDate request contract. Currency, GTIN,
