@@ -296,7 +296,7 @@ and, for supported Bean Validation failures, an `errors` array of `field`, `code
 | 404 | absent, or existence deliberately hidden |
 | 405 / 406 / 415 | method, representation or media type not supported |
 | 409 | state, revision, quantity or operation conflict |
-| 413 | Order exceeds the technical item limit |
+| 413 | request body above the size limit, or an Order above the technical item limit |
 | 422 | Order idempotency key reused with different content |
 | 500 | sanitized technical failure |
 | 503 | identity resolution temporarily unavailable; honor `Retry-After` |

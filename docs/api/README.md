@@ -109,8 +109,10 @@ base price in the currency), 422 `ORDER_TOTAL_TOO_LARGE` (above 9007199254740991
 or 409 `ORDER_TOTAL_CHANGED` (the current total is not the expected one). There is
 no tax, discount, shipping cost or payment.
 
-Enums and lifecycle states are enumerated in OpenAPI. Timestamps carry an offset
-or UTC `Z`; Inventory movement occurrence is persisted at microsecond precision
+A closed list of values is an `enum` in OpenAPI. Any other status or type in a
+response is open: the values that its description lists are the known ones, and a
+client must accept a new one ([compatibility policy](compatibility.md)). Timestamps
+carry an offset or UTC `Z`; Inventory movement occurrence is persisted at microsecond precision
 and replay retains it. There is no LocalDate request contract. Currency, GTIN,
 SKU, attribute and normalization descriptions reflect owner validation, including
 constraints that cannot be expressed by a simple JSON Schema length or pattern.
@@ -192,7 +194,7 @@ cannot read a response without origin admission. Allowed-origin application
 | 404 | Unavailable/foreign target; some administrative/Customer reads deliberately conceal existence |
 | 405 / 406 / 415 | Unsupported method / response representation / request media type |
 | 409 | Authorized state/precondition/quantity conflict or unresolved idempotency acquisition |
-| 413 | Structurally valid Order exceeds the configured technical item-count limit |
+| 413 | Request body above the size limit (any operation with a body), or an Order above the technical item-count limit |
 | 422 | Orders idempotency key reused for different canonical content |
 | 500 | Sanitized technical uncertainty; do not reinterpret as authorization denial |
 | 503 | Identity verification is temporarily unavailable; bounded retry guidance, not an instruction to replace valid credentials |

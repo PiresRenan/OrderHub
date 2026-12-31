@@ -91,8 +91,9 @@ owner evidence use the same transaction.
 Failures use sanitized `application/problem+json`. Lifecycle handlers use a
 fixed instance path rather than reflecting internal selectors. Statuses are
 401 for authentication, 403 for proof/policy rejection, 409 for authorized state
-conflict, and 500 for technical uncertainty. Framework 400/404/405/406/415 semantics
-remain intact. Unknown/expired/cancelled/consumed Staff proofs are equivalent.
+conflict, and 500 for technical uncertainty. Framework 400/404/405/406/415 semantics,
+and 413 for a body above the size limit, remain intact. Unknown/expired/cancelled/consumed
+Staff proofs are equivalent.
 
 Provider migration can configure explicit overlap alongside the existing
 primary issuer/JWK/audience, for example:

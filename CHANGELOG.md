@@ -6,6 +6,14 @@ The project follows Semantic Versioning.
 
 ## [Unreleased]
 
+### The contract says what the server sends (#41)
+
+- No response changes. The document now declares null on 20 more response fields, the required fields of 19 more
+  response schemas, `413` on every operation with a body, and null in the list of `expectedPolicy`.
+- A status or a movement type in a response names its known values in the description instead of an `enum`, and
+  `Retry-After` is no closed list either: a 1.x release may add values (`docs/api/compatibility.md`).
+- Ten workforce schemas have public names, such as `TenantStaffPage` for `ReadTenantWorkforceUseCaseStaffPage`.
+
 ### License and project metadata (#76)
 
 - OrderHub is proprietary software: the terms are in `LICENSE`, and the README and the integration guides point to it.

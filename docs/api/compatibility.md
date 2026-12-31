@@ -11,6 +11,10 @@ regenerated is described in the [API guide](README.md).
   request fields, response fields and documentation. It does not remove
   or rename an operation, a field or a status code, narrow what a request accepts, make an optional
   request field required or change the type of a field.
+- **Response values can grow.** The values that the description of a response
+  field lists are the known ones. A client must accept a value it does not know:
+  adding one is not a breaking change in 1.x. A field that has an `enum` is
+  closed: its list does not change in 1.x.
 - **Retirement is announced first.** An operation or field that is going to be
   removed is marked `deprecated` in the contract, and stays available for at
   least one further minor release after the one that marks it.

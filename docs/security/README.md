@@ -223,8 +223,8 @@ dispatch.
 When the issuer's public keys cannot be obtained at all, every chain, the two bootstrap paths included,
 answers the same `503` (`authentication-unavailable`) with `Retry-After: 5`: a `401` would send the client to sign
 in again for no reason. A token with an unknown `kid` is still a `401`.
-A request body above `orderhub.http.max-request-body-bytes` (1 MiB by default) receives `413` with the
-`request-too-large` code. The bytes are counted while the body is read, with or without `Content-Length`, and
+A request body above `orderhub.http.max-request-body-bytes` (1 MiB by default) receives `413` with the code
+`REQUEST_TOO_LARGE`. The bytes are counted while the body is read, with or without `Content-Length`, and
 only after authentication, so an unauthenticated caller gets `401` without the server reading the body.
 The attempt rate of the two bootstrap paths is limited at the edge (ingress or gateway) of the deployment, not in
 the application: each attempt needs a verified token and a credential of 256 bits, and the edge is where a source

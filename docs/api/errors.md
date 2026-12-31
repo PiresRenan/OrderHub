@@ -1,9 +1,9 @@
 # Error codes
 
 Every error response is a Problem Details document (`application/problem+json`, RFC 9457). Its `type` is
-`urn:orderhub:problem:<type>` and its `code` is stable: a client can branch on `code` and never on `detail`, which is
-free text and may change. A test compares this page with the code, so a code that is added or removed without this
-page fails the build.
+`urn:orderhub:problem:<type>`. `type` and `code` are both stable and neither can be derived from the other: the tables
+list each pair. A client can branch on `code` and never on `detail`, which is free text and may change. A test compares
+this page with the code, so a code that is added or removed without this page fails the build.
 
 ## Failures a client can repeat
 
@@ -21,7 +21,7 @@ page fails the build.
 | `IDEMPOTENCY_REQUEST_IN_PROGRESS` | `idempotency-request-in-progress` | 409 | The first request of this key is still running. Repeat later with the same key. |
 | `CUSTOMER_ORDER_ACCESS_DENIED` | `customer-order-access-denied` | 403 | The caller cannot act on Orders of this Tenant. |
 | `ORDER_NOT_FOUND` | `order-not-found` | 404 | The Order does not exist for this caller. |
-| `REQUEST_TOO_LARGE` | `request-too-large` | 413 | The body or the number of lines is above the limit. |
+| `REQUEST_TOO_LARGE` | `request-too-large` | 413 | The body is above the size limit (any operation with a body), or an Order has too many lines. |
 | `ORDER_NOT_ACCEPTED` | `order-not-accepted` | 409 | A variant cannot be ordered. |
 | `INVENTORY_COMMITMENT_REJECTED` | `inventory-commitment-rejected` | 409 | Stock cannot cover the quantity under the Tenant policy. |
 | `PRICE_UNAVAILABLE` | `price-unavailable` | 409 | A variant of a priced Order has no price in the currency. Nothing is stored. |

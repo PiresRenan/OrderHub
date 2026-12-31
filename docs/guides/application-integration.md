@@ -64,7 +64,7 @@ Content-Type: application/json
 | 401 | invalid authentication or no active binding |
 | 403 | Customer, Tenant or authority not admitted |
 | 409 | concurrent acquisition of the key, or a business conflict such as insufficient stock under DENY |
-| 413 | more items than the technical maximum |
+| 413 | more items than the technical maximum, or a body above the size limit (any operation with a body) |
 | 422 | same key with different content |
 | 500 / 503 | sanitized technical failure / identity resolution unavailable |
 
@@ -158,9 +158,16 @@ the same API; in development it can take a persona token from the loopback issue
 
 ## Errors and availability
 
-Problem Details look like `{"type":"urn:orderhub:problem:<code>","title":"...","status":409,"detail":"...","code":"..."}`.
-Branch on the status and `code`; never parse `detail`. A 404 does not prove physical absence: it also protects
-ownership and prevents enumeration.
+Problem Details look like this:
+
+```json
+{ "type": "urn:orderhub:problem:validation", "title": "...", "status": 400, "detail": "...",
+  "code": "REQUEST_VALIDATION_FAILED" }
+```
+
+`type` and `code` are both stable and neither can be derived from the other; the [error codes](../api/errors.md)
+list each pair. Branch on the status and `code`; never parse `detail`. A 404 does not prove physical absence: it also
+protects ownership and prevents enumeration.
 
 A 503 can mean identity resolution is temporarily unavailable. Honor `Retry-After` when present, use bounded backoff
 and preserve the write's idempotency identity. Do not convert a technical failure into a new business intent.
