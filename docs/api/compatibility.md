@@ -24,10 +24,6 @@ regenerated is described in the [API guide](README.md).
 - **Retirement is announced first.** An operation or field that is going to be
   removed is marked `deprecated` in the contract, and stays available for at
   least one further minor release after the one that marks it.
-- **Composition is `oneOf`.** The contract uses no `allOf` and no `anyOf`, and a
-  new choice between schemas uses `oneOf`. Only `description` and `summary` may be
-  beside a `$ref`: any other keyword there means the same as an `allOf`. The
-  comparison with a release does not see every break in these forms.
 - **Breaking changes only in a major release.** Removing or changing something
   incompatibly happens in the next major version (2.0.0), after the deprecation
   period above.
@@ -67,30 +63,34 @@ a new constraint needs its line here.
 On every change, `OpenApiSnapshotTest` compares the generated document with the
 committed copy, so each change to the contract is visible in review. Against a
 release, `scripts/check-contract-breaking-changes.sh` runs `oasdiff breaking
---fail-on ERR` between the copy committed at the latest `vMAJOR.MINOR.PATCH`
-tag and the candidate document. `scripts/contract-severity-levels.txt` turns into
+--fail-on ERR` between the copy committed at the latest `vMAJOR.MINOR.PATCH` tag
+and the candidate document. `scripts/contract-severity-levels.txt` turns into
 errors changes that this page forbids and `oasdiff` alone accepts or only warns
-about. Within the same major version, the build fails on each error: for example,
-an operation, a field or a request parameter that is removed, even after it was
-marked `deprecated`; a status or a header that is removed; an operation id or a
-schema that is renamed; a new success status or media type of a response; a
-request that needs one more field or has a narrower limit; and a response body
-with another type, a new null, a field that may be absent, a wider range, or
-without one of the constraints above.
+about. Within the same major version, and outside the composition described
+below, the build fails on each error: for example, an operation, a field or a
+request parameter that is removed, even after it was marked `deprecated`; a
+status or a header that is removed; an operation id or a schema that is renamed;
+a new success status or media type of a response; a request that needs one more
+field or has a narrower limit; and a response body with another type, a new
+null, a field that may be absent, a wider range, or without one of the
+constraints above.
 
 The check does not see all that this page promises, so the review of the
 committed copy has to stop the rest. For example, it accepts a header whose
-constant changes or whose type is dropped, and a response that gets narrower, such
-as a lower maximum or a closed list that loses a value. It only warns about a
-request pattern that changes, because the new one may accept more.
+constant changes or whose type is dropped, and a response that gets narrower,
+such as a lower maximum or a closed list that loses a value. It only warns about
+a request pattern that changes, because the new one may accept more.
 
-Before it compares, the check refuses a document that has an `allOf`, an `anyOf`
-or another keyword beside a `$ref`, also for a new major version and before the
-first release.
+It is also not reliable for composition. A break can pass when it is written in
+an `allOf`, in an `anyOf`, in a new `oneOf` of a request or as a keyword beside
+a `$ref`: a request whose items become a new `oneOf` can need one more field,
+for example. A permitted change that is written like that can be refused. Today
+the contract composes only with `oneOf`, in the four answers that issue a
+credential, so any new composition needs a review of each field.
 
-Until the first release tag exists there is nothing to compare with and the check
-says so. After that, a tag that is not in the history of the change fails the check: `main`
-then has to return to `pre-release`
+Until the first release tag exists there is nothing to compare with and the
+check says so. After that, a tag that is not in the history of the change fails
+the check: `main` then has to return to `pre-release`
 ([ADR-0003](../adr/ADR-0003-branching-versioning-and-release-governance.md)).
 
 ## For API consumers

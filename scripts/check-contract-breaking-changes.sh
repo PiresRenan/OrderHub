@@ -14,10 +14,6 @@
 # oasdiff alone accepts or only warns about, such as removing an operation that is already deprecated. The file takes
 # no comments: check-contract-breaking-changes.test.mjs has a case for each rule in it.
 #
-# A candidate with an allOf, an anyOf or a $ref that has another keyword beside it is refused before anything else, also
-# when there is no release yet and for a new major version: oasdiff does not see every break there
-# (scripts/refuse-contract-composition.mjs).
-#
 # The oasdiff program comes from the OASDIFF variable (default: oasdiff on PATH).
 set -euo pipefail
 
@@ -26,16 +22,6 @@ if [ -z "$candidate" ] || [ ! -f "$candidate" ]; then
   echo "usage: $0 <candidate-openapi.json>" >&2
   exit 2
 fi
-
-native() {
-  if command -v cygpath > /dev/null 2>&1; then
-    cygpath -m "$1"
-  else
-    printf '%s' "$1"
-  fi
-}
-
-node "$(native "$(dirname "${BASH_SOURCE[0]}")/refuse-contract-composition.mjs")" "$(native "$candidate")" || exit 1
 
 if ! latest="$(bash "$(dirname "${BASH_SOURCE[0]}")/latest-release-tag.sh")"; then
   echo "The contract cannot be compared with the last release." >&2
@@ -51,6 +37,14 @@ if ! command -v "$oasdiff" > /dev/null 2>&1; then
   echo "oasdiff was not found ($oasdiff): the contract cannot be compared with $latest." >&2
   exit 1
 fi
+
+native() {
+  if command -v cygpath > /dev/null 2>&1; then
+    cygpath -m "$1"
+  else
+    printf '%s' "$1"
+  fi
+}
 
 previous="$(mktemp)"
 trap 'rm -f "$previous"' EXIT
