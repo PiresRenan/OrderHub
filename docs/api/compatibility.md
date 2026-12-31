@@ -63,21 +63,41 @@ a new constraint needs its line here.
 On every change, `OpenApiSnapshotTest` compares the generated document with the
 committed copy, so each change to the contract is visible in review. Against a
 release, `scripts/check-contract-breaking-changes.sh` runs `oasdiff breaking
---fail-on ERR` between the copy committed at the latest `vMAJOR.MINOR.PATCH`
-tag and the candidate document. Within the same major version, the build fails on
-each change that `oasdiff` reports as an error: for example, an operation, a
-success status or a required response field that is removed; a request that needs
-one more field or has a narrower limit; and a response body with another type, a
-new null, a field that may be absent, a wider range, or without one of the
-constraints above other than `oneOf`.
+--fail-on ERR` between the copy committed at the latest `vMAJOR.MINOR.PATCH` tag
+and the candidate document. `scripts/contract-severity-levels.txt` turns into
+errors changes that this page forbids and `oasdiff` alone accepts or only warns
+about.
 
-The check does not see all that this page promises, so the review of the
-committed copy has to stop the rest. For example, it accepts a header that is
-removed or whose constant changes, an error status or an optional response field
-that is removed, an operation id or a schema that is renamed, a new success
-status, and a `oneOf` that loses an answer or is gone. It only warns about a
-request parameter that is removed and about a pattern that changes. Until the
-first release tag exists there is nothing to compare with and the check says so.
+The check is a help and not a proof: the policy above decides, and the review of
+the committed copy has to stop what the check does not see. Within the same
+major version it refuses most breaks: for example, an operation, a field or a
+request parameter that is removed, even after it was marked `deprecated`; a
+status or a header that is removed; an operation id or a schema that is renamed;
+a new success status or media type of a response; a request that needs one more
+field or has a narrower limit; and a response body with another type, a new
+null, a field that may be absent, a wider range, or without one of the
+constraints above.
+
+These are examples of what it does not see. It accepts a header whose constant
+changes or whose type is dropped, and a response that gets narrower, such as a
+lower maximum or a closed list that loses a value. It only warns about a request
+pattern that changes, because the new one may accept more. An operation or a
+field that is `deprecated` can be removed when it carries an `x-sunset` date
+that has passed, and an operation also when its `x-stability-level` is `alpha`.
+A request can need one more field when that field is `readOnly`; the contract
+uses none of these three.
+
+It is also not reliable for composition. A break can pass when it is written in
+an `allOf`, in an `anyOf`, in a new `oneOf` of a request or as a keyword beside
+a `$ref`: a request whose items become a new `oneOf` can need one more field,
+for example. A permitted change that is written like that can be refused. Today
+the contract composes only with `oneOf`, in the four answers that issue a
+credential, so any new composition needs a review of each field.
+
+Until the first release tag exists there is nothing to compare with and the
+check says so. After that, a tag that is not in the history of the change fails
+the check: `main` then has to return to `pre-release`
+([ADR-0003](../adr/ADR-0003-branching-versioning-and-release-governance.md)).
 
 ## For API consumers
 

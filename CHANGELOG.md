@@ -6,6 +6,18 @@ The project follows Semantic Versioning.
 
 ## [Unreleased]
 
+### Promotion path and release checks (#41)
+
+- After a release, the contract check and the previous-version check compare with the published version or fail. Only a
+  tag `vMAJOR.MINOR.PATCH` is a release, and it must be in the history of the commit: `main` returns to `pre-release`
+  by a merge commit, as ADR-0003 now says. The first promotion is compared with the version before the promoted one.
+- The contract check refuses 26 more kinds of change that `docs/api/compatibility.md` forbids in 1.x, such as removing
+  an operation that is already deprecated.
+- Two checks of Platform CI save a log before they search it, so their answer no longer depends on timing. The search for
+  key material covers the image, OrderHub's own content in the JAR and the application pods before they are replaced or
+  removed, and a search that fails is refused.
+- `mvnw` is executable, and four pages carry the permission notice of the `LICENSE`.
+
 ### The contract says what the server sends (#41)
 
 - The document now declares what the server already did: null on 21 more response fields, the required fields of 19 more

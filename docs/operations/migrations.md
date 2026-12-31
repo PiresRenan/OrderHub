@@ -330,10 +330,14 @@ as the owner account, then apply the Job again so the index is recreated.
 The rule N-1: the previous release must **start and report ready** against the schema the new
 migrations produced. Ready means that `/livez` and `/readyz` both report `UP` within 90 seconds
 of the container starting and the container is still running. CI proves it on every pull
-request (`scripts/previous-version.sh verify`, in Platform CI): it builds the newest `v*` tag
-reachable from the head, or, while there is none, the base commit of the pull request; migrates a
+request (`scripts/previous-version.sh verify`, in Platform CI): it builds the newest release tag
+(`vMAJOR.MINOR.PATCH`) or, while there is none, the base commit of the pull request; migrates a
 disposable database with the current image; and starts the previous image with the credential
-that version uses. A git error, or no tag and no base commit, fails the step.
+that version uses. The base of the first promotion to `main` has no `Dockerfile`, so that pull
+request is compared with the version of `pre-release` before the promoted one. A git error, or no
+version to compare with, fails the step. So does a release tag that is not in the history of the
+head: `main` then has to return to `pre-release`
+([ADR-0003](../adr/ADR-0003-branching-versioning-and-release-governance.md)).
 
 Rolling back to the previous application version is therefore possible after any migration
 that follows these rules: apply the previous image; do not touch the schema. The new

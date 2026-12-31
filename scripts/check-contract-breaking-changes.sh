@@ -4,11 +4,15 @@
 #
 # Usage: scripts/check-contract-breaking-changes.sh <candidate-openapi.json>
 #
-# The latest release is the highest tag vMAJOR.MINOR.PATCH reachable from HEAD. Without such a tag there is
-# nothing to compare with and the script says so and succeeds. With a tag, a missing
-# docs/api/openapi.snapshot.json at that tag or a missing oasdiff is an error: the check never passes silently.
+# The latest release is the newest tag vMAJOR.MINOR.PATCH of the repository (scripts/latest-release-tag.sh). Without
+# such a tag there is nothing to compare with and the script says so and succeeds. A tag that is not in the history of
+# HEAD, a tag without docs/api/openapi.snapshot.json or a missing oasdiff is an error: the check never passes silently.
 #
 # A candidate with a higher major version than that tag shows its breaking changes and still succeeds.
+#
+# scripts/contract-severity-levels.txt turns into errors changes that docs/api/compatibility.md forbids in 1.x and that
+# oasdiff alone accepts or only warns about, such as removing an operation that is already deprecated. The file takes
+# no comments: check-contract-breaking-changes.test.mjs has a case for each rule in it.
 #
 # The oasdiff program comes from the OASDIFF variable (default: oasdiff on PATH).
 set -euo pipefail
@@ -19,27 +23,12 @@ if [ -z "$candidate" ] || [ ! -f "$candidate" ]; then
   exit 2
 fi
 
-if ! shallow="$(git rev-parse --is-shallow-repository)"; then
-  echo "git could not read the repository: the contract cannot be compared with the last release." >&2
+if ! latest="$(bash "$(dirname "${BASH_SOURCE[0]}")/latest-release-tag.sh")"; then
+  echo "The contract cannot be compared with the last release." >&2
   exit 1
 fi
-if [ "$shallow" = "true" ]; then
-  echo "This is a shallow clone: the release tags are not all present, so the contract cannot be compared. Fetch the full history and the tags." >&2
-  exit 1
-fi
-
-# Read before the loop so that a git failure stops the script instead of reading as "no tag".
-tags="$(git tag --merged HEAD --sort=-version:refname)"
-latest=""
-while IFS= read -r tag; do
-  if [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-    latest="$tag"
-    break
-  fi
-done <<< "$tags"
-
 if [ -z "$latest" ]; then
-  echo "No release tag vMAJOR.MINOR.PATCH is reachable from HEAD yet: there is no earlier version to compare the contract with."
+  echo "No release tag vMAJOR.MINOR.PATCH exists yet: there is no earlier version to compare the contract with."
   exit 0
 fi
 
@@ -81,7 +70,8 @@ fi
 
 echo "Comparing the contract with the copy committed at $latest."
 status=0
-"$oasdiff" breaking "$(native "$previous")" "$(native "$candidate")" --fail-on ERR --allow-external-refs=false || status=$?
+"$oasdiff" breaking "$(native "$previous")" "$(native "$candidate")" --fail-on ERR --allow-external-refs=false \
+  --severity-levels "$(native "$(dirname "${BASH_SOURCE[0]}")/contract-severity-levels.txt")" || status=$?
 
 # Exit status 1 is "breaking changes found"; any other one means that oasdiff could not compare.
 if [ "$status" -gt 1 ]; then

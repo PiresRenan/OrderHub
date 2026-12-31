@@ -3,9 +3,11 @@
 #
 # Usage:    scripts/previous-version.sh ref      print the commit of the version to compare with
 #           scripts/previous-version.sh verify   build it and start it on a database the current migrations ran on
-# ref:      the newest v* tag reachable from HEAD; while there is none, the base commit of the pull request, given
-#           as PREVIOUS_BASE_SHA. A git error, a missing base or a base that is not a commit stops with a message:
-#           nothing to compare with is never a pass.
+# ref:      the newest release tag, which must be in the history of HEAD (scripts/latest-release-tag.sh). While there is
+#           none, the base commit of the pull request, given as PREVIOUS_BASE_SHA, if it has a Dockerfile. The base of
+#           the first promotion to main has none: then the version of pre-release before the promoted one. A git error,
+#           a missing base, a base that is not a commit or no version to build stops with a message: nothing to
+#           compare with is never a pass.
 # verify:   needs a Docker engine, the Compose file of the repository, the image of the current version in
 #           ORDERHUB_IMAGE and the ORDERHUB_DB_* and ORDERHUB_SECURITY_JWT_* variables the Compose file already
 #           requires. The current image migrates the database as the schema owner. The previous version then starts
@@ -21,19 +23,54 @@ fail() {
   exit 1
 }
 
+# An image can be built from the commit. A git failure stops the script instead of reading as "no Dockerfile".
+has_dockerfile() {
+  local dockerfile
+  dockerfile="$(git ls-tree --name-only "$1" -- Dockerfile)" || fail "git failed to read the files of $1"
+  [ -n "$dockerfile" ]
+}
+
+# version_before_promotion <base>: when HEAD is the merge of pre-release onto <base>, the closest earlier version of
+# pre-release with other files. Its parent is not enough: bringing main back adds commits that change no file.
+version_before_promotion() {
+  local base="$1" parents first second versions promoted_tree version tree
+  parents="$(git rev-list --parents --max-count=1 HEAD)" || fail "git failed to read the parents of HEAD"
+  read -r _ first second _ <<< "$parents"
+  if [ "$first" != "$base" ] || [ -z "$second" ]; then
+    fail "the base commit ${base} has no Dockerfile and HEAD is not a promotion merged onto it: there is no previous version to build"
+  fi
+  versions="$(git rev-list --first-parent --no-commit-header --format='%H %T' "$second")" \
+    || fail "git failed to read the history of ${second}"
+  read -r _ promoted_tree <<< "$versions"
+  while read -r version tree; do
+    if [ "$tree" != "$promoted_tree" ]; then
+      has_dockerfile "$version" \
+        || fail "the version before the promoted one has no Dockerfile: there is no previous version to build (${version})"
+      echo "$version"
+      return
+    fi
+  done <<< "$versions"
+  fail "nothing came before the promoted version: there is no previous version to build"
+}
+
 previous_ref() {
-  local tags tag base
-  tags="$(git tag --list 'v*' --merged HEAD --sort=-v:refname)" || fail "git failed while listing the v* tags"
-  tag="$(head -n 1 <<< "$tags")"
+  local tag base
+  tag="$(bash scripts/latest-release-tag.sh)" || fail "the release to compare with could not be selected"
   if [ -n "$tag" ]; then
     git rev-parse --verify --quiet "refs/tags/${tag}^{commit}" || fail "git failed to resolve the tag ${tag}"
     return
   fi
   base="${PREVIOUS_BASE_SHA:-}"
   if [ -z "$base" ] || [ -z "${base//0/}" ]; then
-    fail "no v* tag and no base commit (PREVIOUS_BASE_SHA) to compare with"
+    fail "no v* tag and no base commit (PREVIOUS_BASE_SHA) to compare with: only a vMAJOR.MINOR.PATCH tag is a release"
   fi
-  git rev-parse --verify --quiet "${base}^{commit}" || fail "PREVIOUS_BASE_SHA is not a commit of this repository: ${base}"
+  base="$(git rev-parse --verify --quiet "${base}^{commit}")" \
+    || fail "PREVIOUS_BASE_SHA is not a commit of this repository: ${PREVIOUS_BASE_SHA}"
+  if has_dockerfile "$base"; then
+    echo "$base"
+  else
+    version_before_promotion "$base"
+  fi
 }
 
 # Shared with the EXIT trap, which runs outside verify_previous: they must not be local to it.

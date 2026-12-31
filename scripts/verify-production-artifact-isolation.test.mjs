@@ -69,6 +69,25 @@ test('rejects a synthetic subject hidden in an ordinary entry', () => {
     assert.match(result.output, /forbidden marker "synthetic-local-" in .*orders\/Innocent\.class/);
 });
 
+// Assembled, so that this file does not hold the text it looks for.
+for (const kind of ['', 'RSA ', 'EC ', 'ENCRYPTED ', 'OPENSSH ']) {
+    test(`rejects a PEM private key (${kind}PRIVATE KEY) in a compressed resource and does not show it`, () => {
+        const header = `-----BEGIN ${kind}PRIVATE KEY` + '-----';
+        const result = guard(zip(join(work, `pem-${kind.trim()}.jar`),
+            [['BOOT-INF/classes/server.pem', `${header}\nsynthetic body\n`]], true));
+        assert.equal(result.status, 1, result.output);
+        assert.ok(result.output.includes(`forbidden marker "${header}" in BOOT-INF/classes/server.pem`), result.output);
+        assert.doesNotMatch(result.output, /synthetic body/);
+    });
+}
+
+test('accepts a certificate, a public key and a class that only names private keys', () => {
+    const result = guard(zip(join(work, 'public.jar'), [
+        ['BOOT-INF/classes/ca.pem', '-----BEGIN CERTIFICATE-----\nx\n-----BEGIN PUBLIC KEY-----\nx\n'],
+        ['BOOT-INF/classes/io/github/piresrenan/orderhub/platform/Reader.class', 'the PRIVATE KEY of the listener']], true));
+    assert.equal(result.status, 0, result.output);
+});
+
 test('accepts legitimate Development-named production classes', () => {
     const result = guard(zip(join(work, 'legitimate.jar'), [[
         'BOOT-INF/classes/io/github/piresrenan/orderhub/security/DevelopmentDocumentationSecurityConfiguration.class',

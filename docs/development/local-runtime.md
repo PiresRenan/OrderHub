@@ -4,6 +4,9 @@
 > classpath; see [seed data](seed-data.md) for the full dataset, personas and journeys, and the
 > [system usage guide](../guides/system-usage.md) for end-to-end walkthroughs.
 
+> OrderHub is proprietary. Except for the security research that the [LICENSE](../../LICENSE) permits, running or changing
+> it needs prior written permission.
+
 Run the real application with synthetic identities, a fresh PostgreSQL container
 and a loopback JWT issuer:
 

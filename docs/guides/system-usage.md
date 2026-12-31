@@ -12,6 +12,9 @@ itself: the server resolves the internal User, the selected Tenant, membership, 
 
 ## Prerequisites
 
+> OrderHub is proprietary. Except for the security research that the [LICENSE](../../LICENSE) permits, running or changing
+> it needs prior written permission.
+
 Java 25, a running Docker Linux engine and Git. The Maven Wrapper is in the repository. No local PostgreSQL, no `.env`
 and no external identity provider are needed for development.
 

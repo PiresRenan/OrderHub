@@ -47,7 +47,8 @@ Migration proof artifacts are under `target/migration-proof` when generated.
 
 After `clean verify`, `node scripts/verify-production-artifact-isolation.mjs` inspects the
 final repackaged `target/orderhub-*.jar` (entries and application class/resource bytes) and fails
-if any development seed class, resource or synthetic subject is present. CI runs it right after
+if any development seed class, resource or synthetic subject, or a PEM private key, is present. It reads the
+content of `BOOT-INF/classes`; of the libraries it checks only the name. CI runs it right after
 full verification, after `node --test scripts/verify-production-artifact-isolation.test.mjs`
 proves the guard rejects fixture entries, names, resources and markers in synthetic archives and
 accepts legitimate production classes and the real main output.
@@ -73,8 +74,11 @@ Qualify the exact pushed candidate SHA/tree, request GitHub Codex review, resolv
 material findings with regressions, then requalify any new HEAD. A previous
 commit's green checks or review is not approval of changed code. Task branches
 use the enforced `<type>/OH-<number>-<description>` convention and a governed
-squash PR into `pre-release`. [CONTRIBUTING](../CONTRIBUTING.md) and the PR template
-define the review record. OH-022 alone handles release/tag/promotion.
+squash PR into `pre-release`. Only the return of `main` uses a merge commit; it
+changes no file, so the evidence of the qualified tree stays valid
+([ADR-0003](adr/ADR-0003-branching-versioning-and-release-governance.md)).
+[CONTRIBUTING](../CONTRIBUTING.md) and the PR template define the review record.
+OH-022 alone handles release/tag/promotion.
 
 Historical OH-020 clean verification ran 1519 tests. Counts and timings change
 with the candidate and host; see [OH-021 evidence](oh021-execution-evidence.md)
