@@ -44,7 +44,11 @@ class ContractConformanceTest {
                     "202": {"content": {"application/json": {"schema": {"anyOf": [{"type": "string"}]}}}},
                     "203": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Absent"}}}},
                     "206": {"content": {"application/json": {"schema": {
-                      "required": ["name"], "properties": {"name": {"type": "string"}}}}}}
+                      "required": ["name"], "properties": {"name": {"type": "string"}}}}}},
+                    "207": {"content": {"application/json": {"schema": {"oneOf": [
+                      {"$ref": "#/components/schemas/Replay"}, {"$ref": "#/components/schemas/Absent"}]}}}},
+                    "208": {"content": {"application/json": {"schema": {"oneOf": [
+                      {"$ref": "#/components/schemas/Replay"}, {"anyOf": [{"type": "string"}]}]}}}}
                   }}
                 }
               },
@@ -182,6 +186,14 @@ class ContractConformanceTest {
     void aReferenceToASchemaThatDoesNotExistIsRefused() {
         assertThat(issue(203, "{\"canary\": 1}")).containsExactly(
                 "proofsIssue (POST /proofs) 203: $: the contract does not have #/components/schemas/Absent");
+    }
+
+    @Test
+    void aBrokenAlternativeIsRefusedAlsoWhenAnotherOneFits() {
+        assertThat(issue(207, "{\"proof\": \"canary\"}")).containsExactly(
+                "proofsIssue (POST /proofs) 207: $: the contract does not have #/components/schemas/Absent");
+        assertThat(issue(208, "{\"proof\": \"canary\"}")).containsExactly(
+                "proofsIssue (POST /proofs) 208: $: the contract uses the keyword anyOf, unknown to this check");
     }
 
     @Test

@@ -132,8 +132,22 @@ final class ContractConformance {
         }
         if (value.isMissingNode()) {
             problems.add("the declared body is absent");
-        } else {
+            return;
+        }
+        try {
             value(schema, value, "$", problems);
+        } catch (BrokenContract broken) {
+            problems.add(broken.getMessage());
+        }
+    }
+
+    /**
+     * A schema that this check cannot apply. It ends the comparison, also from inside an alternative of
+     * {@code oneOf}, where a mere difference only says that another alternative has to fit.
+     */
+    private static final class BrokenContract extends RuntimeException {
+        BrokenContract(String problem) {
+            super(problem);
         }
     }
 
@@ -141,17 +155,17 @@ final class ContractConformance {
     private void value(JsonNode schema, JsonNode value, String path, List<String> problems) {
         for (var keyword : schema.propertyNames()) {
             if (!KEYWORDS.contains(keyword)) {
-                problems.add(path + ": the contract uses the keyword " + keyword + ", unknown to this check");
+                throw new BrokenContract(path + ": the contract uses the keyword " + keyword
+                        + ", unknown to this check");
             }
         }
         if (schema.has("$ref")) {
             var reference = schema.get("$ref").asString();
             var target = contract.at(reference.substring(1));
             if (target.isMissingNode()) {
-                problems.add(path + ": the contract does not have " + reference);
-            } else {
-                value(target, value, path, problems);
+                throw new BrokenContract(path + ": the contract does not have " + reference);
             }
+            value(target, value, path, problems);
         }
         // A schema with fields describes an object, also when it does not write its type.
         var type = schema.has("properties") && !schema.has("type") ? OBJECT : schema.get("type");
