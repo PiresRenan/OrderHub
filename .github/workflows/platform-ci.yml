@@ -641,9 +641,9 @@ jobs:
             --timeout 180s \
             job/orderhub-migrate
 
-          # Synthetic key material must never reach logs. Every pod that loads a
-          # key is read before it is replaced or removed, here and below: these
-          # pods loaded leaf.key and refused to start on the empty schema.
+          # Synthetic key material must never reach logs. The application pods
+          # are read before they are replaced or removed, here and below: these
+          # loaded leaf.key and refused to start on the empty schema.
           bash scripts/test-check-pod-logs.sh
           bash scripts/check-pod-logs.sh orderhub-local /tmp/orderhub-tls/key-canary.txt
 

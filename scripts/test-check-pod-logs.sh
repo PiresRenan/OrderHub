@@ -4,8 +4,9 @@
 # Why:      the logs are gone after the pods, so a pod that was not read must not look like a pod without a key.
 # Scenario: a fake kubectl that answers from files: one folder for each pod, with its restarts and its logs.
 # Covers:   a key in one of two pods, and in the container before a restart, is found; pods without a key pass, also
-#           when one of them could not be read at first. A kubectl that fails, a pod without a log and a namespace
-#           without a pod are refused.
+#           when one of them could not be read at first. A kubectl that fails, or that answers with success that it
+#           cannot retrieve the log, now or before the restart, a pod without a log and a namespace without a pod are
+#           refused.
 # Expected: each scenario yields its exit status and message, and no message shows the key.
 set -euo pipefail
 
@@ -70,6 +71,11 @@ expect "a kubectl that fails" 1 "could not be read" 1000
 pod "a pod without a log" one 0 started
 pod "a pod without a log" two 0 ""
 expect "a pod without a log" 1 "the log of two is empty" 0
+missing="unable to retrieve container logs for containerd://0123"
+pod "a log that kubectl cannot retrieve" one 0 "$missing"
+expect "a log that kubectl cannot retrieve" 1 "kubectl did not return the log of one" 0
+pod "a log before the restart that kubectl cannot retrieve" one 1 started "$missing"
+expect "a log before the restart that kubectl cannot retrieve" 1 "kubectl did not return the log of one" 0
 expect "no pod" 1 "no OrderHub pod" 0
 
 if [ "$failed" -ne 0 ]; then

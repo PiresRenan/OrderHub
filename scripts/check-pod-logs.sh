@@ -5,10 +5,13 @@
 # Why:      a pod takes its log with it, so Platform CI runs this before each step that replaces or removes the pods.
 # Usage:    scripts/check-pod-logs.sh <namespace> <key file>
 # Reads:    every pod of the application and of its migration Job: the container that runs now and, when it has
-#           restarted, the one before it, which is what the cluster keeps.
+#           restarted, the one before it.
+# Limits:   only these last two containers of a pod are read. When a container restarts between the list and the
+#           reading, the log before that restart is not read.
 # Expected: exit 0 when every pod was read and scripts/check-key-material.sh finds nothing. A pod can be starting or
 #           going away, so a round that cannot read every pod is repeated for a minute; after that, a kubectl that
-#           fails, a pod without a log, or no pod at all exits 1.
+#           fails, or that answers with success that it cannot retrieve the log, a pod without a log, or no pod at all
+#           exits 1.
 set -euo pipefail
 
 if [ "$#" -ne 2 ]; then
@@ -22,7 +25,7 @@ trap 'rm -rf "$work"' EXIT
 
 # read_pods: one file for each pod. Fails when one of them could not be read.
 read_pods() {
-  local pods pod restarts
+  local pods pod restarts answer
   rm -rf "${work}/logs"
   mkdir "${work}/logs"
   pods="$(kubectl get pods --namespace "$namespace" --selector app.kubernetes.io/name=orderhub \
@@ -33,6 +36,10 @@ read_pods() {
     if [ "${restarts:-0}" -gt 0 ]; then
       kubectl logs "$pod" --namespace "$namespace" --tail=-1 --previous >> "${work}/logs/${pod}" || return 1
     fi
+    # kubectl can write this text in the place of the log and still exit 0. Only "not found" (1) is a log.
+    answer=0
+    grep --quiet 'unable to retrieve container logs' "${work}/logs/${pod}" || answer=$?
+    [ "$answer" -eq 1 ] || { echo "kubectl did not return the log of ${pod}" >&2; return 1; }
     [ -s "${work}/logs/${pod}" ] || { echo "the log of ${pod} is empty" >&2; return 1; }
   done <<< "$pods"
 }
