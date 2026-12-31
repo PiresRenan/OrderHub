@@ -9,7 +9,7 @@
 # Covers:   the newest release tag wins, and a pre-release tag is not a release; without a release the pull request
 #           base commit is used, or, when no image can be built from it, the version before the one that is promoted.
 #           Without a version to build, without a base, with an all-zero base, with a base that is not a commit, with a
-#           release that main did not bring back, in a shallow clone, and with a git that cannot read the repository or
+#           release outside the history of HEAD, in a shallow clone, and with a git that cannot read the repository or
 #           the tag, the selection is refused.
 # Expected: the accepted cases print one commit SHA, the refused ones exit non-zero with a message.
 set -euo pipefail

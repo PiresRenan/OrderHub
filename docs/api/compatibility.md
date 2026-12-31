@@ -64,8 +64,8 @@ On every change, `OpenApiSnapshotTest` compares the generated document with the
 committed copy, so each change to the contract is visible in review. Against a
 release, `scripts/check-contract-breaking-changes.sh` runs `oasdiff breaking
 --fail-on ERR` between the copy committed at the latest `vMAJOR.MINOR.PATCH`
-tag and the candidate document. `scripts/contract-severity-levels.txt` raises to
-an error changes that this page forbids and `oasdiff` alone accepts or only warns
+tag and the candidate document. `scripts/contract-severity-levels.txt` turns into
+errors changes that this page forbids and `oasdiff` alone accepts or only warns
 about. Within the same major version, the build fails on each error: for example,
 an operation, a field or a request parameter that is removed, even after it was
 marked `deprecated`; a status or a header that is removed; an operation id or a

@@ -474,7 +474,8 @@ const RAISED = {
     'response-property-pattern-changed': (document) => { fields(document, 'Item').code.pattern = '^[A-Z0-9]+$'; },
 };
 
-// What 1.x may do, and the one warning that stays a warning because the new pattern may accept more.
+// What 1.x may do. The last two are why their rules are not raised: a new pattern may accept more, and a header that
+// gains a format has the rule of a header that loses its type.
 const ALLOWED = {
     'a new operation': (document) => {
         document.paths['/new-items'] = { get: { operationId: 'readNewItem', responses: { 200: { description: 'ok' } } } };
@@ -492,6 +493,9 @@ const ALLOWED = {
     'a request field that is now deprecated': (document) => { fields(document, 'NewItem').note.deprecated = true; },
     'a response field that is now deprecated': (document) => { fields(document, 'Item').note.deprecated = true; },
     'a request pattern that changes': (document) => { fields(document, 'NewItem').code.pattern = '^[A-Z0-9]+$'; },
+    'a response header that gains a format': (document) => {
+        read(document).responses[200].headers['Retry-After'].schema.format = 'http-date';
+    },
 };
 
 function runAgainstFullContract(change) {

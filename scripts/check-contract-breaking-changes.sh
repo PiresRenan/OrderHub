@@ -10,7 +10,7 @@
 #
 # A candidate with a higher major version than that tag shows its breaking changes and still succeeds.
 #
-# scripts/contract-severity-levels.txt raises to an error changes that docs/api/compatibility.md forbids in 1.x and that
+# scripts/contract-severity-levels.txt turns into errors changes that docs/api/compatibility.md forbids in 1.x and that
 # oasdiff alone accepts or only warns about, such as removing an operation that is already deprecated. The file takes
 # no comments: check-contract-breaking-changes.test.mjs has a case for each rule in it.
 #
