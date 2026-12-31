@@ -13,6 +13,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingPathVariableException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -435,6 +436,24 @@ public final class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         @Override
         protected ResponseEntity<Object> handleMissingServletRequestParameter(
                         MissingServletRequestParameterException exception,
+                        HttpHeaders headers,
+                        HttpStatusCode status,
+                        WebRequest request) {
+
+                return handleServletRequestBindingException(
+                                exception,
+                                headers,
+                                status,
+                                request);
+        }
+
+        /**
+         * Answers a blank path variable, which converts to no value, like any other
+         * missing request value.
+         */
+        @Override
+        protected ResponseEntity<Object> handleMissingPathVariable(
+                        MissingPathVariableException exception,
                         HttpHeaders headers,
                         HttpStatusCode status,
                         WebRequest request) {

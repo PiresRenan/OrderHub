@@ -10,8 +10,9 @@ The project follows Semantic Versioning.
 
 - The document now declares what the server already did: null on 20 more response fields, the required fields of 19 more
   response schemas, `413` on every operation with a body, and null in the list of `expectedPolicy`.
-- Two `400` bodies gain a `type` and a `code` (`REQUEST_BINDING_FAILED`): a missing query parameter on `GET /orders` and
-  on `GET /storefront/variants`, which are in no release yet. No other response changes.
+- Three `400` bodies gain a `type` and a `code` (`REQUEST_BINDING_FAILED`): a missing query parameter on `GET /orders`
+  and on `GET /storefront/variants`, which are in no release yet, and a blank identifier on `GET /orders/{orderId}`.
+  No other response changes.
 - A status or a movement type in a response names its known values in the description instead of an `enum`, and
   `Retry-After` is no closed list either: a 1.x release may add values (`docs/api/compatibility.md`).
 - Ten workforce schemas have public names, such as `TenantStaffPage` for `ReadTenantWorkforceUseCaseStaffPage`.

@@ -418,18 +418,10 @@ class NegativeAuthorizationMatrixE2ETest {
         var failures = new ArrayList<String>();
         var sent = 0;
         for (var operation : operations) {
-            if (!operation.hasBody()) {
-                continue;
-            }
-            sent++;
-            try {
-                var answer = send(operation, "staff", "alpha", "OVERSIZED_BODY", null);
-                expect(failures, operation.id() + " with a body above the limit", answer.status(), 413);
-                if (!answer.body().contains("\"code\":\"REQUEST_TOO_LARGE\"")) {
-                    failures.add(operation.id() + " with a body above the limit: another code");
-                }
-            } catch (AssertionError undeclared) {
-                failures.add(undeclared.getMessage());
+            if (operation.hasBody()) {
+                sent++;
+                refused(failures, operation, "with a body above the limit", "OVERSIZED_BODY", null, null, 413,
+                        "REQUEST_TOO_LARGE");
             }
         }
         assertThat(sent).as("operations with a body").isEqualTo(32);
@@ -446,24 +438,75 @@ class NegativeAuthorizationMatrixE2ETest {
         var failures = new ArrayList<String>();
         var omissions = 0;
         for (var operation : operations) {
-            var row = TABLE.get(operation.id());
-            var persona = row != null ? row.holder() : EXCEPTIONS.get(operation.id()).personas().getFirst();
             for (var name : operation.requiredQueryParameters()) {
                 omissions++;
-                var label = operation.id() + " without " + name;
-                try {
-                    var answer = send(operation, persona, "alpha", "VALID_BODY", null, name);
-                    expect(failures, label, answer.status(), 400);
-                    if (!answer.body().contains("\"code\":\"REQUEST_BINDING_FAILED\"")) {
-                        failures.add(label + ": another code");
-                    }
-                } catch (AssertionError undeclared) {
-                    failures.add(label + ": " + undeclared.getMessage());
-                }
+                refused(failures, operation, "without " + name, "VALID_BODY", null, name, 400,
+                        "REQUEST_BINDING_FAILED");
             }
         }
         assertThat(omissions).as("required query parameters of the contract").isPositive();
         assertThat(failures).as("answers to a missing query parameter").isEmpty();
+    }
+
+    @Test
+    void aBlankValueInThePathIsRefusedAsTheContractDeclares() throws Exception {
+        // Why: a blank identifier converts to no value at all, and the framework answers that on its own, without the
+        // type and the code of every other refusal.
+        // Covers: each path parameter of each operation of the stored contract, blank one at a time over a real socket,
+        // by a caller who may use the operation; SeededE2E compares each answer with the contract.
+        // Prevents: a refusal without its type and code, and a module that changes the code it uses today (#41).
+        var failures = new ArrayList<String>();
+        var cases = 0;
+        for (var operation : operations) {
+            for (var name : operation.pathParameters()) {
+                cases++;
+                refused(failures, operation, "with a blank " + name, "VALID_BODY", Map.of(name, " "), null, 400,
+                        codeOfABlankValue(operation, name));
+            }
+        }
+        assertThat(cases).as("path parameters of the contract").isPositive();
+        assertThat(failures).as("answers to a blank value in the path").isEmpty();
+    }
+
+    /**
+     * The code with which each module refuses a blank value in the path. A currency, a permission code and an
+     * identifier that the client chooses are text for the controller, which refuses them itself.
+     */
+    private static String codeOfABlankValue(Operation operation, String name) {
+        var text = List.of("currency", "permissionCode").contains(name)
+                || List.of("platformEstablishTenant tenantId", "platformEstablishOrganization organizationId",
+                        "identityEstablishCustomer customerId").contains(operation.id() + " " + name);
+        return switch (operation.path().split("/")[1]) {
+            case "orders" -> "REQUEST_BINDING_FAILED";
+            case "catalog" -> text ? "invalid-catalog-request" : "catalog-request-rejected";
+            case "inventory" -> "inventory-request-rejected";
+            case "platform", "organizations" ->
+                text ? "invalid-administration-request" : "administration-request-rejected";
+            case "administration", "identity", "tenants" ->
+                text ? "invalid-identity-lifecycle-request" : "identity-lifecycle-request-rejected";
+            default -> throw new IllegalStateException("No code for a blank value in " + operation.path()
+                    + ": add it to codeOfABlankValue");
+        };
+    }
+
+    /**
+     * Sends a malformed request as a caller who may use the operation, and collects each way in which the answer is
+     * not the expected refusal or not one the contract declares.
+     */
+    private void refused(List<String> failures, Operation operation, String defect, String proof,
+            Map<String, String> override, String omitted, int status, String code) throws Exception {
+        var row = TABLE.get(operation.id());
+        var persona = row != null ? row.holder() : EXCEPTIONS.get(operation.id()).personas().getFirst();
+        var label = operation.id() + " " + defect;
+        try {
+            var answer = send(operation, persona, "alpha", proof, override, omitted);
+            expect(failures, label, answer.status(), status);
+            if (!answer.body().contains("\"code\":\"" + code + "\"")) {
+                failures.add(label + ": the code is not " + code);
+            }
+        } catch (AssertionError undeclared) {
+            failures.add(label + ": " + undeclared.getMessage());
+        }
     }
 
     @Test
@@ -709,7 +752,8 @@ class NegativeAuthorizationMatrixE2ETest {
         }
         var path = operation.path();
         for (var entry : values.entrySet()) {
-            path = path.replace("{" + entry.getKey() + "}", URLEncoder.encode(entry.getValue(), StandardCharsets.UTF_8));
+            path = path.replace("{" + entry.getKey() + "}",
+                    URLEncoder.encode(entry.getValue(), StandardCharsets.UTF_8).replace("+", "%20"));
         }
         // Without a required query parameter the request would be refused as malformed.
         var separator = "?";
