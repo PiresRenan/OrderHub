@@ -66,8 +66,11 @@ release, `scripts/check-contract-breaking-changes.sh` runs `oasdiff breaking
 --fail-on ERR` between the copy committed at the latest `vMAJOR.MINOR.PATCH` tag
 and the candidate document. `scripts/contract-severity-levels.txt` turns into
 errors changes that this page forbids and `oasdiff` alone accepts or only warns
-about. Within the same major version, and outside the composition described
-below, the build fails on each error: for example, an operation, a field or a
+about.
+
+The check is a help and not a proof: the policy above decides, and the review of
+the committed copy has to stop what the check does not see. Within the same
+major version it refuses most breaks: for example, an operation, a field or a
 request parameter that is removed, even after it was marked `deprecated`; a
 status or a header that is removed; an operation id or a schema that is renamed;
 a new success status or media type of a response; a request that needs one more
@@ -75,11 +78,14 @@ field or has a narrower limit; and a response body with another type, a new
 null, a field that may be absent, a wider range, or without one of the
 constraints above.
 
-The check does not see all that this page promises, so the review of the
-committed copy has to stop the rest. For example, it accepts a header whose
-constant changes or whose type is dropped, and a response that gets narrower,
-such as a lower maximum or a closed list that loses a value. It only warns about
-a request pattern that changes, because the new one may accept more.
+These are examples of what it does not see. It accepts a header whose constant
+changes or whose type is dropped, and a response that gets narrower, such as a
+lower maximum or a closed list that loses a value. It only warns about a request
+pattern that changes, because the new one may accept more. An operation or a
+field that is `deprecated` can be removed when it carries an `x-sunset` date
+that has passed, and an operation also when its `x-stability-level` is `alpha`.
+A request can need one more field when that field is `readOnly`; the contract
+uses none of these three.
 
 It is also not reliable for composition. A break can pass when it is written in
 an `allOf`, in an `anyOf`, in a new `oneOf` of a request or as a keyword beside
