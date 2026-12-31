@@ -13,6 +13,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
@@ -421,6 +422,25 @@ public final class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                 return handleExceptionInternal(
                                 exception,
                                 problem,
+                                headers,
+                                status,
+                                request);
+        }
+
+        /**
+         * Answers a missing query parameter like any other missing request value.
+         * The framework's own answer carries no type and no code, and it repeats
+         * the name of the parameter.
+         */
+        @Override
+        protected ResponseEntity<Object> handleMissingServletRequestParameter(
+                        MissingServletRequestParameterException exception,
+                        HttpHeaders headers,
+                        HttpStatusCode status,
+                        WebRequest request) {
+
+                return handleServletRequestBindingException(
+                                exception,
                                 headers,
                                 status,
                                 request);
