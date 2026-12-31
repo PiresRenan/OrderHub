@@ -47,7 +47,8 @@ Migration proof artifacts are under `target/migration-proof` when generated.
 
 After `clean verify`, `node scripts/verify-production-artifact-isolation.mjs` inspects the
 final repackaged `target/orderhub-*.jar` (entries and application class/resource bytes) and fails
-if any development seed class, resource or synthetic subject is present. CI runs it right after
+if any development seed class, resource or synthetic subject, or a PEM private key, is present. It reads the
+content of OrderHub's own classes and resources, not of the libraries. CI runs it right after
 full verification, after `node --test scripts/verify-production-artifact-isolation.test.mjs`
 proves the guard rejects fixture entries, names, resources and markers in synthetic archives and
 accepts legitimate production classes and the real main output.

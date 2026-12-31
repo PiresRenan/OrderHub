@@ -1,6 +1,7 @@
-// Verifies that the final OrderHub production JAR contains no development-seed fixture.
+// Verifies that the final OrderHub production JAR contains no development-seed fixture and no PEM private key.
 // Usage: node scripts/verify-production-artifact-isolation.mjs [path/to/orderhub-<version>.jar]
 // Without an argument the single repackaged target/orderhub-*.jar is used. Exit 1 lists every violation.
+// Every entry is checked by name. The content is read only under BOOT-INF/classes, which is what OrderHub ships of its own.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
@@ -10,7 +11,9 @@ const FIXTURE_PACKAGE = 'BOOT-INF/classes/io/github/piresrenan/orderhub/developm
 const FIXTURE_CLASS = /(^|\/)(LocalDevelopmentApplication|DevelopmentConfiguration|DevelopmentIssuer|DevelopmentSeed[A-Za-z0-9]*|SeededE2E|Seeded[A-Za-z0-9]*E2ETest|V1HttpE2ECoverageTest)(\$[^/]*)?\.class$/;
 const FIXTURE_RESOURCE = /^BOOT-INF\/classes\/(development\/|data\.sql$|import\.sql$|seed-data\.md$)/;
 const CONTENT_MARKERS = ['synthetic-local-', 'orderhub-disposable-development', 'io/github/piresrenan/orderhub/development/',
-    'io.github.piresrenan.orderhub.development', 'DevelopmentSeedCatalog', 'DevelopmentSeedScenario'];
+    'io.github.piresrenan.orderhub.development', 'DevelopmentSeedCatalog', 'DevelopmentSeedScenario',
+    // The first line of a PEM private key, assembled so that this file does not hold it.
+    ...['', 'RSA ', 'EC ', 'ENCRYPTED ', 'OPENSSH '].map(kind => `-----BEGIN ${kind}PRIVATE KEY` + '-----')];
 
 function locateJar(argument) {
     if (argument) return argument;
@@ -74,8 +77,8 @@ export function violations(jarPath) {
 const jar = locateJar(process.argv[2]);
 const found = violations(jar);
 if (found.length > 0) {
-    console.error(`FAIL: ${jar} contains development seed fixture content:`);
+    console.error(`FAIL: ${jar} contains what must not ship:`);
     for (const violation of found) console.error(`  ${violation}`);
     process.exit(1);
 }
-console.log(`PASS: production artifact contains no development seed classes/resources (${jar})`);
+console.log(`PASS: production artifact contains no development seed classes/resources and no PEM private key of its own (${jar})`);
