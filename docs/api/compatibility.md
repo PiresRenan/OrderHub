@@ -80,6 +80,9 @@ constant changes or whose type is dropped, and a response that gets narrower, su
 as a lower maximum or a closed list that loses a value. It only warns about a
 request pattern that changes, because the new one may accept more. Until the
 first release tag exists there is nothing to compare with and the check says so.
+After that, a tag that is not in the history of the change fails the check: `main`
+then has to return to `pre-release`
+([ADR-0003](../adr/ADR-0003-branching-versioning-and-release-governance.md)).
 
 ## For API consumers
 

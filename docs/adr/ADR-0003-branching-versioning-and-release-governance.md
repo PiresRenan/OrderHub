@@ -104,7 +104,8 @@ Pull requests must document:
 
 ### Merge strategy
 
-Task branches targeting `pre-release` use squash merge by default.
+Task branches targeting `pre-release` use squash merge by default. The only
+exception returns `main` to `pre-release`; see the amendment below.
 
 This preserves a concise integration history while allowing developers to
 use incremental commits inside their task branch.
@@ -164,7 +165,7 @@ The baseline pipeline verifies:
 
 - branch policy;
 - repository whitespace hygiene;
-- Java 21 build;
+- Java 25 build;
 - Maven Wrapper execution;
 - unit tests;
 - integration tests;
@@ -191,9 +192,60 @@ New personal-data fields require explicit purpose and minimization analysis.
 
 Test fixtures use synthetic data.
 
+## Amendment — the return of `main` and the release condition (OH-022)
+
+Task: OH-022, [Issue #41](https://github.com/PiresRenan/OrderHub/issues/41).
+
+The decision above says how a release reaches `main`. It does not say how
+`main` goes back to `pre-release`, or what a release has to prove.
+
+### Returning `main` to `pre-release`
+
+The merge commit of a promotion, and the release tag on it, are only in
+`main`. A check that runs on `pre-release` or on a task branch does not find
+the published version in its history until `main` has returned.
+
+The maintainer who prepares or publishes a release returns `main` to
+`pre-release`:
+
+- before the first promotion, because `main` has an early merge commit that
+  `pre-release` does not contain, and the rules of `main` only accept a branch
+  that is up to date with it;
+- after every release, as soon as the tag exists.
+
+It takes a pull request to `pre-release` from a task branch whose tip contains
+`main`, such as `chore/OH-<task-number>-sync-main`. `main` itself is not an
+accepted source. That pull request is merged with a **merge commit**. It is
+the only exception to squash merge in `pre-release`.
+
+A squash does not work. It copies files, not history, and here there is no
+file to copy: `pre-release` still does not contain `main`. The first promotion
+then stays blocked. After a release, both checks that compare with the
+published version, `scripts/check-contract-breaking-changes.sh` and
+`scripts/previous-version.sh`, refuse every pull request to `pre-release`
+until a merge commit brings `main` back.
+
+The return changes no file. The tree of `pre-release` is the same before and
+after it, so the evidence of a qualified tree stays valid.
+
+### Release condition
+
+A version is released only when all of this is true:
+
+- the tag `vX.Y.Z` points to the merge commit of the pull request from
+  `pre-release` to `main`;
+- `ci-build` and `platform-validation` are green on that commit;
+- `branch-policy` is green on the head of that pull request: it runs only on
+  pull requests, so the merge commit never has it;
+- the merge commit has the same tree as the head of that pull request:
+  `git rev-parse vX.Y.Z^{tree} vX.Y.Z^2^{tree}` prints one value twice.
+
 ## Consequences
 
 Production promotion becomes explicit and reproducible.
+
+After a release, other changes to `pre-release` wait until `main` has
+returned to it.
 
 Feature integration failures are detected in `pre-release` before reaching
 `main`.

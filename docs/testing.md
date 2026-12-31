@@ -73,8 +73,11 @@ Qualify the exact pushed candidate SHA/tree, request GitHub Codex review, resolv
 material findings with regressions, then requalify any new HEAD. A previous
 commit's green checks or review is not approval of changed code. Task branches
 use the enforced `<type>/OH-<number>-<description>` convention and a governed
-squash PR into `pre-release`. [CONTRIBUTING](../CONTRIBUTING.md) and the PR template
-define the review record. OH-022 alone handles release/tag/promotion.
+squash PR into `pre-release`. Only the return of `main` uses a merge commit; it
+changes no file, so the evidence of the qualified tree stays valid
+([ADR-0003](adr/ADR-0003-branching-versioning-and-release-governance.md)).
+[CONTRIBUTING](../CONTRIBUTING.md) and the PR template define the review record.
+OH-022 alone handles release/tag/promotion.
 
 Historical OH-020 clean verification ran 1519 tests. Counts and timings change
 with the candidate and host; see [OH-021 evidence](oh021-execution-evidence.md)

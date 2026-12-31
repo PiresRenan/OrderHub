@@ -121,9 +121,31 @@ Every PR must explain:
 - Known risks
 - Rollback strategy
 
-Task branches normally use squash merge into `pre-release`.
+Task branches use squash merge into `pre-release`. The only exception is the
+branch that returns `main` to `pre-release`, which uses a merge commit.
 
 `pre-release` uses a merge commit when promoted to `main`.
+
+### Returning main to pre-release
+
+The maintainer does this before the first promotion and after every release
+([ADR-0003](docs/adr/ADR-0003-branching-versioning-and-release-governance.md)).
+Without it, `main` does not accept the promotion, and after a release the checks
+refuse every pull request to `pre-release`.
+
+```bash
+git fetch origin
+git switch --no-track -c chore/OH-000-sync-main origin/pre-release
+git merge origin/main
+git diff --exit-code origin/pre-release
+```
+
+The last command must print nothing, because this merge brings history and no
+file. If it prints something, `main` has a change that did not come from
+`pre-release`: stop and find out why.
+
+Do not rebase this branch, and merge its pull request with **Create a merge
+commit**. A rebase or a squash leaves the history of `main` out.
 
 ## Engineering documentation
 

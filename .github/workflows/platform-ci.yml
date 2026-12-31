@@ -371,9 +371,12 @@ jobs:
 
       # The previous release must start on the schema the new migrations produce
       # (docs/operations/migrations.md, "Previous version and rollback"). The
-      # previous release is the newest v* tag or, while there is none, the base
-      # commit of the pull request (the commit before the push otherwise). A git
-      # error, or neither a tag nor a base commit, fails this step.
+      # previous release is the newest vMAJOR.MINOR.PATCH tag or, while there is
+      # none, the base commit of the pull request (the commit before the push
+      # otherwise). The base of the first promotion to main has no Dockerfile,
+      # so the version of pre-release before the promoted one is used. A git
+      # error, a tag outside the history of this commit, or no version to
+      # compare with fails this step.
       - name: Verify the previous version on the migrated schema
         shell: bash
         env:
