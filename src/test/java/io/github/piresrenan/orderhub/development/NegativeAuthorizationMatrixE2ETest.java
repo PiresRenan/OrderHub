@@ -40,6 +40,8 @@ class NegativeAuthorizationMatrixE2ETest {
 
     private static final Path SNAPSHOT = Path.of("docs", "api", "openapi.snapshot.json");
     private static final ObjectMapper JSON = new ObjectMapper();
+    /** The largest request body the server reads, as {@code orderhub.http.max-request-body-bytes} sets it. */
+    private static final int BODY_LIMIT = 1_048_576;
 
     /** Who may call an operation and how the contract refuses everyone else. */
     private enum Kind {
@@ -185,6 +187,17 @@ class NegativeAuthorizationMatrixE2ETest {
             var names = new ArrayList<String>();
             for (var parameter : node.path("parameters")) {
                 if ("path".equals(parameter.path("in").asString())) {
+                    names.add(parameter.path("name").asString());
+                }
+            }
+            return names;
+        }
+
+        /** The query parameters without which the request is malformed. */
+        List<String> requiredQueryParameters() {
+            var names = new ArrayList<String>();
+            for (var parameter : node.path("parameters")) {
+                if ("query".equals(parameter.path("in").asString()) && parameter.path("required").asBoolean(false)) {
                     names.add(parameter.path("name").asString());
                 }
             }
@@ -367,7 +380,7 @@ class NegativeAuthorizationMatrixE2ETest {
         // Covers: one byte over the limit with a declared length and as a chunked stream, exactly the limit, an endless
         // stream, and an oversized body without a token.
         // Prevents: reading what is already too large, trusting a missing header, and 413 before authentication.
-        var limit = 1_048_576;
+        var limit = BODY_LIMIT;
         var staff = token("staff");
         var url = e2e.app + "/catalog/products";
         var client = java.net.http.HttpClient.newHttpClient();
@@ -394,6 +407,63 @@ class NegativeAuthorizationMatrixE2ETest {
         }
         assertThat(exact.statusCode()).as("a body of exactly the limit reaches the controller").isEqualTo(400);
         assertThat(anonymous.statusCode()).as("no token is refused before the body is read").isEqualTo(401);
+    }
+
+    @Test
+    void everyOperationWithABodyRefusesATooLargeOneAsTheContractDeclares() throws Exception {
+        // Why: one filter limits the body of every operation, so every operation with a body can answer 413.
+        // Covers: each of those operations of the stored contract over a real socket, with a body above the limit;
+        // SeededE2E compares each answer with the contract, and no case changes data.
+        // Prevents: a client that meets a 413 the contract does not declare, today or in a new operation (#41).
+        var failures = new ArrayList<String>();
+        var sent = 0;
+        for (var operation : operations) {
+            if (!operation.hasBody()) {
+                continue;
+            }
+            sent++;
+            try {
+                var answer = send(operation, "staff", "alpha", "OVERSIZED_BODY", null);
+                expect(failures, operation.id() + " with a body above the limit", answer.status(), 413);
+                if (!answer.body().contains("\"code\":\"REQUEST_TOO_LARGE\"")) {
+                    failures.add(operation.id() + " with a body above the limit: another code");
+                }
+            } catch (AssertionError undeclared) {
+                failures.add(undeclared.getMessage());
+            }
+        }
+        assertThat(sent).as("operations with a body").isEqualTo(32);
+        assertThat(failures).as("answers to a body above the limit").isEmpty();
+    }
+
+    @Test
+    void aMissingQueryParameterIsRefusedAsTheContractDeclares() throws Exception {
+        // Why: the framework answers a missing parameter on its own, without the type and the code of every other
+        // refusal, so a client could not tell what it did wrong.
+        // Covers: each required query parameter of the stored contract, left out one at a time over a real socket by a
+        // caller who may use the operation; SeededE2E compares each answer with the contract, and no case changes data.
+        // Prevents: a refusal without its type and code, today or in a new operation (#41).
+        var failures = new ArrayList<String>();
+        var omissions = 0;
+        for (var operation : operations) {
+            var row = TABLE.get(operation.id());
+            var persona = row != null ? row.holder() : EXCEPTIONS.get(operation.id()).personas().getFirst();
+            for (var name : operation.requiredQueryParameters()) {
+                omissions++;
+                var label = operation.id() + " without " + name;
+                try {
+                    var answer = send(operation, persona, "alpha", "VALID_BODY", null, name);
+                    expect(failures, label, answer.status(), 400);
+                    if (!answer.body().contains("\"code\":\"REQUEST_BINDING_FAILED\"")) {
+                        failures.add(label + ": another code");
+                    }
+                } catch (AssertionError undeclared) {
+                    failures.add(label + ": " + undeclared.getMessage());
+                }
+            }
+        }
+        assertThat(omissions).as("required query parameters of the contract").isPositive();
+        assertThat(failures).as("answers to a missing query parameter").isEmpty();
     }
 
     @Test
@@ -609,10 +679,17 @@ class NegativeAuthorizationMatrixE2ETest {
 
     /**
      * Sends one request and verifies that no readable table changed. {@code proof} selects the body: a valid one built from
-     * the contract, an empty one, a valid body for an unknown target, or a credential that was never issued.
+     * the contract, an empty one, a valid body for an unknown target, a credential that was never issued, or a body
+     * above the size limit.
      */
     private Answer send(Operation operation, String persona, String tenantKey, String proof, Map<String, String> override)
             throws Exception {
+        return send(operation, persona, tenantKey, proof, override, null);
+    }
+
+    /** The same request without the query parameter {@code omitted}; null leaves none out. */
+    private Answer send(Operation operation, String persona, String tenantKey, String proof,
+            Map<String, String> override, String omitted) throws Exception {
         var before = fingerprint();
         var values = new HashMap<String, String>();
         for (var name : operation.pathParameters()) {
@@ -634,19 +711,19 @@ class NegativeAuthorizationMatrixE2ETest {
         for (var entry : values.entrySet()) {
             path = path.replace("{" + entry.getKey() + "}", URLEncoder.encode(entry.getValue(), StandardCharsets.UTF_8));
         }
-        // A required Customer selector in the query: without it the request would be refused as malformed.
-        for (var parameter : operation.node().path("parameters")) {
-            if ("query".equals(parameter.path("in").asString()) && "customerId".equals(parameter.path("name").asString())) {
-                path += "?customerId=" + e2e.customer("alpha-linked");
-                if ("storefrontVariants".equals(operation.id())) {
-                    path += "&currency=BRL";
-                }
+        // Without a required query parameter the request would be refused as malformed.
+        var separator = "?";
+        for (var name : operation.requiredQueryParameters()) {
+            if (!name.equals(omitted)) {
+                path += separator + name + "=" + queryValue(operation, name);
+                separator = "&";
             }
         }
         Object body = null;
         if (operation.hasBody()) {
             body = switch (proof) {
                 case "EMPTY_BODY" -> Map.of();
+                case "OVERSIZED_BODY" -> Map.of("filler", " ".repeat(BODY_LIMIT));
                 case "UNKNOWN_CREDENTIAL" -> Map.of("credential", "Z".repeat(43));
                 default -> sample(operation.node().at("/requestBody/content/application~1json/schema"));
             };
@@ -706,6 +783,16 @@ class NegativeAuthorizationMatrixE2ETest {
             case "proofId", "intentId", "bindingId" -> UUID.randomUUID().toString();
             default -> throw new IllegalStateException("No value for path parameter " + name + " of " + operation.id()
                     + ": add it to pathValue");
+        };
+    }
+
+    /** The value of a required query parameter, taken from the seeded Tenant "alpha". */
+    private static String queryValue(Operation operation, String name) {
+        return switch (name) {
+            case "customerId" -> e2e.customer("alpha-linked");
+            case "currency" -> "BRL";
+            default -> throw new IllegalStateException("No value for query parameter " + name + " of " + operation.id()
+                    + ": add it to queryValue");
         };
     }
 

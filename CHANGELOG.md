@@ -15,6 +15,7 @@ The project follows Semantic Versioning.
 - A status or a movement type in a response names its known values in the description instead of an `enum`, and
   `Retry-After` is no closed list either: a 1.x release may add values (`docs/api/compatibility.md`).
 - Ten workforce schemas have public names, such as `TenantStaffPage` for `ReadTenantWorkforceUseCaseStaffPage`.
+- The end-to-end tests compare every real response with the committed contract.
 
 ### License and project metadata (#76)
 
