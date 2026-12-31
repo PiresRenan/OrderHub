@@ -6,8 +6,10 @@ from the other: the tables list each pair. A client can branch on `code` and nev
 may change. A test compares this page with the code, so a code that is added or removed without this page fails the
 build.
 
-A request that reaches no operation is different: an unknown route gets a `404` without `type` and `code`, and a path
-that is not valid text gets a `400` in HTML from the HTTP server itself.
+A request that reaches no operation is different. An unknown route gets a `404` without `type` and `code`. Two refusals
+are no Problem Details document at all: a path that the HTTP server itself refuses, such as one with an encoded slash
+or with bytes that are not text, gets a `400` in HTML, and a browser origin that is not admitted gets a `403` in plain
+text.
 
 ## Failures a client can repeat
 
