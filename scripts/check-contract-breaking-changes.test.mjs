@@ -4,12 +4,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SCRIPT = fileURLToPath(new URL('./check-contract-breaking-changes.sh', import.meta.url));
+const SEVERITY_LEVELS = fileURLToPath(new URL('./contract-severity-levels.txt', import.meta.url));
 const OASDIFF = process.env.OASDIFF ?? 'oasdiff';
 const BASH = process.env.BASH_FOR_TESTS ?? 'bash';
 const SNAPSHOT = 'docs/api/openapi.snapshot.json';
@@ -338,4 +339,204 @@ test('a breaking change in a 1.x candidate still fails', () => {
     const result = run(directory, next);
 
     assert.equal(result.status, 1, result.stdout);
+});
+
+const ref = (schema) => ({ $ref: `#/components/schemas/${schema}` });
+const json = (schema) => ({ 'application/json': { schema } });
+
+// One of each thing that the raised rules are about.
+function fullContract() {
+    return {
+        openapi: '3.1.0',
+        info: { title: 'Sample', version: '1.4.0' },
+        paths: {
+            '/items': {
+                get: {
+                    operationId: 'readItem',
+                    parameters: [
+                        { name: 'limit', in: 'query', schema: { type: 'integer' } },
+                        { name: 'page', in: 'query', deprecated: true, schema: { type: 'integer' } },
+                        {
+                            name: 'filter', in: 'query', style: 'deepObject',
+                            schema: { type: 'object', properties: { name: { type: 'string' }, state: { type: 'string' } } },
+                        },
+                    ],
+                    responses: {
+                        200: {
+                            description: 'ok',
+                            headers: { 'Retry-After': { schema: { type: 'string' } } },
+                            content: json(ref('Item')),
+                        },
+                        404: { description: 'absent', content: json(ref('Problem')) },
+                    },
+                },
+                post: {
+                    operationId: 'createItem',
+                    deprecated: true,
+                    requestBody: { required: true, content: json(ref('NewItem')) },
+                    responses: { 200: { description: 'ok', content: json({ oneOf: [ref('First'), ref('Repeated')] }) } },
+                },
+            },
+            '/old-items': {
+                get: { operationId: 'readOldItem', deprecated: true, responses: { 200: { description: 'ok' } } },
+            },
+        },
+        components: {
+            schemas: {
+                Item: {
+                    type: 'object',
+                    required: ['id', 'oldId', 'hidden'],
+                    properties: {
+                        id: { type: 'string' },
+                        oldId: { type: 'string', deprecated: true },
+                        note: { type: 'string' },
+                        code: { type: 'string', pattern: '^[A-Z]+$' },
+                        hidden: { type: 'string', writeOnly: true },
+                        hint: { type: 'string', writeOnly: true },
+                        answer: { oneOf: [ref('First'), ref('Repeated')] },
+                    },
+                },
+                NewItem: {
+                    type: 'object',
+                    required: ['id'],
+                    properties: {
+                        id: { type: 'string' },
+                        oldId: { type: 'string', deprecated: true },
+                        note: { type: 'string' },
+                        code: { type: 'string', pattern: '^[A-Z]+$' },
+                    },
+                },
+                Problem: { type: 'object', properties: { title: { type: 'string' } } },
+                First: { type: 'object', required: ['one'], properties: { one: { type: 'string' } } },
+                Repeated: { type: 'object', required: ['two'], properties: { two: { type: 'string' } } },
+            },
+        },
+    };
+}
+
+const read = (document) => document.paths['/items'].get;
+const create = (document) => document.paths['/items'].post;
+const fields = (document, schema) => document.components.schemas[schema].properties;
+
+function withoutParameter(document, name) {
+    read(document).parameters = read(document).parameters.filter((parameter) => parameter.name !== name);
+}
+
+function withoutRequired(document, name) {
+    const item = document.components.schemas.Item;
+    delete item.properties[name];
+    item.required = item.required.filter((field) => field !== name);
+}
+
+// Each rule of contract-severity-levels.txt, with a change that docs/api/compatibility.md forbids in 1.x and that
+// oasdiff, without the file, accepts or only warns about.
+const RAISED = {
+    'api-removed-with-deprecation': (document) => { delete document.paths['/items'].post; },
+    'api-path-removed-with-deprecation': (document) => { delete document.paths['/old-items']; },
+    'api-operation-id-removed': (document) => { read(document).operationId = 'getItem'; },
+    'api-schema-removed': (document) => {
+        const { schemas } = document.components;
+        schemas.Fault = schemas.Problem;
+        delete schemas.Problem;
+        read(document).responses[404].content = json(ref('Fault'));
+    },
+    'request-parameter-removed': (document) => withoutParameter(document, 'limit'),
+    'request-parameter-removed-with-deprecation': (document) => withoutParameter(document, 'page'),
+    'request-parameter-property-removed': (document) => { delete read(document).parameters[2].schema.properties.state; },
+    'request-property-removed': (document) => { delete fields(document, 'NewItem').note; },
+    'request-property-removed-with-deprecation': (document) => { delete fields(document, 'NewItem').oldId; },
+    'request-optional-property-became-read-only': (document) => { fields(document, 'NewItem').note.readOnly = true; },
+    'request-required-property-became-read-only': (document) => { fields(document, 'NewItem').id.readOnly = true; },
+    'response-success-status-added': (document) => { read(document).responses[206] = { description: 'a part' }; },
+    'response-non-success-status-removed': (document) => { delete read(document).responses[404]; },
+    'response-media-type-added': (document) => {
+        read(document).responses[200].content['text/csv'] = { schema: { type: 'string' } };
+    },
+    'response-media-type-name-specialized': (document) => {
+        read(document).responses[200].content = { 'application/vnd.sample+json': { schema: ref('Item') } };
+    },
+    'optional-response-header-removed': (document) => { delete read(document).responses[200].headers; },
+    'response-header-type-compatible': (document) => {
+        read(document).responses[200].headers['Retry-After'].schema.type = 'integer';
+    },
+    'response-required-property-removed-with-deprecation': (document) => withoutRequired(document, 'oldId'),
+    'response-optional-property-removed': (document) => { delete fields(document, 'Item').note; },
+    'response-required-write-only-property-removed': (document) => withoutRequired(document, 'hidden'),
+    'response-optional-write-only-property-removed': (document) => { delete fields(document, 'Item').hint; },
+    'response-optional-property-became-write-only': (document) => { fields(document, 'Item').note.writeOnly = true; },
+    'response-body-one-of-removed': (document) => {
+        create(document).responses[200].content['application/json'].schema.oneOf.pop();
+    },
+    'response-property-one-of-removed': (document) => { fields(document, 'Item').answer.oneOf.pop(); },
+    'response-body-wrapped-in-one-of-original-preserved': (document) => {
+        read(document).responses[200].content = json({ oneOf: [ref('Item'), ref('First')] });
+    },
+    'response-property-pattern-changed': (document) => { fields(document, 'Item').code.pattern = '^[A-Z0-9]+$'; },
+};
+
+// What 1.x may do, and the one warning that stays a warning because the new pattern may accept more.
+const ALLOWED = {
+    'a new operation': (document) => {
+        document.paths['/new-items'] = { get: { operationId: 'readNewItem', responses: { 200: { description: 'ok' } } } };
+    },
+    'an optional request field': (document) => { fields(document, 'NewItem').extra = { type: 'string' }; },
+    'an optional parameter': (document) => {
+        read(document).parameters.push({ name: 'extra', in: 'query', schema: { type: 'string' } });
+    },
+    'a response field': (document) => { fields(document, 'Item').extra = { type: 'string' }; },
+    'an error status': (document) => {
+        read(document).responses[409] = { description: 'conflict', content: json(ref('Problem')) };
+    },
+    'an operation that is now deprecated': (document) => { read(document).deprecated = true; },
+    'a parameter that is now deprecated': (document) => { read(document).parameters[0].deprecated = true; },
+    'a request field that is now deprecated': (document) => { fields(document, 'NewItem').note.deprecated = true; },
+    'a response field that is now deprecated': (document) => { fields(document, 'Item').note.deprecated = true; },
+    'a request pattern that changes': (document) => { fields(document, 'NewItem').code.pattern = '^[A-Z0-9]+$'; },
+};
+
+function runAgainstFullContract(change) {
+    const directory = repository();
+    write(directory, SNAPSHOT, fullContract());
+    commit(directory, 'release');
+    git(directory, 'tag', 'v1.4.0');
+    const next = fullContract();
+    change(next);
+    return run(directory, next);
+}
+
+test('each raised rule has a case', () => {
+    const lines = readFileSync(SEVERITY_LEVELS, 'utf8').trimEnd().split(/\r?\n/);
+
+    assert.deepEqual(lines, Object.keys(RAISED).map((rule) => `${rule} err`));
+});
+
+for (const [rule, change] of Object.entries(RAISED)) {
+    test(`1.x refuses ${rule}`, () => {
+        const result = runAgainstFullContract(change);
+
+        assert.equal(result.status, 1, result.stdout);
+        const reported = [...result.stdout.matchAll(/\[([a-z-]+)\]/g)].map((match) => match[1]);
+        assert.deepEqual([...new Set(reported)], [rule], result.stdout);
+        assert.match(result.stderr, /Breaking changes against v1\.4\.0/);
+    });
+}
+
+for (const [description, change] of Object.entries(ALLOWED)) {
+    test(`1.x accepts ${description}`, () => {
+        const result = runAgainstFullContract(change);
+
+        assert.equal(result.status, 0, result.stdout);
+        assert.match(result.stdout, /No breaking changes against v1\.4\.0/);
+    });
+}
+
+test('a higher major version shows a change that only the raised rules find and still passes', () => {
+    const result = runAgainstFullContract((document) => {
+        document.info.version = '2.0.0';
+        RAISED['api-removed-with-deprecation'](document);
+    });
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /\[api-removed-with-deprecation\]/);
+    assert.match(result.stderr, /new major version/);
 });

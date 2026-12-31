@@ -64,19 +64,21 @@ On every change, `OpenApiSnapshotTest` compares the generated document with the
 committed copy, so each change to the contract is visible in review. Against a
 release, `scripts/check-contract-breaking-changes.sh` runs `oasdiff breaking
 --fail-on ERR` between the copy committed at the latest `vMAJOR.MINOR.PATCH`
-tag and the candidate document. Within the same major version, the build fails on
-each change that `oasdiff` reports as an error: for example, an operation, a
-success status or a required response field that is removed; a request that needs
-one more field or has a narrower limit; and a response body with another type, a
-new null, a field that may be absent, a wider range, or without one of the
-constraints above other than `oneOf`.
+tag and the candidate document. `scripts/contract-severity-levels.txt` raises to
+an error changes that this page forbids and `oasdiff` alone accepts or only warns
+about. Within the same major version, the build fails on each error: for example,
+an operation, a field or a request parameter that is removed, even after it was
+marked `deprecated`; a status or a header that is removed; an operation id or a
+schema that is renamed; a new success status or media type of a response; a
+request that needs one more field or has a narrower limit; and a response body
+with another type, a new null, a field that may be absent, a wider range, or
+without one of the constraints above.
 
 The check does not see all that this page promises, so the review of the
-committed copy has to stop the rest. For example, it accepts a header that is
-removed or whose constant changes, an error status or an optional response field
-that is removed, an operation id or a schema that is renamed, a new success
-status, and a `oneOf` that loses an answer or is gone. It only warns about a
-request parameter that is removed and about a pattern that changes. Until the
+committed copy has to stop the rest. For example, it accepts a header whose
+constant changes or whose type is dropped, and a response that gets narrower, such
+as a lower maximum or a closed list that loses a value. It only warns about a
+request pattern that changes, because the new one may accept more. Until the
 first release tag exists there is nothing to compare with and the check says so.
 
 ## For API consumers
