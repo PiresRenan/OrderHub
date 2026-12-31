@@ -240,6 +240,10 @@ A version is released only when all of this is true:
 - the merge commit has the same tree as the head of that pull request:
   `git rev-parse vX.Y.Z^{tree} vX.Y.Z^2^{tree}` prints one value twice.
 
+The checks of that commit are green before the tag exists. They compare with
+the newest release tag, so a run after the tag compares the release with itself
+and proves nothing.
+
 ## Consequences
 
 Production promotion becomes explicit and reproducible.
