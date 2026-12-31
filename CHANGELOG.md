@@ -8,17 +8,19 @@ The project follows Semantic Versioning.
 
 ### The contract says what the server sends (#41)
 
-- The document now declares what the server already did: null on 20 more response fields, the required fields of 19 more
+- The document now declares what the server already did: null on 21 more response fields, the required fields of 19 more
   response schemas, `413` on every operation with a body, and null in the list of `expectedPolicy`.
 - Three `400` bodies gain a `type` and a `code` (`REQUEST_BINDING_FAILED`): a missing query parameter on `GET /orders`
   and on `GET /storefront/variants`, which are in no release yet, and a blank identifier on `GET /orders/{orderId}`.
 - A multipart body is refused with `415`, like any other body that is not JSON, and no longer with a `500`.
 - The cursor `afterCode` of the roles list is checked against the pattern of the contract, and another value is a `400`.
   No other response changes.
-- A status or a movement type in a response names its known values in the description instead of an `enum`, and
-  `Retry-After` is no closed list either: a 1.x release may add values (`docs/api/compatibility.md`).
+- `docs/api/compatibility.md` says what of a response is open in 1.x and what is closed. A status, a type, a kind or an
+  authority band names its known values in the description, without an `enum`; `Retry-After` and `WWW-Authenticate`
+  are plain text; and the text of a response has no length or pattern.
 - Ten workforce schemas have public names, such as `TenantStaffPage` for `ReadTenantWorkforceUseCaseStaffPage`.
-- The end-to-end tests compare every real response with the committed contract.
+- The end-to-end tests compare the status, the media type and the body of each response that passes through their shared
+  client with the committed contract.
 
 ### License and project metadata (#76)
 

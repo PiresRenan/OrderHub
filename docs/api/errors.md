@@ -1,16 +1,20 @@
 # Error codes
 
-Every error response is a Problem Details document (`application/problem+json`, RFC 9457). Its `type` is
-`urn:orderhub:problem:<type>`. `type` and `code` are both stable and neither can be derived from the other: the tables
-list each pair. A client can branch on `code` and never on `detail`, which is free text and may change. A test compares
-this page with the code, so a code that is added or removed without this page fails the build.
+Every error response of an operation of the contract is a Problem Details document (`application/problem+json`,
+RFC 9457). Its `type` is `urn:orderhub:problem:<type>`. `type` and `code` are both stable and neither can be derived
+from the other: the tables list each pair. A client can branch on `code` and never on `detail`, which is free text and
+may change. A test compares this page with the code, so a code that is added or removed without this page fails the
+build.
+
+A request that reaches no operation is different: an unknown route gets a `404` without `type` and `code`, and a path
+that is not valid text gets a `400` in HTML from the HTTP server itself.
 
 ## Failures a client can repeat
 
 | Code | Type | Status | Meaning |
 | --- | --- | --- | --- |
 | `TEMPORARILY_UNAVAILABLE` | `temporarily-unavailable` | 503 | The database was busy or lost: a full connection pool, a lock wait or a transaction that ran out of time, a deadlock, a serialization failure. Nothing was written, so every route can be repeated after `Retry-After: 1`. When the connection was lost and it is not known whether the transaction committed, the same answer is given only on `POST /orders`, which is safe to repeat with the same `Idempotency-Key`. |
-| `authentication-unavailable` | `authentication-unavailable` | 503 | No public key could be obtained to verify the token. `Retry-After` is `5` when no key is held and `1` when the issuer reported a temporary failure. |
+| `authentication-unavailable` | `authentication-unavailable` | 503 | The token could not be verified for the moment. `Retry-After` is `5` when no public key of the issuer is held, and `1` when the database failed for a moment while the identity was looked up. |
 
 ## Orders
 
@@ -49,7 +53,7 @@ An invalid page size or currency is `REQUEST_VALIDATION_FAILED`.
 | Code | Type | Status | Meaning |
 | --- | --- | --- | --- |
 | `authentication-required` | `authentication-required` | 401 | A valid bearer token is required. |
-| `bootstrap-authentication-required` | `bootstrap-authentication-required` | 401 | The same, for the first-operator route. |
+| `bootstrap-authentication-required` | `bootstrap-authentication-required` | 401 | The same, for the two `/identity/bootstrap/*` routes. |
 | `authentication-failed` | `authentication-failed` | 500 | Identity verification failed for a technical reason. |
 | `access-denied` | `access-denied` | 403 | The caller lacks the permission. |
 
