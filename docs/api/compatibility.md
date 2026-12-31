@@ -24,6 +24,9 @@ regenerated is described in the [API guide](README.md).
 - **Retirement is announced first.** An operation or field that is going to be
   removed is marked `deprecated` in the contract, and stays available for at
   least one further minor release after the one that marks it.
+- **Composition is `oneOf`.** The contract uses no `allOf` and no `anyOf`, and a
+  new choice between schemas uses `oneOf`. The comparison with a release does not
+  see every break inside the other two.
 - **Breaking changes only in a major release.** Removing or changing something
   incompatibly happens in the next major version (2.0.0), after the deprecation
   period above.
@@ -80,12 +83,11 @@ constant changes or whose type is dropped, and a response that gets narrower, su
 as a lower maximum or a closed list that loses a value. It only warns about a
 request pattern that changes, because the new one may accept more.
 
-An `allOf` is merged before the comparison, so it counts as the object that it
-describes. A new choice between schemas uses `oneOf` and not `anyOf`: the check
-refuses an answer that leaves a `oneOf`, and accepts one that leaves an `anyOf`.
+Before it compares, the check refuses a document that has an `allOf` or an
+`anyOf`, also for a new major version and before the first release.
 
-Until the first release tag exists there is nothing to compare with and the check says so.
-After that, a tag that is not in the history of the change fails the check: `main`
+Until the first release tag exists there is nothing to compare with and the check
+says so. After that, a tag that is not in the history of the change fails the check: `main`
 then has to return to `pre-release`
 ([ADR-0003](../adr/ADR-0003-branching-versioning-and-release-governance.md)).
 

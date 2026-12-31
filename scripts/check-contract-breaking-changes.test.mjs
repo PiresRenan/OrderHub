@@ -414,12 +414,6 @@ function fullContract() {
     };
 }
 
-// The object of a response, now an allOf of itself and one more field.
-function asAllOf(document) {
-    const { schemas } = document.components;
-    schemas.Item = { allOf: [schemas.Item, { type: 'object', properties: { extra: { type: 'string' } } }] };
-}
-
 const read = (document) => document.paths['/items'].get;
 const create = (document) => document.paths['/items'].post;
 const fields = (document, schema) => document.components.schemas[schema].properties;
@@ -491,7 +485,6 @@ const ALLOWED = {
         read(document).parameters.push({ name: 'extra', in: 'query', schema: { type: 'string' } });
     },
     'a response field': (document) => { fields(document, 'Item').extra = { type: 'string' }; },
-    'a response field that comes in an allOf': asAllOf,
     'an error status': (document) => {
         read(document).responses[409] = { description: 'conflict', content: json(ref('Problem')) };
     },
@@ -541,17 +534,6 @@ for (const [description, change] of Object.entries(ALLOWED)) {
     });
 }
 
-test('a required response field that is removed under an allOf is refused, and only for that', () => {
-    const result = runAgainstFullContract((document) => {
-        withoutRequired(document, 'id');
-        asAllOf(document);
-    });
-
-    assert.equal(result.status, 1, result.stdout);
-    assert.deepEqual([...result.stdout.matchAll(/\[([a-z-]+)\]/g)].map((match) => match[1]),
-        ['response-required-property-removed'], result.stdout);
-});
-
 test('a higher major version shows a change that only the raised rules find and still passes', () => {
     const result = runAgainstFullContract((document) => {
         document.info.version = '2.0.0';
@@ -561,4 +543,92 @@ test('a higher major version shows a change that only the raised rules find and 
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /\[api-removed-with-deprecation\]/);
     assert.match(result.stderr, /new major version/);
+});
+
+const COMMITTED = JSON.parse(readFileSync(new URL('../docs/api/openapi.snapshot.json', import.meta.url), 'utf8'));
+const EXTRA = { type: 'object', properties: { extra: { type: 'string' } } };
+
+function inAllOf(document, name, member) {
+    const { schemas } = document.components;
+    schemas[name] = { allOf: [schemas[name], member] };
+}
+
+// What oasdiff does not see, or sees only with one of its options, on the real contract; and the keyword in each kind of
+// place. Each value is where the message has to point.
+const COMPOSED = {
+    'a closed request that needs one more field': ['/components/schemas/CreateOrderRequest/allOf',
+        (document) => inAllOf(document, 'CreateOrderRequest', { ...EXTRA, required: ['extra'] })],
+    'a closed response that gains a field': ['/components/schemas/StaffProvisioningIssuanceIssued/allOf',
+        (document) => inAllOf(document, 'StaffProvisioningIssuanceIssued', EXTRA)],
+    'an open response that loses a required field': ['/components/schemas/TenantCustomerPage/allOf', (document) => {
+        const page = document.components.schemas.TenantCustomerPage;
+        delete page.properties[page.required.shift()];
+        inAllOf(document, 'TenantCustomerPage', EXTRA);
+    }],
+    'an open response that gains a field': ['/components/schemas/OrderResponse/allOf',
+        (document) => inAllOf(document, 'OrderResponse', EXTRA)],
+    'an anyOf': ['/components/schemas/New/anyOf',
+        (document) => { document.components.schemas.New = { anyOf: [EXTRA] }; }],
+    'the schema of a parameter': ['/paths/~1new/get/parameters/0/schema/anyOf',
+        (document) => { document.paths['/new'] = { get: { parameters: [{ name: 'a', in: 'query', schema: { anyOf: [EXTRA] } }] } }; }],
+    'the header of a default response': ['/paths/~1new/get/responses/default/headers/A/schema/allOf',
+        (document) => { document.paths['/new'] = { get: { responses: { default: { headers: { A: { schema: { allOf: [EXTRA] } } } } } } }; }],
+    'the items of a field named like a data keyword': ['/components/schemas/New/properties/example/items/allOf',
+        (document) => { document.components.schemas.New = { properties: { example: { type: 'array', items: { allOf: [EXTRA] } } } }; }],
+};
+
+for (const [description, [place, change]] of Object.entries(COMPOSED)) {
+    test(`composition is refused, in 1.x, in a new major version and without a tag: ${description}`, () => {
+        const directory = repository();
+        write(directory, SNAPSHOT, COMMITTED);
+        commit(directory, 'contract');
+        const next = structuredClone(COMMITTED);
+        change(next);
+        const major = structuredClone(next);
+        major.info.version = '2.0.0';
+
+        const results = [run(directory, next)];
+        git(directory, 'tag', 'v1.0.0');
+        results.push(run(directory, next), run(directory, major));
+
+        for (const result of results) {
+            assert.equal(result.status, 1, result.stdout);
+            assert.ok(result.stderr.includes(`at ${place}:`), result.stderr);
+            assert.match(result.stderr, /oneOf.*docs\/api\/compatibility\.md/);
+            assert.doesNotMatch(result.stdout, /No release tag|Comparing/);
+        }
+    });
+}
+
+test('the committed contract, and names and data that only look like composition, are not refused', () => {
+    const directory = repository();
+    const next = structuredClone(COMMITTED);
+    const data = { allOf: [1], anyOf: [2] };
+    next.components.schemas.New = {
+        description: '"allOf": []',
+        properties: { allOf: { type: 'string' }, anyOf: { type: 'array', items: { type: 'string' } } },
+        required: ['allOf', 'anyOf'],
+        dependentRequired: { allOf: ['anyOf'] },
+        default: data, example: data, examples: [data], enum: ['allOf', data],
+    };
+    commit(directory, 'first');
+
+    for (const document of [COMMITTED, next]) {
+        const result = run(directory, document);
+
+        assert.equal(result.status, 0, result.stderr);
+        assert.match(result.stdout, /No release tag/);
+    }
+});
+
+test('a candidate that is not a JSON object is refused, also without a tag', () => {
+    const directory = repository();
+    commit(directory, 'first');
+
+    for (const text of ['openapi: 3.1.0\n', '{"openapi": ', '', '[]', 'null']) {
+        const result = run(directory, text);
+
+        assert.equal(result.status, 1, `${text}: ${result.stdout}`);
+        assert.match(result.stderr, /not a readable JSON document/);
+    }
 });

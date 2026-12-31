@@ -13,10 +13,11 @@ The project follows Semantic Versioning.
   by a merge commit, as ADR-0003 now says. The first promotion is compared with the version before the promoted one.
 - The contract check refuses 26 more kinds of change that `docs/api/compatibility.md` forbids in 1.x, such as removing
   an operation that is already deprecated.
-- The contract check merges an `allOf` before it compares, so a field that is added in one is accepted.
+- The contract uses no `allOf` and no `anyOf`, and the contract check refuses them, because it does not see every break
+  inside them.
 - Two checks of Platform CI save a log before they search it, so their answer no longer depends on timing. The search for
-  key material covers the image, OrderHub's own content in the JAR and every pod before it is replaced or removed, and a
-  search that fails is refused.
+  key material covers the image, OrderHub's own content in the JAR and the application pods before they are replaced or
+  removed, and a search that fails is refused.
 - `mvnw` is executable, and four pages carry the permission notice of the `LICENSE`.
 
 ### The contract says what the server sends (#41)
