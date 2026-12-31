@@ -1459,6 +1459,7 @@
             "type": "string"
           },
           "kind": {
+            "description": "Known values: INITIAL, STANDARD. A later 1.x release may add one: accept a value you do not know.",
             "type": "string"
           },
           "operationId": {
@@ -1817,6 +1818,7 @@
             ]
           },
           "status": {
+            "description": "Known values: ACTIVE, SUSPENDED. A later 1.x release may add one: accept a value you do not know.",
             "type": "string"
           }
         },
@@ -2270,8 +2272,11 @@
             "type": "string"
           },
           "variantName": {
-            "description": "Variant name.",
-            "type": "string"
+            "description": "Variant name; null when the Variant has none.",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -2366,6 +2371,7 @@
       "TenantStaffMember": {
         "properties": {
           "authorityBand": {
+            "description": "Band of the position; null when the Staff has no placement. Known values: OPERATIONAL, SUPERVISORY, COORDINATION, MANAGEMENT, TENANT_GOVERNANCE. A later 1.x release may add one: accept a value you do not know.",
             "type": [
               "string",
               "null"
@@ -2385,6 +2391,7 @@
             ]
           },
           "membershipStatus": {
+            "description": "Tenant membership of the User; null when there is none. Known values: ACTIVE, SUSPENDED, TERMINATED. A later 1.x release may add one: accept a value you do not know.",
             "type": [
               "string",
               "null"
@@ -2427,6 +2434,7 @@
             ]
           },
           "staffStatus": {
+            "description": "Known values: ACTIVE, INACTIVE. A later 1.x release may add one: accept a value you do not know.",
             "type": "string"
           },
           "subjectId": {
@@ -2517,6 +2525,7 @@
       "WorkforcePosition": {
         "properties": {
           "authorityBand": {
+            "description": "Known values: OPERATIONAL, SUPERVISORY, COORDINATION, MANAGEMENT, TENANT_GOVERNANCE. A later 1.x release may add one: accept a value you do not know.",
             "type": "string"
           },
           "code": {
@@ -2563,6 +2572,7 @@
       "WorkforceRole": {
         "properties": {
           "authorityBand": {
+            "description": "Known values: OPERATIONAL, SUPERVISORY, COORDINATION, MANAGEMENT, TENANT_GOVERNANCE. A later 1.x release may add one: accept a value you do not know.",
             "type": "string"
           },
           "code": {
@@ -2614,7 +2624,7 @@
     "description": "Admitted v1 business surface; existing paths have no /v1 prefix. Stateless bearer authentication, owner-controlled authorization and PostgreSQL transactions. See the repository API and security guides for integration and retry contracts.",
     "title": "OrderHub API",
     "version": "1.0.0",
-    "x-contract-digest": "sha384:55a14a410ace675f4b1864a6b9795cb6fdabce7a13679c795803c0d7b34e4f56d993fb49ef2770eee30685007e402197"
+    "x-contract-digest": "sha384:b64545179b5beff8a29837071cd2a67626a953b571a3abeb855490127188d8f7868366d3ff460c5c6babb63b23c35751"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -2685,8 +2695,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -2853,8 +2863,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -3000,8 +3010,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -3192,8 +3202,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -3387,8 +3397,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -3562,8 +3572,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -3739,8 +3749,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -3886,8 +3896,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -4033,8 +4043,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -4180,8 +4190,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -4339,8 +4349,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -4486,8 +4496,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -4655,8 +4665,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -4737,7 +4747,7 @@
     },
     "/administration/tenants/{tenantId}/staff-provisioning": {
       "get": {
-        "description": "Returns intents that are not consumed, not cancelled and not expired by the database time of the read, by intent identifier, with kind INITIAL or STANDARD. Expired intents are filtered after the scan and still advance the cursor, so a page can be short or empty while nextAfterId is not null; the end is signalled only by a null cursor. No credential, digest, fingerprint or correlation is returned. Requires an ACTIVE Tenant, an ACTIVE membership of the actor and current TENANT_MEMBERS_MANAGE; any failure is the uniform identity-lifecycle-unavailable 403.",
+        "description": "Returns intents that are not consumed, not cancelled and not expired by the database time of the read, by intent identifier. Expired intents are filtered after the scan and still advance the cursor, so a page can be short or empty while nextAfterId is not null; the end is signalled only by a null cursor. No credential, digest, fingerprint or correlation is returned. Requires an ACTIVE Tenant, an ACTIVE membership of the actor and current TENANT_MEMBERS_MANAGE; any failure is the uniform identity-lifecycle-unavailable 403.",
         "operationId": "identityListOpenStaffProvisioning",
         "parameters": [
           {
@@ -4814,8 +4824,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -4967,8 +4977,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -5144,8 +5154,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -5303,8 +5313,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -5462,8 +5472,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -5621,8 +5631,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -5775,8 +5785,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -5921,8 +5931,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -6099,8 +6109,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -6257,8 +6267,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -6445,8 +6455,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -6639,8 +6649,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -6785,8 +6795,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -6953,8 +6963,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -7111,8 +7121,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -7299,8 +7309,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -7487,8 +7497,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -7675,8 +7685,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -7879,8 +7889,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -8045,8 +8055,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -8223,8 +8233,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -8381,8 +8391,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -8569,8 +8579,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -8757,8 +8767,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -8945,8 +8955,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -9136,8 +9146,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -9305,8 +9315,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -9470,8 +9480,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -9605,8 +9615,8 @@
             "description": "Missing or invalid bearer authentication. A valid verified external identity need not have an internal binding on these bootstrap routes.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -9760,8 +9770,8 @@
             "description": "Missing or invalid bearer authentication. A valid verified external identity need not have an internal binding on these bootstrap routes.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -9918,8 +9928,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -10055,8 +10065,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -10198,8 +10208,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -10355,8 +10365,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -10493,8 +10503,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -10661,8 +10671,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -10807,8 +10817,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -11001,8 +11011,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -11139,8 +11149,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -11313,8 +11323,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -11471,8 +11481,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -11649,8 +11659,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -11858,8 +11868,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -12006,8 +12016,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -12184,8 +12194,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -12343,8 +12353,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -12474,8 +12484,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -12633,8 +12643,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -12763,8 +12773,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -12911,8 +12921,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -13040,8 +13050,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -13175,8 +13185,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -13327,8 +13337,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -13488,8 +13498,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -13665,8 +13675,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -13847,8 +13857,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -14036,8 +14046,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -14189,8 +14199,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -14340,8 +14350,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -14471,8 +14481,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -14600,8 +14610,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -14741,8 +14751,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -14910,8 +14920,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -15045,8 +15055,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -15203,8 +15213,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -15385,8 +15395,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -15536,8 +15546,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -15665,8 +15675,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -15812,8 +15822,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -15991,8 +16001,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -16144,8 +16154,8 @@
             "description": "Missing, invalid or unbound bearer authentication",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }
@@ -16291,8 +16301,8 @@
             "description": "Missing, invalid or unbound bearer authentication. WWW-Authenticate: Bearer.",
             "headers": {
               "WWW-Authenticate": {
+                "description": "The scheme is Bearer. A later 1.x release may add parameters after it.",
                 "schema": {
-                  "const": "Bearer",
                   "type": "string"
                 }
               }

@@ -163,7 +163,8 @@ public class OpenApiConfiguration {
                 }
             }
             var controller = handler.getBeanType().getSimpleName();
-            responses.get("401").addHeaderObject("WWW-Authenticate", new Header().schema(new StringSchema()._const("Bearer")));
+            responses.get("401").addHeaderObject("WWW-Authenticate", new Header().schema(new StringSchema())
+                    .description("The scheme is Bearer. A later 1.x release may add parameters after it."));
             responses.get("405").addHeaderObject("Allow", new Header().description("HTTP methods supported by the requested path.").schema(new StringSchema()));
             if (controller.equals("IdentityBootstrapController")) {
                 responses.get("401").setDescription("Missing or invalid bearer authentication. A valid verified external identity need not have an internal binding on these bootstrap routes.");

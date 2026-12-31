@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 import org.springframework.test.context.TestPropertySource;
 
+import io.github.piresrenan.orderhub.authorization.domain.model.AuthorityBand;
 import io.github.piresrenan.orderhub.catalog.domain.model.ProductStatus;
 import io.github.piresrenan.orderhub.catalog.domain.model.ProductVariantStatus;
 import io.github.piresrenan.orderhub.inventory.domain.model.InventoryMovementType;
@@ -34,6 +35,8 @@ import io.github.piresrenan.orderhub.orders.domain.model.OrderStatus;
 import io.github.piresrenan.orderhub.organizations.domain.model.OrganizationStatus;
 import io.github.piresrenan.orderhub.support.PostgreSqlTestConfiguration;
 import io.github.piresrenan.orderhub.tenants.domain.model.TenantStatus;
+import io.github.piresrenan.orderhub.users.domain.model.TenantMembershipStatus;
+import io.github.piresrenan.orderhub.workforce.domain.model.StaffStatus;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -329,7 +332,8 @@ class OpenApiContractTest {
         // Covers: every field of every response schema, and the order of the two types.
         // Prevents: a field that starts or stops being null without a decision (#41).
         var nullable = new TreeSet<String>();
-        fields(responseSchemas(document())).forEach((name, field) -> {
+        var fields = fields(responseSchemas(document()));
+        fields.forEach((name, field) -> {
             var type = field.path("type");
             if (type.valueStream().anyMatch(one -> "null".equals(one.asString()))) {
                 nullable.add(name);
@@ -359,6 +363,7 @@ class OpenApiContractTest {
                 "ReceivedOrderSummary.currencyCode", "ReceivedOrderSummary.totalMinorUnits",
                 "ReceivedOrderView.currencyCode", "ReceivedOrderView.totalMinorUnits",
                 "SelectableTenantPage.nextAfterId",
+                "StorefrontVariant.variantName",
                 "StorefrontVariantPage.nextAfterId",
                 "TenantCustomerPage.nextAfterId",
                 "TenantStaffMember.authorityBand", "TenantStaffMember.departmentId",
@@ -369,6 +374,7 @@ class OpenApiContractTest {
                 "WorkforceDepartmentPage.nextAfterId",
                 "WorkforcePositionPage.nextAfterId",
                 "WorkforceRolePage.nextAfterCode");
+        assertThat(fields.get("StorefrontVariant.variantName").path("description").asString()).contains("null when");
     }
 
     @Test
@@ -392,31 +398,48 @@ class OpenApiContractTest {
 
     @Test
     void responseValuesAreOpenExceptTheTwoClosedLists() throws Exception {
-        // Why: with a closed list in a response, each value added in 1.x would be a breaking change.
-        // Covers: every status and movement type of a response against its Java enum, and the lists that stay closed.
-        // Prevents: a list that closes again, a known value missing from the text, and a closed list that opens (#41).
-        var fields = fields(responseSchemas(document()));
-        var open = new TreeMap<String, Enum<?>[]>();
+        // Why: with a closed list in a response, each value added in 1.x would be a breaking change, and without any
+        // list a client cannot know what to expect.
+        // Covers: every field of a response that holds a status, a kind, a type or an authority band, found by its name
+        // and compared with its Java enum, and the lists that stay closed.
+        // Prevents: a new field of that sort without its values, a list that closes again, and one that opens (#41).
+        var document = document();
+        var fields = fields(responseSchemas(document));
+        var open = new TreeMap<String, List<String>>();
         for (var name : List.of("CustomerOrderSummary", "OrderResponse", "OrderViewResponse", "ReceivedOrderSummary",
                 "ReceivedOrderView")) {
-            open.put(name + ".status", OrderStatus.values());
+            open.put(name + ".status", names(OrderStatus.values()));
         }
-        open.put("CatalogProductSummary.status", ProductStatus.values());
-        open.put("CatalogProductView.status", ProductStatus.values());
-        open.put("CatalogVariantSummary.status", ProductVariantStatus.values());
-        open.put("CatalogVariantView.status", ProductVariantStatus.values());
-        open.put("AdministrativeTenant.status", TenantStatus.values());
-        open.put("OrganizationTenantSummary.status", TenantStatus.values());
-        open.put("AdministrativeOrganization.status", OrganizationStatus.values());
-        open.put("InventoryMovement.type", InventoryMovementType.values());
+        open.put("CatalogProductSummary.status", names(ProductStatus.values()));
+        open.put("CatalogProductView.status", names(ProductStatus.values()));
+        open.put("CatalogVariantSummary.status", names(ProductVariantStatus.values()));
+        open.put("CatalogVariantView.status", names(ProductVariantStatus.values()));
+        open.put("AdministrativeTenant.status", names(TenantStatus.values()));
+        open.put("OrganizationTenantSummary.status", names(TenantStatus.values()));
+        open.put("PlatformTenantView.status", names(TenantStatus.values()));
+        open.put("AdministrativeOrganization.status", names(OrganizationStatus.values()));
+        open.put("InventoryMovement.type", names(InventoryMovementType.values()));
+        open.put("TenantStaffMember.staffStatus", names(StaffStatus.values()));
+        open.put("TenantStaffMember.membershipStatus", names(TenantMembershipStatus.values()));
+        for (var name : List.of("TenantStaffMember", "WorkforcePosition", "WorkforceRole")) {
+            open.put(name + ".authorityBand", names(AuthorityBand.values()));
+        }
+        // No Java enum holds these two: TenantWorkforceReadService writes them.
+        open.put("OpenStaffProvisioning.kind", List.of("INITIAL", "STANDARD"));
+        var named = fields.keySet().stream().filter(name -> !name.startsWith("ProblemDetail."))
+                .filter(name -> name.matches(".*\\.(status|[a-z]\\w*Status|kind|type|authorityBand)(\\[])?"))
+                .collect(Collectors.toCollection(TreeSet::new));
+        assertThat(named).as("response fields that hold a status, a kind, a type or a band").isEqualTo(open.keySet());
         open.forEach((name, values) -> {
-            var known = Stream.of(values).map(Enum::name).collect(Collectors.joining(", "));
             assertThat(fields.get(name).propertyNames()).as(name).containsExactlyInAnyOrder("type", "description");
-            assertThat(fields.get(name).path("type").asString()).as(name).isEqualTo("string");
+            assertThat(fields.get(name).path("type").toString()).as(name)
+                    .matches("\"string\"|\\[\"string\",\"null\"]");
             assertThat(fields.get(name).path("description").asString()).as(name).doesNotContain(" or ")
-                    .endsWith("Known values: " + known
+                    .endsWith("Known values: " + String.join(", ", values)
                             + ". A later 1.x release may add one: accept a value you do not know.");
         });
+        assertThat(document.at("/paths/~1administration~1tenants~1{tenantId}~1staff-provisioning/get/description")
+                .asString()).startsWith("Returns intents").doesNotContain("INITIAL", "STANDARD");
 
         var closed = new TreeMap<String, String>();
         fields.forEach((name, field) -> {
@@ -426,6 +449,30 @@ class OpenApiContractTest {
                 entry("InventoryPolicyView.policy", "[\"DENY\",\"ALLOW_BACKORDER\"]"),
                 entry("OrderResponse.allocationOutcome",
                         "[\"FULLY_ALLOCATED\",\"PARTIALLY_BACKORDERED\",\"FULLY_BACKORDERED\"]"));
+    }
+
+    private static List<String> names(Enum<?>... values) {
+        return Stream.of(values).map(Enum::name).toList();
+    }
+
+    @Test
+    void theBearerChallengeIsOpenAndNoStoreStaysConstant() throws Exception {
+        // Why: a constant challenge would make each parameter that RFC 6750 allows after the scheme a breaking change.
+        // Covers: WWW-Authenticate on every operation, and Cache-Control where a one-time credential may be returned.
+        // Prevents: a challenge that closes again, and a credential response that a cache may keep (#41).
+        var document = document();
+        var operations = new TreeSet<String>();
+        document.path("paths").properties().forEach(path -> path.getValue().properties().forEach(method -> {
+            var operation = method.getKey() + " " + path.getKey();
+            operations.add(operation);
+            var challenge = method.getValue().at("/responses/401/headers/WWW-Authenticate");
+            assertThat(challenge.path("schema").toString()).as(operation).isEqualTo("{\"type\":\"string\"}");
+            assertThat(challenge.path("description").asString()).as(operation)
+                    .contains("The scheme is Bearer", "may add parameters");
+        }));
+        assertThat(operations).hasSize(85);
+        var credential = document.at("/paths/~1identity~1bootstrap~1staff/post/responses/200/headers/Cache-Control");
+        assertThat(credential.at("/schema/const").asString()).isEqualTo("no-store");
     }
 
     @Test

@@ -61,8 +61,13 @@ final class HttpSchemaContract {
             requireAll(component(schemas, name));
         }
         nullable(property(schemas, "CatalogVariantSummary", "displayName"));
+        var variantName = property(schemas, "StorefrontVariant", "variantName");
+        nullable(variantName);
+        variantName.setDescription("Variant name; null when the Variant has none.");
         administrativeReads(schemas);
+        nameTextValues(schemas);
         openResponseValues(schemas);
+        openInvitationText(api);
         admitNullInList(property(schemas, "InventoryPolicyRequest", "expectedPolicy"));
         for (var name : List.of("CatalogVariantCreate", "CatalogVariantUpdate", "CatalogVariantView", "CatalogVariantSummary")) {
             strictText(property(schemas, name, "sku"), 64);
@@ -126,6 +131,32 @@ final class HttpSchemaContract {
         for (var field : List.of("initialRoleCode", "staffLabel")) {
             nullable(property(schemas, "OpenStaffProvisioning", field));
         }
+    }
+
+    /** Names the values that the Platform and workforce records carry as text, so that no enum is reflected. */
+    private static void nameTextValues(Components schemas) {
+        nameKnownValues(property(schemas, "PlatformTenantView", "status"), List.of("ACTIVE", "SUSPENDED"));
+        nameKnownValues(property(schemas, "TenantStaffMember", "staffStatus"), List.of("ACTIVE", "INACTIVE"));
+        var membership = property(schemas, "TenantStaffMember", "membershipStatus");
+        membership.setDescription("Tenant membership of the User; null when there is none.");
+        nameKnownValues(membership, List.of("ACTIVE", "SUSPENDED", "TERMINATED"));
+        property(schemas, "TenantStaffMember", "authorityBand")
+                .setDescription("Band of the position; null when the Staff has no placement.");
+        for (var name : List.of("TenantStaffMember", "WorkforcePosition", "WorkforceRole")) {
+            nameKnownValues(property(schemas, name, "authorityBand"),
+                    List.of("OPERATIONAL", "SUPERVISORY", "COORDINATION", "MANAGEMENT", "TENANT_GOVERNANCE"));
+        }
+        nameKnownValues(property(schemas, "OpenStaffProvisioning", "kind"), List.of("INITIAL", "STANDARD"));
+    }
+
+    /** Leaves the kinds of an invitation to the text of their field: the operation names them as a closed list. */
+    private static void openInvitationText(OpenAPI api) {
+        var operation = api.getPaths().get("/administration/tenants/{tenantId}/staff-provisioning").getGet();
+        var closed = ", with kind INITIAL or STANDARD";
+        if (!operation.getDescription().contains(closed)) {
+            throw new IllegalStateException("Expected operation text is absent");
+        }
+        operation.setDescription(operation.getDescription().replace(closed, ""));
     }
 
     /** Opens the response values that a later release may extend; every other list of the contract stays closed. */
