@@ -361,8 +361,10 @@ jobs:
 
           docker compose stop
 
-          docker compose logs orderhub |
-            grep --quiet 'Graceful shutdown complete'
+          # The log is saved first: on a pipe, grep --quiet leaves at the first
+          # match, and a writer that is still busy then fails the step.
+          docker compose logs orderhub > /tmp/orderhub-compose.log
+          grep --quiet 'Graceful shutdown complete' /tmp/orderhub-compose.log
 
           docker compose down \
             --remove-orphans
@@ -854,17 +856,20 @@ jobs:
           }
 
           # Synthetic key material must never reach logs. Each pod generation is
-          # inspected before it is replaced, so no generation's logs are lost.
+          # inspected before it is replaced, so no generation's logs are lost. The
+          # log is saved first, and a kubectl that fails stops the step here.
+          bash scripts/test-check-log-key-material.sh
+
           verify_logs_free_of_key_material() {
-            if kubectl logs \
+            kubectl logs \
               --namespace orderhub-local \
               --selector app.kubernetes.io/name=orderhub \
-              --tail=-1 |
-              grep --quiet --fixed-strings --file /tmp/orderhub-tls/key-canary.txt
-            then
-              echo "Private-key material appeared in OrderHub logs."
-              exit 1
-            fi
+              --tail=-1 \
+              > /tmp/orderhub-pods.log
+
+            bash scripts/check-log-key-material.sh \
+              /tmp/orderhub-pods.log \
+              /tmp/orderhub-tls/key-canary.txt
           }
 
           verify_service_tls "$(openssl x509 -noout -serial -in /tmp/orderhub-tls/leaf.crt)"
