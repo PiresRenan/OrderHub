@@ -1,5 +1,8 @@
 # Contributing to OrderHub
 
+> OrderHub is proprietary. Except for the security research that the [LICENSE](LICENSE) permits, running or changing it
+> needs prior written permission.
+
 ## Branch model
 
 Permanent branches:

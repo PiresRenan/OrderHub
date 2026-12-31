@@ -35,6 +35,9 @@ alone is not release approval.
 
 ## Run the demonstrable development environment
 
+> OrderHub is proprietary. Except for the security research that the [LICENSE](LICENSE) permits, running or changing it
+> needs prior written permission.
+
 Install a Java 25 JDK and Docker with Linux containers. Maven comes from the
 checked-in Wrapper. From the repository root:
 
